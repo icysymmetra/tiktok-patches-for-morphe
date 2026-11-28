@@ -184,6 +184,7 @@ final class AdSkipToast {
             action.addView(words, centred());
             action.setContentDescription(L10n.t("Watch it"));
             action.setOnClickListener(v -> {
+                if (shown.get() != pill) return;
                 dismiss();
                 try { watch.run(); }
                 catch (Throwable failure) { Logger.printException(() -> "Ad skip: could not go back to the ad", failure); }

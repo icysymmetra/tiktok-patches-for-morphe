@@ -103,15 +103,12 @@ public class AdSkipMediaFetchTest {
         worker.start();
         try {
             assertTrue(reading.await(5, TimeUnit.SECONDS));
-            long started = System.nanoTime();
             cancel.set(true);
             worker.join(2000);
-            long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
             assertFalse("cancelled download still occupies worker", worker.isAlive());
             assertTrue(failure.get() instanceof MediaBudget.StopException);
             assertEquals(1, opens.get());
             assertFalse(target.exists());
-            System.out.println("Adskip simulated stalled-read cancellation: " + elapsedMs + " ms; requests=1; fallback=0");
         } finally {
             cancel.set(true);
             disconnected.countDown();
