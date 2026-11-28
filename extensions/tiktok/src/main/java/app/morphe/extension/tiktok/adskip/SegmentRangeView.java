@@ -116,14 +116,14 @@ final class SegmentRangeView extends View {
         head.setShadowLayer(3 * density, 0, 0, 0x99000000);
         tick.setColor(0x8CFFFFFF);
         tick.setTextSize(10 * density);
-        thumbBg.setColor(AdSkipUi.SURFACE);
+        thumbBg.setColor(AdSkipUi.surface());
         bubble.setColor(accent);
         bubble.setShadowLayer(4 * density, 0, 1 * density, 0x80000000);
         bubbleText.setColor(Color.WHITE);
         bubbleText.setTextSize(12 * density);
         bubbleText.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         bubbleText.setTextAlign(Paint.Align.CENTER);
-        zoomText.setColor(AdSkipUi.TEXT_2);
+        zoomText.setColor(AdSkipUi.text_2());
         zoomText.setTextSize(10.5f * density);
         zoomText.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         zoomText.setTextAlign(Paint.Align.RIGHT);

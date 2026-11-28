@@ -114,7 +114,7 @@ final class AdSegmentEditor {
         this.aweme = aweme;
         this.aid = Reflect.string(aweme, "getAid", "aid");
         this.initialPositionMs = Math.max(0, AdSkip.playingPositionFor(aid));
-        this.dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        this.dialog = new Dialog(activity, AdSkipUi.fullscreenTheme(activity));
     }
 
     static void open(Activity activity, Object aweme) {
@@ -135,7 +135,7 @@ final class AdSegmentEditor {
         Context c = activity;
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(AdSkipUi.BG);
+        root.setBackgroundColor(AdSkipUi.bg());
 
         // Top bar: close, the title over the creator's name, and Save.
         LinearLayout bar = new LinearLayout(c);
@@ -148,13 +148,13 @@ final class AdSegmentEditor {
         LinearLayout heading = new LinearLayout(c);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setPadding(dp(12), 0, dp(8), 0);
-        TextView title = AdSkipUi.text(c, L10n.t("Mark an ad"), 17, AdSkipUi.TEXT, true);
+        TextView title = AdSkipUi.text(c, L10n.t("Mark an ad"), 17, AdSkipUi.text(), true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         heading.addView(title);
         String nick = authorName();
         if (nick != null) {
-            TextView subtitle = AdSkipUi.text(c, "@" + nick, 12, AdSkipUi.TEXT_2, false);
+            TextView subtitle = AdSkipUi.text(c, "@" + nick, 12, AdSkipUi.text_2(), false);
             subtitle.setSingleLine(true);
             subtitle.setEllipsize(TextUtils.TruncateAt.END);
             heading.addView(subtitle);
@@ -177,7 +177,7 @@ final class AdSegmentEditor {
         loading.setGravity(Gravity.CENTER_HORIZONTAL);
         spinner = AdSkipUi.spinner(c);
         loading.addView(spinner, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        status = AdSkipUi.text(c, L10n.t("Loading the video and its sound…"), 13, AdSkipUi.TEXT_2, false);
+        status = AdSkipUi.text(c, L10n.t("Loading the video and its sound…"), 13, AdSkipUi.text_2(), false);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(32), dp(14), dp(32), 0);
         loading.addView(status, new LinearLayout.LayoutParams(-1, -2));
@@ -209,9 +209,9 @@ final class AdSegmentEditor {
         controls = new LinearLayout(c);
         controls.setOrientation(LinearLayout.VERTICAL);
         controls.setPadding(dp(12), dp(6), dp(12), dp(10));
-        controls.setBackgroundColor(AdSkipUi.BG);
+        controls.setBackgroundColor(AdSkipUi.bg());
 
-        range = new SegmentRangeView(c, AdSkipUi.ACCENT);
+        range = new SegmentRangeView(c, AdSkipUi.accent());
         range.setListener(new SegmentRangeView.Listener() {
             @Override
             public void rangeChanged(long startMs, long endMs, boolean fromUser, boolean dragging) {
@@ -247,7 +247,7 @@ final class AdSegmentEditor {
         meter.setPadding(dp(4), dp(2), dp(4), dp(2));
         meterIcon = new ImageView(c);
         meter.addView(meterIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        meterText = AdSkipUi.text(c, "", 12, AdSkipUi.TEXT_2, false);
+        meterText = AdSkipUi.text(c, "", 12, AdSkipUi.text_2(), false);
         meterText.setMaxLines(2);
         meterText.setEllipsize(TextUtils.TruncateAt.END);
         meterText.setPadding(dp(8), 0, dp(8), 0);
@@ -275,10 +275,10 @@ final class AdSegmentEditor {
         LinearLayout length = new LinearLayout(c);
         length.setOrientation(LinearLayout.VERTICAL);
         length.setGravity(Gravity.CENTER);
-        lengthLabel = AdSkipUi.text(c, "", 16, AdSkipUi.TEXT, true);
+        lengthLabel = AdSkipUi.text(c, "", 16, AdSkipUi.text(), true);
         lengthLabel.setGravity(Gravity.CENTER);
         length.addView(lengthLabel);
-        TextView lengthCaption = AdSkipUi.text(c, L10n.t("Length"), 11, AdSkipUi.TEXT_2, false);
+        TextView lengthCaption = AdSkipUi.text(c, L10n.t("Length"), 11, AdSkipUi.text_2(), false);
         lengthCaption.setGravity(Gravity.CENTER);
         length.addView(lengthCaption);
         edges.addView(length, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -296,7 +296,7 @@ final class AdSegmentEditor {
         playButton = AdSkipUi.iconButton(c, AdIcons.Icon.PLAY, L10n.t("Play"), BUTTON_DP);
         playButton.setOnClickListener(v -> togglePlay());
         play.addView(playButton, new LinearLayout.LayoutParams(dp(BUTTON_DP), dp(BUTTON_DP)));
-        playAdButton = new AdSkipUi.IconChip(c, AdSkipUi.SURFACE_HI, AdSkipUi.TEXT, true);
+        playAdButton = new AdSkipUi.IconChip(c, AdSkipUi.surface_hi(), AdSkipUi.text(), true);
         playAdButton.set(AdIcons.Icon.HEADPHONES, L10n.t("Play ad"));
         playAdButton.setOnClickListener(v -> playSelection());
         LinearLayout.LayoutParams playAdParams = new LinearLayout.LayoutParams(0, dp(BUTTON_DP), 1f);
@@ -313,14 +313,14 @@ final class AdSegmentEditor {
         nameField.setSingleLine(true);
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         nameField.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        nameField.setTextColor(AdSkipUi.TEXT);
+        nameField.setTextColor(AdSkipUi.text());
         nameField.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
-        nameField.setHintTextColor(AdSkipUi.TEXT_2);
+        nameField.setHintTextColor(AdSkipUi.text_2());
         nameField.setHint(L10n.t("Name"));
         nameField.setText(defaultName());
-        nameField.setBackground(AdSkipUi.round(AdSkipUi.SURFACE, dp(12)));
+        nameField.setBackground(AdSkipUi.round(AdSkipUi.surface(), dp(12)));
         nameField.setPadding(dp(14), 0, dp(14), 0);
-        nameField.setCompoundDrawablesRelative(AdIcons.of(c, AdIcons.Icon.EDIT, AdSkipUi.TEXT_2, 18), null, null, null);
+        nameField.setCompoundDrawablesRelative(AdIcons.of(c, AdIcons.Icon.EDIT, AdSkipUi.text_2(), 18), null, null, null);
         nameField.setCompoundDrawablePadding(dp(10));
         nameField.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_DONE) return false;
@@ -346,8 +346,9 @@ final class AdSegmentEditor {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            window.setStatusBarColor(AdSkipUi.BG);
-            window.setNavigationBarColor(AdSkipUi.BG);
+            window.setStatusBarColor(AdSkipUi.bg());
+            window.setNavigationBarColor(AdSkipUi.bg());
+            AdSkipUi.styleSystemBars(window);
         }
         // Back asks before throwing a chosen part away, like the close button.
         dialog.setCancelable(false);
@@ -458,15 +459,15 @@ final class AdSegmentEditor {
         chip.setPadding(dp(8), dp(4), dp(8), dp(4));
         chip.setMinimumWidth(dp(74));
         chip.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x33FFFFFF), AdSkipUi.round(AdSkipUi.SURFACE, dp(12)), null));
+                android.content.res.ColorStateList.valueOf(AdSkipUi.ripple()), AdSkipUi.round(AdSkipUi.surface(), dp(12)), null));
         chip.setClickable(true);
         chip.setFocusable(true);
-        TextView caption = AdSkipUi.text(c, L10n.t(start ? "Start" : "End"), 11, AdSkipUi.TEXT_2, false);
+        TextView caption = AdSkipUi.text(c, L10n.t(start ? "Start" : "End"), 11, AdSkipUi.text_2(), false);
         caption.setGravity(Gravity.CENTER);
-        caption.setCompoundDrawablesRelative(null, null, AdIcons.of(c, AdIcons.Icon.HEADPHONES, AdSkipUi.TEXT_2, 11), null);
+        caption.setCompoundDrawablesRelative(null, null, AdIcons.of(c, AdIcons.Icon.HEADPHONES, AdSkipUi.text_2(), 11), null);
         caption.setCompoundDrawablePadding(dp(4));
         chip.addView(caption);
-        TextView time = AdSkipUi.text(c, "", 15, AdSkipUi.TEXT, true);
+        TextView time = AdSkipUi.text(c, "", 15, AdSkipUi.text(), true);
         time.setGravity(Gravity.CENTER);
         chip.addView(time);
         chip.setContentDescription(L10n.t(start ? "Listen to the start" : "Listen to the end"));
@@ -487,19 +488,19 @@ final class AdSegmentEditor {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(4), dp(10), 0, 0);
         ImageView icon = new ImageView(c);
-        icon.setImageDrawable(AdIcons.of(c, AdIcons.Icon.CLOUD, sharedEnabled ? AdSkipBar.MARK : AdSkipUi.TEXT_2, 20));
+        icon.setImageDrawable(AdIcons.of(c, AdIcons.Icon.CLOUD, sharedEnabled ? AdSkipUi.good() : AdSkipUi.text_2(), 20));
         row.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
         LinearLayout text = new LinearLayout(c);
         text.setOrientation(LinearLayout.VERTICAL);
         text.setPadding(dp(12), 0, dp(8), 0);
-        text.addView(AdSkipUi.text(c, L10n.t("Share with everyone"), 14, AdSkipUi.TEXT, true));
+        text.addView(AdSkipUi.text(c, L10n.t("Share with everyone"), 14, AdSkipUi.text(), true));
         TextView detail = AdSkipUi.text(c, L10n.t(sharedEnabled
                 ? "Everyone with Metra skips this ad too."
-                : "Turn on the shared base in settings to share."), 12, AdSkipUi.TEXT_2, false);
+                : "Turn on the shared base in settings to share."), 12, AdSkipUi.text_2(), false);
         text.addView(detail);
         row.addView(text, new LinearLayout.LayoutParams(0, -2, 1f));
         android.widget.Switch toggle = new android.widget.Switch(c);
-        AdSkipUi.tint(toggle, AdSkipBar.MARK);
+        AdSkipUi.tint(toggle, AdSkipUi.good());
         toggle.setChecked(sharedEnabled && app.morphe.extension.tiktok.settings.Settings.AD_SKIP_SHARE_AUTO.get());
         toggle.setEnabled(sharedEnabled);
         toggle.setOnCheckedChangeListener((btn, checked) ->
@@ -547,7 +548,7 @@ final class AdSegmentEditor {
             return;
         }
         pause();
-        new android.app.AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new android.app.AlertDialog.Builder(activity, AdSkipUi.alertTheme())
                 .setTitle(L10n.t("Discard this ad?"))
                 .setMessage(L10n.t("The part you chose is not saved."))
                 .setPositiveButton(L10n.t("Discard"), (d, w) -> dialog.dismiss())
@@ -575,11 +576,11 @@ final class AdSegmentEditor {
         android.content.SharedPreferences prefs = AdSkipPrefs.get();
         tipShown = prefs == null || prefs.getInt(KEY_FINE_ZOOMS, 0) < TIP_UNTIL;
         if (tipShown) setTipText();
-        else setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.TEXT_2, "", 0);
+        else setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.text_2(), "", 0);
     }
 
     private void setTipText() {
-        setMeter(AdIcons.Icon.INFO, AdSkipUi.TEXT_2,
+        setMeter(AdIcons.Icon.INFO, AdSkipUi.text_2(),
                 L10n.t("Hold a handle still to zoom in. Pinch the strip to zoom."), 0);
     }
 
@@ -601,13 +602,13 @@ final class AdSegmentEditor {
         int count = soundCount();
         // Why Save is off always wins over the gesture tip.
         if (count < MIN_HASHES) {
-            setMeter(AdIcons.Icon.WARNING, AdSkipUi.ACCENT, L10n.t("Too little sound to recognise. Choose a louder part."), 1);
+            setMeter(AdIcons.Icon.WARNING, AdSkipUi.accent(), L10n.t("Too little sound to recognise. Choose a louder part."), 1);
         } else if (tipShown) {
             setTipText();
         } else if (count < STRONG_HASHES) {
-            setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.WARN, L10n.t("Weak sound. A longer or louder part is found more reliably."), 2);
+            setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.warn(), L10n.t("Weak sound. A longer or louder part is found more reliably."), 2);
         } else {
-            setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.GOOD, L10n.t("Clear sound. This part is easy to recognise."), 3);
+            setMeter(AdIcons.Icon.GRAPHIC_EQ, AdSkipUi.good(), L10n.t("Clear sound. This part is easy to recognise."), 3);
         }
         AdSkipUi.enable(saveButton, prepared && count >= MIN_HASHES);
     }
@@ -621,10 +622,10 @@ final class AdSegmentEditor {
     private void setMeter(AdIcons.Icon icon, int color, String text, int lit) {
         meterIcon.setImageDrawable(AdIcons.of(activity, icon, color, 16));
         meterText.setText(text);
-        meterText.setTextColor(color == AdSkipUi.TEXT_2 ? AdSkipUi.TEXT_2 : color);
+        meterText.setTextColor(color == AdSkipUi.text_2() ? AdSkipUi.text_2() : color);
         for (int i = 0; i < meterBars.length; i++) {
             meterBars[i].setVisibility(lit == 0 ? View.GONE : View.VISIBLE);
-            meterBars[i].setBackground(AdSkipUi.round(i < lit ? color : AdSkipUi.SURFACE_HI, dp(2)));
+            meterBars[i].setBackground(AdSkipUi.round(i < lit ? color : AdSkipUi.surface_hi(), dp(2)));
         }
     }
 
@@ -675,7 +676,7 @@ final class AdSegmentEditor {
                     if (cancel.get()) return;
                     spinner.setVisibility(View.GONE);
                     status.setText(L10n.t("Couldn't load this video. Check the connection and try again."));
-                    status.setTextColor(AdSkipUi.WARN);
+                    status.setTextColor(AdSkipUi.warn());
                     retryButton.setVisibility(View.VISIBLE);
                 });
             }
@@ -687,7 +688,7 @@ final class AdSegmentEditor {
         if (prepared || cancel.get()) return;
         retryButton.setVisibility(View.GONE);
         spinner.setVisibility(View.VISIBLE);
-        status.setTextColor(AdSkipUi.TEXT_2);
+        status.setTextColor(AdSkipUi.text_2());
         status.setText(L10n.t("Loading the video and its sound…"));
         for (File file : new File[]{pictureFile, soundFile}) {
             if (file != null) //noinspection ResultOfMethodCallIgnored
@@ -814,7 +815,7 @@ final class AdSegmentEditor {
         } catch (Exception failure) {
             Logger.printException(() -> "Ad skip: could not play the video in the editor", failure);
             spinner.setVisibility(View.GONE);
-            status.setTextColor(AdSkipUi.WARN);
+            status.setTextColor(AdSkipUi.warn());
             status.setText(L10n.t("Couldn't play this video. Close the editor and try again."));
         }
     }

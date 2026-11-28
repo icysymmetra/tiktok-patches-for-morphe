@@ -132,12 +132,13 @@ final class AdSkipToast {
     }
 
     private static Pill build(Activity activity, String name, String serverId, @Nullable Runnable watch) {
+        AdSkipUi.useHost(activity);
         Pill pill = new Pill(activity);
         pill.setPadding(dp(activity, 6), dp(activity, 5), dp(activity, watch == null ? 14 : 6), dp(activity, 5));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xC0151517);
+        background.setColor(AdSkipUi.noticeBackground());
         background.setCornerRadius(dp(activity, 22));
-        background.setStroke(Math.max(1, dp(activity, 0.75f)), 0x18FFFFFF);
+        background.setStroke(Math.max(1, dp(activity, 0.75f)), AdSkipUi.divider());
         pill.setBackground(background);
         pill.setElevation(dp(activity, 5));
         pill.setContentDescription(L10n.f("Ad skipped: %1$s", name));
@@ -150,7 +151,7 @@ final class AdSkipToast {
         TextView caption = new TextView(activity);
         caption.setText(L10n.t("Ad skipped"));
         caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-        caption.setTextColor(AdSkipBar.MARK);
+        caption.setTextColor(AdSkipUi.good());
         caption.setTypeface(Typeface.DEFAULT_BOLD);
         caption.setLetterSpacing(0.02f);
         caption.setIncludeFontPadding(false);
@@ -158,7 +159,7 @@ final class AdSkipToast {
         TextView label = new TextView(activity);
         label.setText(name);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        label.setTextColor(0xF2FFFFFF);
+        label.setTextColor(AdSkipUi.text());
         label.setMaxLines(1);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setMaxWidth(dp(activity, 168));
@@ -173,13 +174,13 @@ final class AdSkipToast {
             action.setGravity(Gravity.CENTER);
             action.setPadding(dp(activity, 9), dp(activity, 7), dp(activity, 11), dp(activity, 7));
             GradientDrawable fill = new GradientDrawable();
-            fill.setColor(0x242BD96B);
+            fill.setColor(AdSkipUi.goodTint());
             fill.setCornerRadius(dp(activity, 16));
-            action.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), fill, null));
+            action.setBackground(new RippleDrawable(ColorStateList.valueOf(AdSkipUi.ripple()), fill, null));
             ImageView icon = new ImageView(activity);
-            icon.setImageDrawable(AdIcons.of(activity, AdIcons.Icon.REPLAY, AdSkipBar.MARK, 15));
+            icon.setImageDrawable(AdIcons.of(activity, AdIcons.Icon.REPLAY, AdSkipUi.good(), 15));
             action.addView(icon, new LinearLayout.LayoutParams(dp(activity, 15), dp(activity, 15)));
-            TextView words = text14(activity, L10n.t("Watch it"), AdSkipBar.MARK, true);
+            TextView words = text14(activity, L10n.t("Watch it"), AdSkipUi.good(), true);
             words.setPadding(dp(activity, 5), 0, 0, 0);
             action.addView(words, centred());
             action.setContentDescription(L10n.t("Watch it"));
@@ -388,15 +389,15 @@ final class AdSkipToast {
         Ring(Activity activity) {
             super(activity);
             float density = activity.getResources().getDisplayMetrics().density;
-            disc.setColor(0x2E2BD96B);
-            track.setColor(0x382BD96B);
+            disc.setColor(AdSkipUi.goodTint());
+            track.setColor(AdSkipUi.goodTint());
             track.setStyle(Paint.Style.STROKE);
             track.setStrokeWidth(2 * density);
-            arc.setColor(AdSkipBar.MARK);
+            arc.setColor(AdSkipUi.good());
             arc.setStyle(Paint.Style.STROKE);
             arc.setStrokeWidth(2 * density);
             arc.setStrokeCap(Paint.Cap.ROUND);
-            fallbackIcon = AdIcons.of(activity, AdIcons.Icon.FAST_FORWARD, AdSkipBar.MARK, 16);
+            fallbackIcon = AdIcons.of(activity, AdIcons.Icon.FAST_FORWARD, AdSkipUi.good(), 16);
             emojiIdx = KawaiiLottie.nextIndex();
             lottie = KawaiiLottie.createDrawable(emojiIdx, this, ready -> {
                 lottie = ready;
@@ -460,7 +461,7 @@ final class AdSkipToast {
         params.leftMargin = dp(activity, 5);
         params.rightMargin = dp(activity, 5);
         params.gravity = Gravity.CENTER_VERTICAL;
-        line.setBackgroundColor(0x33FFFFFF);
+        line.setBackgroundColor(AdSkipUi.divider());
         line.setLayoutParams(params);
         return line;
     }
@@ -477,7 +478,7 @@ final class AdSkipToast {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(size / 2f);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, mask));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(AdSkipUi.ripple()), null, mask));
         return button;
     }
 

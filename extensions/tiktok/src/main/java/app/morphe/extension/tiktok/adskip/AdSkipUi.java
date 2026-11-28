@@ -23,17 +23,52 @@ import java.util.Locale;
 
 /** The editor's and the list's shared look: a dark sheet, TikTok's red accent, round chips. */
 final class AdSkipUi {
-    static final int BG = 0xFF0E0E10;
-    static final int SURFACE = 0xFF1C1C1F;
-    static final int SURFACE_HI = 0xFF2A2A2E;
-    static final int TEXT = 0xFFF2F2F4;
-    static final int TEXT_2 = 0xFFA0A0A8;
-    static final int ACCENT = 0xFFFE2C55;
-    static final int GOOD = 0xFF35C76F;
-    static final int WARN = 0xFFF5A623;
-    /** A switch that is off: a light thumb on a dark track. */
-    static final int SWITCH_THUMB_OFF = 0xFFC8C8CE;
-    static final int SWITCH_TRACK_OFF = 0xFF4A4A50;
+    // Read the TikTok activity configuration, not the phone or Morphe settings override.
+    private static java.lang.ref.WeakReference<android.app.Activity> host = new java.lang.ref.WeakReference<>(null);
+
+    static void useHost(android.app.Activity activity) { host = new java.lang.ref.WeakReference<>(activity); }
+
+    private static boolean dark() {
+        android.app.Activity activity = host.get();
+        if (activity == null) return true;
+        int mode = activity.getResources().getConfiguration().uiMode;
+        return (mode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    static int fullscreenTheme(android.app.Activity activity) {
+        useHost(activity);
+        return dark() ? android.R.style.Theme_Material_NoActionBar_Fullscreen
+                : android.R.style.Theme_Material_Light_NoActionBar_Fullscreen;
+    }
+
+    static int alertTheme() {
+        return dark() ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
+    }
+
+    static void styleSystemBars(android.view.Window window) {
+        View decor = window.getDecorView();
+        int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(dark() ? decor.getSystemUiVisibility() & ~mask
+                : decor.getSystemUiVisibility() | mask);
+    }
+
+    static int bg() { return dark() ? 0xFF101013 : 0xFFF6F6F8; }
+    static int surface() { return dark() ? 0xFF1C1C21 : 0xFFFFFFFF; }
+    static int surface_hi() { return dark() ? 0xFF303037 : 0xFFE9E9EF; }
+    static int text() { return dark() ? 0xFFF5F5F7 : 0xFF17171C; }
+    static int text_2() { return dark() ? 0xFFB4B4BE : 0xFF555563; }
+    static int accent() { return dark() ? 0xFFFF7390 : 0xFFB90F3D; }
+    private static int filledAccent() { return dark() ? 0xFFCF1947 : 0xFFB90F3D; }
+    static int good() { return dark() ? 0xFF6FE9A6 : 0xFF00613A; }
+    static int warn() { return dark() ? 0xFFFFC164 : 0xFF854800; }
+    static int ripple() { return dark() ? 0x30FFFFFF : 0x24000000; }
+    static int divider() { return dark() ? 0x30FFFFFF : 0x26000000; }
+    static int noticeBackground() { return dark() ? 0xF51A1A20 : 0xFCFFFFFF; }
+    static int goodTint() { return dark() ? 0x3350E69B : 0x2200613A; }
+    private static final int SWITCH_THUMB_OFF = 0xFFC8C8CE;
+    private static int switchTrackOff() { return dark() ? 0xFF555560 : 0xFF90909E; }
 
     private AdSkipUi() {}
 
@@ -77,14 +112,14 @@ final class AdSkipUi {
 
     /** A pill button: filled for the main action, a dark chip otherwise. */
     static TextView chip(Context context, CharSequence label, boolean primary) {
-        TextView chip = text(context, label, 14, primary ? Color.WHITE : TEXT, primary);
+        TextView chip = text(context, label, 14, primary ? Color.WHITE : text(), primary);
         chip.setGravity(Gravity.CENTER);
         int h = dp(context, 14), v = dp(context, 9);
         chip.setPadding(h, v, h, v);
         chip.setMinHeight(dp(context, 40));
         chip.setMinWidth(dp(context, 40));
-        GradientDrawable fill = round(primary ? ACCENT : SURFACE_HI, dp(context, 20));
-        chip.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), fill, null));
+        GradientDrawable fill = round(primary ? filledAccent() : surface_hi(), dp(context, 20));
+        chip.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple()), fill, null));
         chip.setClickable(true);
         chip.setFocusable(true);
         return chip;
@@ -97,7 +132,7 @@ final class AdSkipUi {
         private final int color;
 
         IconChip(Context context, boolean primary) {
-            this(context, primary ? ACCENT : SURFACE_HI, primary ? Color.WHITE : TEXT, primary);
+            this(context, primary ? filledAccent() : surface_hi(), primary ? Color.WHITE : text(), primary);
         }
 
         IconChip(Context context, int fill, int color, boolean bold) {
@@ -107,7 +142,7 @@ final class AdSkipUi {
             setGravity(Gravity.CENTER);
             setPadding(dp(context, 16), 0, dp(context, 16), 0);
             setMinimumHeight(dp(context, 40));
-            setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
+            setBackground(new RippleDrawable(ColorStateList.valueOf(ripple()),
                     round(fill, dp(context, 24)), null));
             setClickable(true);
             setFocusable(true);
@@ -131,33 +166,33 @@ final class AdSkipUi {
     /** A round icon-only button. */
     static ImageView iconButton(Context context, AdIcons.Icon icon, String description, float sizeDp) {
         ImageView button = new ImageView(context);
-        button.setImageDrawable(AdIcons.of(context, icon, TEXT, sizeDp * 0.5f));
+        button.setImageDrawable(AdIcons.of(context, icon, text(), sizeDp * 0.5f));
         button.setScaleType(ImageView.ScaleType.CENTER);
         button.setContentDescription(description);
         int size = dp(context, sizeDp);
         button.setMinimumWidth(size);
         button.setMinimumHeight(size);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), round(SURFACE_HI, size / 2f), null));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple()), round(surface_hi(), size / 2f), null));
         button.setClickable(true);
         button.setFocusable(true);
         return button;
     }
 
     static void setIcon(ImageView button, AdIcons.Icon icon, float sizeDp) {
-        button.setImageDrawable(AdIcons.of(button.getContext(), icon, TEXT, sizeDp * 0.5f));
+        button.setImageDrawable(AdIcons.of(button.getContext(), icon, text(), sizeDp * 0.5f));
     }
 
     /** A switch in the accent colour, so it matches the sheet rather than the phone's theme. */
     static void tint(android.widget.Switch toggle, int on) {
         int[][] states = {{android.R.attr.state_checked}, {}};
         toggle.setThumbTintList(new ColorStateList(states, new int[]{Color.WHITE, SWITCH_THUMB_OFF}));
-        toggle.setTrackTintList(new ColorStateList(states, new int[]{on, SWITCH_TRACK_OFF}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{on, switchTrackOff()}));
     }
 
     /** A spinner in the accent colour. */
     static android.widget.ProgressBar spinner(Context context) {
         android.widget.ProgressBar spinner = new android.widget.ProgressBar(context);
-        spinner.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(filledAccent()));
         return spinner;
     }
 
