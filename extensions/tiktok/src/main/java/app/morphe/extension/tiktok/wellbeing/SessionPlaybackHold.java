@@ -386,7 +386,11 @@ public final class SessionPlaybackHold {
     /** The post the player of the last reported video has on screen, or null. */
     public static Object currentPlayingAweme() {
         Target target = current;
-        Object controller = target == null ? null : target.controller.get();
+        return target == null ? null : playingAwemeOn(target.controller.get());
+    }
+
+    /** Reads the cell of this exact controller, independent of the order of progress hooks. */
+    public static Object playingAwemeOn(Object controller) {
         if (controller == null) return null;
         try {
             return currentAweme(controller);
