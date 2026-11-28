@@ -7,6 +7,7 @@ package app.morphe.extension.tiktok.adskip;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -380,7 +381,10 @@ final class AdSkipToast {
         private final RectF oval = new RectF();
         private final AdIcons fallbackIcon;
         private final int emojiIdx;
-        @Nullable private android.graphics.drawable.Drawable lottie;
+        @Nullable private Bitmap frames;
+        private final Rect source = new Rect();
+        private final Rect target = new Rect();
+        private final Paint framePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private float left = 1f;
         /** The animation drawing the countdown; the deadline itself is the pill's. */
         ValueAnimator drawing;
@@ -398,30 +402,26 @@ final class AdSkipToast {
             arc.setStrokeCap(Paint.Cap.ROUND);
             fallbackIcon = AdIcons.of(activity, AdIcons.Icon.FAST_FORWARD, AdSkipBar.MARK, 16);
             emojiIdx = KawaiiLottie.nextIndex();
-            lottie = KawaiiLottie.createDrawable(emojiIdx, this, ready -> {
-                lottie = ready;
-                syncLottieFrame();
-                invalidate();
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    Bitmap bitmap = KawaiiLottie.decodeFrames(emojiIdx);
+                    if (bitmap != null) Utils.runOnMainThread(() -> {
+                        if (!isAttachedToWindow()) return;
+                        frames = bitmap;
+                        invalidate();
+                    });
+                } catch (RuntimeException failure) {
+                    Logger.printDebug(() -> "Ad skip: could not decode Kawaii animation: " + failure);
+                }
             });
-            syncLottieFrame();
         }
 
         long visibleDurationMs() {
             return KawaiiLottie.visibleDurationMs(emojiIdx);
         }
 
-        private void syncLottieFrame() {
-            if (lottie == null) return;
-            // Play exactly 2 full cycles (CYCLES_PER_SHOW = 2) over the countdown window.
-            float elapsedFraction = Math.max(0f, Math.min(1f, 1f - left));
-            float scaled = elapsedFraction * KawaiiLottie.CYCLES_PER_SHOW;
-            float cycleProgress = scaled >= KawaiiLottie.CYCLES_PER_SHOW ? 1.0f : (scaled % 1.0f);
-            KawaiiLottie.setProgress(lottie, cycleProgress);
-        }
-
         void setLeft(float fraction) {
             left = fraction;
-            syncLottieFrame();
             invalidate();
         }
 
@@ -434,15 +434,15 @@ final class AdSkipToast {
             oval.set(w / 2f - r, h / 2f - r, w / 2f + r, h / 2f + r);
             canvas.drawOval(oval, track);
             canvas.drawArc(oval, -90, 360 * left, false, arc);
-            android.graphics.drawable.Drawable anim = lottie;
-            if (anim != null) {
+            if (frames != null) {
                 int inner = Math.max(1, Math.round((r - stroke * 0.7f) * 1.62f));
                 int x = Math.round((w - inner) / 2f), y = Math.round((h - inner) / 2f);
-                anim.setBounds(0, 0, inner, inner);
-                canvas.save();
-                canvas.translate(x, y);
-                anim.draw(canvas);
-                canvas.restore();
+                int frame = KawaiiLottie.frameAt(left);
+                int size = KawaiiFrames.SIZE;
+                int col = frame % KawaiiFrames.COLUMNS, row = frame / KawaiiFrames.COLUMNS;
+                source.set(col * size, row * size, (col + 1) * size, (row + 1) * size);
+                target.set(x, y, x + inner, y + inner);
+                canvas.drawBitmap(frames, source, target, framePaint);
             } else {
                 int side = fallbackIcon.getBounds().width();
                 int x = Math.round((w - side) / 2f), y = Math.round((h - side) / 2f);

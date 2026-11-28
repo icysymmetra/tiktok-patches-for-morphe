@@ -211,7 +211,7 @@ final class AdSegmentEditor {
         controls.setPadding(dp(12), dp(6), dp(12), dp(10));
         controls.setBackgroundColor(AdSkipUi.bg());
 
-        range = new SegmentRangeView(c, AdSkipUi.accent());
+        range = new SegmentRangeView(c, AdSkipUi.filledAccent());
         range.setListener(new SegmentRangeView.Listener() {
             @Override
             public void rangeChanged(long startMs, long endMs, boolean fromUser, boolean dragging) {

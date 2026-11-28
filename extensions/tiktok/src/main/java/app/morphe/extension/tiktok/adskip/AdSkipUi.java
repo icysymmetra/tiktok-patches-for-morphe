@@ -60,7 +60,7 @@ final class AdSkipUi {
     static int text() { return dark() ? 0xFFF5F5F7 : 0xFF17171C; }
     static int text_2() { return dark() ? 0xFFB4B4BE : 0xFF555563; }
     static int accent() { return dark() ? 0xFFFF7390 : 0xFFB90F3D; }
-    private static int filledAccent() { return dark() ? 0xFFCF1947 : 0xFFB90F3D; }
+    static int filledAccent() { return dark() ? 0xFFCF1947 : 0xFFB90F3D; }
     static int good() { return dark() ? 0xFF6FE9A6 : 0xFF00613A; }
     static int warn() { return dark() ? 0xFFFFC164 : 0xFF854800; }
     static int ripple() { return dark() ? 0x30FFFFFF : 0x24000000; }

@@ -87,7 +87,6 @@ public final class AdSkip {
             // The selected patch's player hook also runs before settings have been opened.
             SettingsStatus.enableAdSkip();
             SharedDb.syncIfDue();
-            KawaiiLottie.warmUpAsync();
             if (aweme == null) return;
             String aid = Reflect.string(aweme, "getAid", "aid");
             if (aid == null) return;
