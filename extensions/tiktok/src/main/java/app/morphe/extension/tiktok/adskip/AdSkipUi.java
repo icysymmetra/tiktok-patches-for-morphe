@@ -28,7 +28,7 @@ final class AdSkipUi {
 
     static void useHost(android.app.Activity activity) { host = new java.lang.ref.WeakReference<>(activity); }
 
-    private static boolean dark() {
+    static boolean dark() {
         android.app.Activity activity = host.get();
         if (activity == null) return true;
         int mode = activity.getResources().getConfiguration().uiMode;
