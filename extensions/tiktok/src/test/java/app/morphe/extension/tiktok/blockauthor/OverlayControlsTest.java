@@ -45,6 +45,54 @@ public class OverlayControlsTest {
         Settings.BLOCK_SOUND_BUTTON_POSITION.resetToDefault();
         Settings.NOT_INTERESTED_BUTTON_POSITION.resetToDefault();
         Settings.FEED_MUTE_BUTTON_POSITION.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_POSITION.resetToDefault();
+        Settings.VIDEO_BUTTON_SIZE.resetToDefault();
+        Settings.VIDEO_BUTTONS_OVER_RAIL.resetToDefault();
+    }
+
+    /** One tap saves what's on screen, and a tap with nothing to save says so rather than nothing (#299). */
+    @Test @Config(sdk = 28, qualifiers = "en")
+    public void theSaveButtonIsNamedAndATapWithNothingOnScreenSaysSo() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Utils.setContext(activity);
+        Utils.setActivity(activity);
+        Method factory = BlockAuthorOverlay.class.getDeclaredMethod("createDownloadButton", Activity.class);
+        factory.setAccessible(true);
+        View save = (View) factory.invoke(null, activity);
+        assertEquals("Save this video", save.getContentDescription().toString());
+
+        ShadowToast.reset();
+        assertTrue(save.performClick());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals("No video selected. Open a video first.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** Its switch and its patch decide it, and it goes with the other controls off the feed. */
+    @Test public void theSaveButtonShowsOnlyWithItsSwitchOnAndItsPatchIn() throws Exception {
+        boolean wasEnabled = app.morphe.extension.tiktok.settings.SettingsStatus.advancedDownloadsEnabled;
+        app.morphe.extension.tiktok.settings.SettingsStatus.advancedDownloadsEnabled = true;
+        Settings.DOWNLOAD_BUTTON.save(true);
+        try {
+            attachedRoot();
+            Method setFeedVisible = declared("setFeedVisible", boolean.class);
+            setFeedVisible.invoke(null, true);
+            assertEquals(View.VISIBLE, held("downloadReference").getVisibility());
+
+            setFeedVisible.invoke(null, false);
+            assertEquals(View.GONE, held("downloadReference").getVisibility());
+
+            Settings.DOWNLOAD_BUTTON.save(false);
+            setFeedVisible.invoke(null, true);
+            assertEquals("the switch is off", View.GONE, held("downloadReference").getVisibility());
+
+            Settings.DOWNLOAD_BUTTON.save(true);
+            app.morphe.extension.tiktok.settings.SettingsStatus.advancedDownloadsEnabled = false;
+            setFeedVisible.invoke(null, true);
+            assertEquals("the patch is out", View.GONE, held("downloadReference").getVisibility());
+        } finally {
+            Settings.DOWNLOAD_BUTTON.resetToDefault();
+            app.morphe.extension.tiktok.settings.SettingsStatus.advancedDownloadsEnabled = wasEnabled;
+        }
     }
 
     @Test public void theInstalledBlockButtonDrawsBothTheRingAndTheSlash() throws Exception {
@@ -480,6 +528,35 @@ public class OverlayControlsTest {
         }
     }
 
+    @Test public void theControlsGoBackToTheirSpotsWhenTheSmallWindowGrowsBack() throws Exception {
+        ViewGroup root = attachedRoot(1080, 2316);
+        View button = held("buttonReference");
+        View sound = held("soundButtonReference");
+        int buttonLeft = leftOf(button);
+        int buttonTop = topOf(button);
+        int soundTop = topOf(sound);
+
+        // The picture-in-picture window: the activity's root shrinks to the small window...
+        root.measure(View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(530, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 300, 530);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertTrue("the block control was left outside the small window",
+                leftOf(button) < 300 && topOf(button) < 530);
+
+        // ...and grows back when the reader opens TikTok again.
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2316, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2316);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+
+        assertEquals("the block control stayed squeezed into the small window's corner",
+                buttonLeft, leftOf(button));
+        assertEquals(buttonTop, topOf(button));
+        assertEquals("the sound control stayed squeezed into the small window's corner",
+                soundTop, topOf(sound));
+    }
+
     @Test public void aFailedOverlayActionReportsFailureInsteadOfSuccess() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
         Utils.setContext(activity);
@@ -632,7 +709,7 @@ public class OverlayControlsTest {
     }
 
     private static final String[] CONTROLS = {"buttonReference", "localHideReference",
-            "soundButtonReference", "notInterestedReference", "muteReference"};
+            "soundButtonReference", "notInterestedReference", "muteReference", "downloadReference"};
 
     /** The content root with all four controls attached, laid out at a known size. */
     /**
@@ -650,13 +727,14 @@ public class OverlayControlsTest {
         Settings.BLOCK_SOUND_BUTTON_POSITION.resetToDefault();
         Settings.NOT_INTERESTED_BUTTON_POSITION.resetToDefault();
         Settings.FEED_MUTE_BUTTON_POSITION.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_POSITION.resetToDefault();
         ViewGroup root = attachedRoot(1080, 2316);
         // TikTok's rail on 46.2.3 at this size: the avatar as uiautomator reports it, and the
         // column under it, which the like, comment, favourite, share and sound controls share.
         android.graphics.Rect avatar = new android.graphics.Rect(932, 1019, 1057, 1144);
         android.graphics.Rect rail = new android.graphics.Rect(915, 1019, 1080, 2100);
         for (String name : new String[]{"buttonReference", "localHideReference",
-                "soundButtonReference", "notInterestedReference", "muteReference"}) {
+                "soundButtonReference", "notInterestedReference", "muteReference", "downloadReference"}) {
             View chip = held(name);
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) chip.getLayoutParams();
             android.graphics.Rect box = new android.graphics.Rect(params.leftMargin,
@@ -679,6 +757,110 @@ public class OverlayControlsTest {
         assertEquals("a saved position was not honoured over the new default",
                 Math.round(0.91f * 1080 - moved.width / 2f), moved.leftMargin);
         assertEquals(Math.round(0.40f * 2316 - moved.height / 2f), moved.topMargin);
+    }
+
+    /** #433: the size picked under Size of the buttons on videos, on the controls there and to come. */
+    @Test public void theControlsTakeTheSizePickedForThem() throws Exception {
+        Settings.VIDEO_BUTTON_SIZE.save("32");
+        ViewGroup root = attachedRoot();
+        int small = SettingsUi.dp(root.getContext(), 32);
+        for (String name : CONTROLS) {
+            assertEquals(name + " is not the size picked", small, held(name).getLayoutParams().width);
+            assertEquals(name + " is not the size picked", small, held(name).getLayoutParams().height);
+        }
+
+        // Back from settings with another size: the same controls take it.
+        Settings.VIDEO_BUTTON_SIZE.save("56");
+        declared("attach", VideoAuthor.class)
+                .invoke(null, new VideoAuthor("1", "sec", "someone", "7712345"));
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        int large = SettingsUi.dp(root.getContext(), 56);
+        for (String name : CONTROLS) {
+            assertEquals(name + " kept the old size", large, held(name).getLayoutParams().width);
+            assertEquals(name + " kept the old size", large, held(name).getLayoutParams().height);
+        }
+
+        Method size = declared("buttonSizeDp");
+        Settings.VIDEO_BUTTON_SIZE.save("400");
+        assertEquals("a size the list doesn't offer is the standard one", 48, size.invoke(null));
+        Settings.VIDEO_BUTTON_SIZE.save("tiny");
+        assertEquals(48, size.invoke(null));
+    }
+
+    /**
+     * #433: Line them up over the right column stacks the shown controls above TikTok's avatar,
+     * centered on its buttons, and keeps them with the column when it moves. The column is
+     * 47.9.2's on the S22: a full-width view from y 969 whose buttons sit in its last 226 px,
+     * the avatar at 932,1011 to 1057,1136. The screen is the S22's too, since only the column in
+     * sight counts and a smaller window would cut it off.
+     */
+    @Test @Config(sdk = 28, qualifiers = "en-w1080dp-h2316dp")
+    public void theControlsLineUpOverTikToksColumnAndFollowIt() throws Exception {
+        ViewGroup root = attachedRoot(1080, 2316);
+        int columnId = View.generateViewId();
+        Method resolve = app.morphe.extension.tiktok.feed.VideoOverlayHider.class
+                .getDeclaredMethod("resolveForTests", String.class, int.class);
+        resolve.setAccessible(true);
+        resolve.invoke(null, "48.1.3:llj", columnId);
+        try {
+            FrameLayout column = new FrameLayout(root.getContext());
+            column.setId(columnId);
+            FrameLayout cell = new FrameLayout(root.getContext());
+            android.widget.ImageView avatar = new android.widget.ImageView(root.getContext());
+            FrameLayout.LayoutParams avatarAt = new FrameLayout.LayoutParams(125, 125);
+            avatarAt.leftMargin = 78;
+            avatarAt.topMargin = 42;
+            cell.addView(avatar, avatarAt);
+            FrameLayout.LayoutParams cellAt = new FrameLayout.LayoutParams(226, 169);
+            cellAt.leftMargin = 854;
+            column.addView(cell, cellAt);
+            FrameLayout.LayoutParams columnAt = new FrameLayout.LayoutParams(1080, 1066);
+            columnAt.topMargin = 969;
+            root.addView(column, 0, columnAt);
+            layOut(root, 1080, 2316);
+            for (String name : CONTROLS) held(name).setVisibility(View.VISIBLE);
+
+            Settings.VIDEO_BUTTONS_OVER_RAIL.save(true);
+            declared("applyPositions", ViewGroup.class).invoke(null, root);
+            int size = SettingsUi.dp(root.getContext(), 48);
+            int below = 969;
+            for (String name : CONTROLS) {
+                View chip = held(name);
+                assertEquals(name + " isn't centered on TikTok's buttons", 994.5f, leftOf(chip) + size / 2f, 1f);
+                assertTrue(name + " at " + topOf(chip) + " isn't stacked above the one under it at " + below,
+                        topOf(chip) + size <= below);
+                below = topOf(chip);
+            }
+
+            // The avatar goes (a LIVE badge, a hidden avatar): the column starts lower, and so do they.
+            FrameLayout.LayoutParams lower = (FrameLayout.LayoutParams) column.getLayoutParams();
+            lower.topMargin = 1100;
+            column.setLayoutParams(lower);
+            layOut(root, 1080, 2316);
+            declared("placeOverRail", ViewGroup.class).invoke(null, root);
+            View block = held("buttonReference");
+            assertTrue("the block button stayed behind at " + topOf(block),
+                    topOf(block) + size <= 1100 && topOf(block) + size > 969);
+
+            // Lined up, a long press doesn't pick a control up: the column decides where it is.
+            java.lang.reflect.Field dragging = BlockAuthorOverlay.class.getDeclaredField("dragging");
+            dragging.setAccessible(true);
+            ShadowToast.reset();
+            pressDown(block, 10f, 10f);
+            assertTrue(block.performLongClick());
+            assertFalse("the long press started a drag", dragging.getBoolean(null));
+            assertEquals("Turn off Line them up over the right column to move it",
+                    ShadowToast.getTextOfLatestToast());
+            dragging.setBoolean(null, false);
+        } finally {
+            resolve.invoke(null, "48.1.3:llj", 0);
+        }
+    }
+
+    private static void layOut(ViewGroup root, int width, int height) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, height);
     }
 
     private static ViewGroup attachedRoot() throws Exception {

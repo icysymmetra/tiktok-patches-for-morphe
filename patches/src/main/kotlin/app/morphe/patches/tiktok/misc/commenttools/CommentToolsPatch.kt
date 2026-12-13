@@ -6,6 +6,9 @@
  */
 package app.morphe.patches.tiktok.misc.commenttools
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.string
@@ -13,12 +16,14 @@ import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.interaction.blockauthor.BlockServiceFingerprint
 import app.morphe.patches.tiktok.interaction.blockauthor.sessionPlaybackBridgePatch
 import app.morphe.patches.tiktok.interaction.gesture.doubleTapPatch
+import app.morphe.patches.tiktok.misc.absettings.appAbTypedClasses
+import app.morphe.patches.tiktok.misc.absettings.hookAppAbIntBoundary
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.comment.commentResponseOwnershipPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -45,6 +50,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -55,6 +61,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/comment/CommentTools;"
 private const val TRANSLATED_COMMENT_FILTER_DESCRIPTOR = "Lapp/morphe/extension/tiktok/comment/TranslatedCommentFilter;"
+internal const val COMMENT_SHEET_GATES_DESCRIPTOR = "Lapp/morphe/extension/tiktok/comment/CommentSheetGates;"
 private const val COMMENT_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
 private const val COMMENT_LIST_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/comment/model/CommentItemList;"
 private const val COMMENT_LINKS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/comment/CommentLinks;"
@@ -120,6 +127,9 @@ internal fun isCommentSearchHeaderFactory(method: Method): Boolean {
 }
 
 private object CommentSearchHeaderFactoryFingerprint : Fingerprint(
+    definingClass = COMMENT_SCENE_SERVICE_IMPL,
+    returnType = "Landroid/view/View;",
+    strings = listOf("comment_top"),
     custom = { method, _ -> isCommentSearchHeaderFactory(method) },
 )
 
@@ -192,7 +202,7 @@ internal fun MutableMethod.resolveCommentSuggestionGate(): CommentToolsWrite {
 }
 
 /**
- * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/0nvj;`
+ * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/0q9g;`
  * on 46.2.3, `LX/0lNa;` on 46.8.3), but the line its bind logs is the same on every build and in
  * no other method of the app.
  */
@@ -221,10 +231,55 @@ internal fun applyAfterCommentToolsPreflight(vararg resolve: () -> CommentToolsW
 }
 
 /**
- * Hooks the same two places the comment translation patch does: the comment cell being
- * bound (to attach the block gesture) and the comment list response being handled (to
- * filter it). The fingerprints are shared with that patch; the injection is repeated here
- * so this patch works without it.
+ * Where the comment cell bind has its comment in hand on every bind: the index just past the
+ * move-result of the first Comment-returning call after the PowerCell's own bind, and the
+ * register that move-result writes. Nothing above it branches, so no comment skips it, and the
+ * comment comes off the item this bind was handed.
+ */
+internal fun Method.commentBindSite(): Pair<Int, Int> {
+    val instructions = implementation?.instructions?.toList().orEmpty()
+    val superBind = instructions.indexOfFirst {
+        it.opcode in setOf(Opcode.INVOKE_SUPER, Opcode.INVOKE_SUPER_RANGE) &&
+            it.getReference<MethodReference>()?.name == "onBindItemView"
+    }
+    if (superBind < 0) {
+        throw PatchException("Comment tools: the comment cell bind no longer starts with the PowerCell's own bind.")
+    }
+    val getter = (superBind + 1 until instructions.lastIndex).firstOrNull {
+        instructions[it].getReference<MethodReference>()?.returnType == COMMENT_DESCRIPTOR &&
+            instructions[it + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    } ?: throw PatchException("Comment tools: the comment cell bind no longer reads its comment.")
+    // Ifs, gotos and switches are all offset instructions; returns and throws don't continue.
+    val branch = instructions.subList(0, getter).firstOrNull {
+        it is OffsetInstruction || !it.opcode.canContinue()
+    }
+    if (branch != null) {
+        throw PatchException("Comment tools: the comment cell bind branches (${branch.opcode}) before reading its comment.")
+    }
+    // A comment the cell kept from an earlier bind would hand every row the previous row's comment:
+    // the getter's receiver must be the bound item (the last parameter) or a plain copy of it.
+    val item = implementation!!.registerCount - 1
+    val receiver = when (val call = instructions[getter]) {
+        is FiveRegisterInstruction -> call.registerC
+        is RegisterRangeInstruction -> call.startRegister
+        else -> -1
+    }
+    val copied = instructions.subList(0, getter).any {
+        it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+            (it as TwoRegisterInstruction).registerA == receiver && it.registerB == item
+    }
+    if (receiver != item && !copied) {
+        throw PatchException("Comment tools: the comment cell bind reads its comment off v$receiver, not the bound item.")
+    }
+    val moveResult = instructions[getter + 1] as OneRegisterInstruction
+    return getter + 2 to moveResult.registerA
+}
+
+/**
+ * Hooks the comment cell being bound (to attach the block gesture and the row controls) and the
+ * comment list response being handled (to filter it). The fingerprints are shared with the
+ * comment translation patch, which hooks the list in the same place; the injection is repeated
+ * here so this patch works without it.
  */
 @Suppress("unused")
 val commentToolsPatch = bytecodePatch(
@@ -303,15 +358,30 @@ val commentToolsPatch = bytecodePatch(
                 write
             },
             {
-                // A comment survey comes from one config getter, and null is its own answer for
-                // no survey. Hide comment surveys asks first and, on yes, answers null.
+                // Share any comment (#481): a comment TikTok won't let you send to a chat or share
+                // carries the refusal in two getters, and every share check reads them, so both
+                // answer 0 first while the switch is on.
+                val dm = CommentDmShareBlockFingerprint.method
+                val acl = CommentShareAclCodeFingerprint.method
+                dm.requireLocals("Comment tools", 1)
+                acl.requireLocals("Comment tools", 1)
+                val write: CommentToolsWrite = {
+                    dm.answerShareable()
+                    acl.answerShareable()
+                }
+                write
+            },
+            {
+                // A comment survey comes from one resolver, and an empty holder is its own answer
+                // for no survey. Hide comment surveys asks first and, on yes, answers that holder.
                 val method = CommentSurveyConfigFingerprint.method
                 method.requireLocals("Comment tools", 1)
+                val none = method.noCommentSurveyAnswer()
                 val write: CommentToolsWrite = {
                     method.guardAtEntry(
                         "Comment tools",
                         "invoke-static {}, $COMMENT_SURVEY_CLASS_DESCRIPTOR->hide()Z",
-                        "const/4 v0, 0x0\nreturn-object v0",
+                        "sget-object v0, ${none.definingClass}->${none.name}:${none.type}\nreturn-object v0",
                     )
                 }
                 write
@@ -323,6 +393,22 @@ val commentToolsPatch = bytecodePatch(
                 CommentInputViewCreatedFingerprint.method.resolveCommentBoxButtons(fields)
             },
             {
+                // The row over the keyboard is its own assem, which wires and stores its own icons.
+                val setup = KeyboardIconGroupViewCreatedFingerprint.method
+                setup.resolveCommentBoxButtons(
+                    commentBoxButtonFields(setup, KEYBOARD_ICON_GROUP_ASSEM) { classDefByOrNull(it) },
+                )
+            },
+            {
+                // The comment "+" panel lists its tiles from a config of button ids, and the row
+                // shows "+" only while one of them applies. Both look each id up the same way, so
+                // the hidden buttons drop out of the panel, and "+" goes once nothing's left in it.
+                val tiles = CommentPlusPanelRefreshFingerprint.method.resolvePlusPanelTiles()
+                val plus = KeyboardIconGroupPlusFingerprint.method.resolvePlusPanelTiles()
+                val write: CommentToolsWrite = { tiles(); plus() }
+                write
+            },
+            {
                 // Tapping more under a video can open its comments with the caption at the top
                 // (upstream #156). The caption's expand asks first and, on yes, Double-tap
                 // controls' comment press opens the sheet. TikTok's comment list starts with the
@@ -330,6 +416,21 @@ val commentToolsPatch = bytecodePatch(
                 CaptionExpandFingerprint.method.resolveCaptionOpensComments()
             },
             { CaptionRowFingerprint.method.resolveCaptionRow() },
+            {
+                // The caption row draws the caption as posted, where the feed follows TikTok's
+                // translation (#488). The row's bind hands its video over first and binds a copy
+                // carrying the translation the feed would show, read off TikTok's own cache.
+                val native = captionTranslationNative(
+                    CaptionRichTranslationFingerprint.originalMethod,
+                    CaptionPlainTranslationFingerprint.originalMethod,
+                ) { classDefByOrNull(it) }
+                val row = CaptionRowViewBindFingerprint.method.resolveCaptionRowTranslation()
+                val write: CommentToolsWrite = {
+                    row()
+                    installCaptionTranslationBridges(native)
+                }
+                write
+            },
             {
                 // Block this commenter in the menu a long press on a comment opens (#169). The
                 // finished rows pass through the extension on their way into the panel's adapter,
@@ -339,7 +440,15 @@ val commentToolsPatch = bytecodePatch(
                     AdReportActionKeyFingerprint.matchAll().map { it.originalClassDef },
                     ProfileBlockActionKeyFingerprint.originalClassDef,
                 )
-                CommentMenuListFingerprint.method.resolveCommentMenuBlock(icon)
+                val rows = CommentMenuListFingerprint.method.resolveCommentMenuBlock(icon)
+                // With comment_share_expose_revamp at 3 a long press opens a share-style panel
+                // instead of this menu (#417). The extension answers 2 for it while a row is on,
+                // which keeps the share button and takes TikTok's own fallback to the menu.
+                val write: CommentToolsWrite = {
+                    rows()
+                    hookAppAbIntBoundary(COMMENT_MENU_BLOCK_DESCRIPTOR, "panelGate")
+                }
+                write
             },
             {
                 val settingsStatus = SettingsStatusLoadFingerprint.method
@@ -378,66 +487,36 @@ val commentToolsPatch = bytecodePatch(
                 CommentMoreCellBindFingerprint.method.resolveReplySearch { classDefByOrNull(it) }
             },
             {
+                // The hook followed the last write into the cell's state holder, which is where
+                // Comment translation hooks. From 47.5.3 that holder belongs to the translation
+                // branch, and a comment TikTok offers no translation for never enters it, so rows
+                // in the reader's own language were never seen: no thumbs down block, no links,
+                // no hidden like counts. The comment the bind reads straight after the PowerCell's
+                // own bind is ahead of every branch.
                 val method = BaseCommentCellBindFingerprint.method
-                val instructions = method.implementation!!.instructions
-                val managerMatch = instructions.withIndex().mapNotNull { (index, instruction) ->
-                    val field = instruction.getReference<FieldReference>() ?: return@mapNotNull null
-                    if (instruction.opcode != Opcode.IPUT_OBJECT ||
-                        field.type != COMMENT_DESCRIPTOR ||
-                        instruction !is TwoRegisterInstruction
-                    ) {
-                        return@mapNotNull null
-                    }
-
-                    // The cell's state holder is written in a burst of iput-objects into the
-                    // same register; the comment is one of them. Take the last write of the
-                    // burst so the holder is fully initialised when the hook runs.
-                    val managerRegister = instruction.registerB
-                    var matchingWrites = 0
-                    var lastWriteIndex = index
-                    val searchEnd = (index + 6).coerceAtMost(instructions.lastIndex)
-                    for (candidateIndex in (index + 1)..searchEnd) {
-                        val candidate = instructions[candidateIndex]
-                        val candidateField = candidate.getReference<FieldReference>()
-                        if (candidate.opcode == Opcode.IPUT_OBJECT &&
-                            candidate is TwoRegisterInstruction &&
-                            candidate.registerB == managerRegister &&
-                            candidateField?.definingClass == field.definingClass
-                        ) {
-                            matchingWrites++
-                            lastWriteIndex = candidateIndex
-                        }
-                    }
-
-                    if (matchingWrites >= 2) lastWriteIndex to managerRegister else null
-                }.lastOrNull() ?: throw PatchException(
-                    "Comment tools: could not locate the initialised comment cell state holder.",
-                )
-                val (managerReadyIndex, managerRegister) = managerMatch
+                val (commentReadyIndex, commentRegister) = method.commentBindSite()
 
                 // Plain invoke-static cannot encode a register above v15 (see the block button
-                // patch); the translation patch relies on this register being low as well.
-                if (managerRegister > 15) {
+                // patch).
+                if (commentRegister > 15) {
                     throw PatchException(
-                        "Comment tools: cell state register v$managerRegister is above v15.",
+                        "Comment tools: the bound comment's register v$commentRegister is above v15.",
                     )
                 }
 
-                // A register nothing is holding here. This injects into the middle of the bind,
-                // where v0 belongs to the host, and it was written over on the strength of being
-                // dead on this one build.
+                // A register nothing is holding here: the bind's own locals are still to come.
                 val cellRegister = method.getFreeRegisterProvider(
-                    managerReadyIndex + 1,
+                    commentReadyIndex,
                     1,
-                    listOf(managerRegister),
+                    listOf(commentRegister),
                 ).getFreeRegister4Bit()
                 val write: CommentToolsWrite = {
                     method.addInstructions(
-                        managerReadyIndex + 1,
+                        commentReadyIndex,
                         """
                             move-object/from16 v$cellRegister, p0
                             iget-object v$cellRegister, v$cellRegister, Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;->itemView:Landroid/view/View;
-                            invoke-static {v$cellRegister, v$managerRegister}, $EXTENSION_CLASS_DESCRIPTOR->registerCommentCell(Landroid/view/View;Ljava/lang/Object;)V
+                            invoke-static {v$cellRegister, v$commentRegister}, $EXTENSION_CLASS_DESCRIPTOR->registerCommentCell(Landroid/view/View;Ljava/lang/Object;)V
                         """,
                     )
                 }
@@ -469,6 +548,44 @@ val commentToolsPatch = bytecodePatch(
                 val write: CommentToolsWrite = {
                     method.addInstructions(responseReadyIndex, bridge)
                 }
+                write
+            },
+            {
+                // Two comment sheet experiments, answered where TikTok reads them (#479):
+                // comment_panel_full_page at 1 builds the expand button on every sheet, and
+                // video_shrink_by_comment off 1 keeps the feed video full size under the sheet.
+                // The AB classes are resolved here so a build without them fails before any write.
+                appAbTypedClasses()
+                val write: CommentToolsWrite = {
+                    hookAppAbIntBoundary(COMMENT_SHEET_GATES_DESCRIPTOR, "answer")
+                }
+                write
+            },
+            // The expand button stretches the sheet to the window's height less 8dp, and the
+            // window runs under the status bar, so its top buttons went under the clock (#556).
+            { CommentSheetExpandClickFingerprint.method.resolveExpandedSheetHeight() },
+            // Remember expanded comments (#558): the expand click's flag writes are kept, and
+            // the button gets tapped again when the container hands it the next video's click.
+            // After the height write, since it finds the click's lines again once that one ran.
+            {
+                CommentSheetExpandClickFingerprint.method
+                    .resolveRememberExpandedComments(mutableClassDefBy(COMMENT_PAGE_CONTAINER).methods)
+            },
+            // The tap Remember expanded comments makes stretches the sheet with no animation, so
+            // the comments don't show at half height first (#558).
+            { CommentSheetExpandClickFingerprint.method.resolveInstantStretch() },
+            // A stretched sheet left the video shrunk into the strip above it, a tiny box under
+            // the status bar (#556): the feed's shrink reads it as closed instead.
+            {
+                val ability = classDefByOrNull(VIDEO_SHRINK_ABILITY)
+                    ?: throw PatchException("Comment tools: the video shrink ability is gone.")
+                val report = ability.sheetShownReport()
+                val owners = mutableListOf<ClassDef>()
+                classDefForEach { if (VIDEO_SHRINK_ABILITY in it.interfaces) owners += it }
+                val writes = sheetShownReports(owners, report).map { found ->
+                    mutableClassDefBy(found.definingClass).findMutableMethodOf(found).resolveStretchedSheetVideo()
+                }
+                val write: CommentToolsWrite = { writes.forEach { it() } }
                 write
             },
         )

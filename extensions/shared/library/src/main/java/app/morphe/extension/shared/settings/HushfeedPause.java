@@ -46,7 +46,9 @@ public final class HushfeedPause {
     /** Why this process runs paused. */
     public enum Reason { NONE, SWITCH, CRASH_LOOP, MARKER_FILE }
 
-    public static final String MARKER_FILE_NAME = "hushfeed-safe-mode";
+    public static final String MARKER_FILE_NAME = "metra-safe-mode";
+    /** Existing recovery files still pause the app after an update. */
+    static final String LEGACY_MARKER_FILE_NAME = "hushfeed-safe-mode";
     static final String START_RECORD_NAME = "hushfeed-start";
     static final String CRASH_STREAK_NAME = "hushfeed-start-crashes";
     static final long START_WINDOW_MS = 60_000L;
@@ -103,22 +105,39 @@ public final class HushfeedPause {
      * Turns safe mode, the Pause switch and the marker file off, and starts the crash count
      * again. The change applies from the next start.
      *
-     * @return false when the marker file is still there and could not be removed.
+     * @return false when safe mode or the Pause switch could not be saved off, or the marker
+     *         file is still there and could not be removed.
      */
     public static boolean turnBackOn(Context context) {
-        BaseSettings.SAFE_MODE.save(false);
-        BaseSettings.PAUSED.save(false);
+        boolean saved = BaseSettings.SAFE_MODE.save(false);
+        saved &= BaseSettings.PAUSED.save(false);
         File dir = filesDir != null ? filesDir : context.getFilesDir();
         write(new File(dir, CRASH_STREAK_NAME), "0");
-        File marker = markerFile(context);
-        return marker == null || !marker.exists() || marker.delete();
+        boolean removed = true;
+        File external = context.getExternalFilesDir(null);
+        if (external != null) {
+            for (String name : new String[] {MARKER_FILE_NAME, LEGACY_MARKER_FILE_NAME}) {
+                File marker = new File(external, name);
+                removed &= !marker.exists() || marker.delete();
+            }
+        }
+        return removed && saved;
     }
 
-    /** The marker that pauses Hushfeed from outside the app, or null when there is no storage. */
+    /** The marker that pauses Metra from outside the app, or null when there is no storage. */
     @Nullable
     public static File markerFile(Context context) {
         File dir = context.getExternalFilesDir(null);
-        return dir == null ? null : new File(dir, MARKER_FILE_NAME);
+        if (dir == null) return null;
+        File marker = new File(dir, MARKER_FILE_NAME);
+        File legacy = new File(dir, LEGACY_MARKER_FILE_NAME);
+        return !marker.exists() && legacy.exists() ? legacy : marker;
+    }
+
+    /** The actual file to name in recovery instructions, including an older build's marker. */
+    public static String markerFileName(Context context) {
+        File marker = markerFile(context);
+        return marker == null ? MARKER_FILE_NAME : marker.getName();
     }
 
     /** Whether the next start runs paused, as things stand now. */

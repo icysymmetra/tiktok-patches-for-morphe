@@ -5,10 +5,13 @@
 package app.morphe.patches.tiktok.interaction.engagement
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patches.tiktok.misc.settings.isTikTokLite
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.interaction.authorregion.authorRowPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -17,7 +20,7 @@ import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -43,7 +46,7 @@ internal object ProfileGridBindFingerprint : Fingerprint(
     name = "onBindBasicViewHolder",
     returnType = "V",
     parameters = listOf("Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;", "I"),
-    strings = listOf("AwemeListFragment", "not supported in i18n").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("AwemeListFragment", "not supported in i18n"),
     custom = { method, _ -> method.viewCountReads().size == 1 },
 )
 
@@ -146,6 +149,7 @@ internal object ProfileGridHolderBindFingerprint : Fingerprint(
     parameters = listOf(
         AWEME, "I", "Z", "Z", "I", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z", "Ljava/util/Set;", "Ljava/util/Set;",
     ),
+    filters = listOf(methodCall(definingClass = STATISTICS, name = "getPlayCount")),
     custom = { method, _ -> method.viewCountReads().isNotEmpty() },
 )
 
@@ -246,6 +250,41 @@ internal fun Method.holderCountSites(): HolderCountSites {
     return HolderCountSites(itemRegister, sites.sortedByDescending { it.insertAt })
 }
 
+private val SET_TEXT_PARAMETERS = listOf("Ljava/lang/CharSequence;")
+
+/**
+ * Where each holder count goes on screen: the first TextView.setText(CharSequence) after the
+ * count's hook, which TikTok runs right after putting the play icon in front of the same view
+ * (0OMJ.c6 on 47.9.3). Nothing between the hook and that call may rewrite the text's register or
+ * leave the stretch, so the call sets exactly the count the hook answered. Taken before any hook
+ * goes in, in the same order as [HolderCountSites.sites].
+ */
+internal fun Method.holderCountShows(sites: HolderCountSites): List<Int> {
+    val instructions = implementation?.instructions?.toList()
+        ?: throw PatchException("$WHAT: the grid holder's bind has no code.")
+    return sites.sites.map { site ->
+        (site.insertAt until instructions.size).firstOrNull { index ->
+            val instruction = instructions[index]
+            val reference = instruction.getReference<MethodReference>()
+            val setsText = instruction.opcode == Opcode.INVOKE_VIRTUAL && reference?.name == "setText" &&
+                reference.definingClass == "Landroid/widget/TextView;" &&
+                reference.parameterTypes.map(CharSequence::toString) == SET_TEXT_PARAMETERS
+            if (setsText) {
+                val call = instruction as FiveRegisterInstruction
+                if (call.registerD != site.textRegister) {
+                    throw PatchException("$WHAT: the grid holder sets another text than its count at $index.")
+                }
+                if (call.registerC > 15) throw PatchException("$WHAT: v${call.registerC} doesn't fit a short invoke.")
+            } else if (instruction.writes(site.textRegister) || instruction.opcode in GOTOS ||
+                instruction.opcode == Opcode.RETURN_VOID || instruction.opcode == Opcode.THROW
+            ) {
+                throw PatchException("$WHAT: a grid holder count leaves its stretch at $index before it's set.")
+            }
+            setsText
+        } ?: throw PatchException("$WHAT: a grid holder count is never set on its view.")
+    }
+}
+
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val WIDE_CONSTANTS = setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16)
 
@@ -280,6 +319,7 @@ private fun carriesViewCount(
 /**
  * Hands each profile grid cell's view count text and its Aweme to the extension, in the old
  * adapter's bind and in the cell holder's own bind, since a build can set the count in either.
+ * TikTok Lite has neither and gets its own cell bind hooked instead (#588).
  * Show engagement rate, Always show publish date and Advanced downloads share it, so a build with
  * them installs the hooks once and each adds its part to the text: the rate after the count, the
  * date on a line of its own, the saved mark before it.
@@ -288,6 +328,13 @@ internal val profileGridCountPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
     execute {
+        // TikTok Lite's profile grids are its own (#502), with one cell bind that sets the count
+        // (#588).
+        if (isTikTokLite(packageMetadata.packageName)) {
+            val cell = liteProfileGridBind()
+            cell.hookLiteGridCount(planLiteGridCount(cell))
+            return@execute
+        }
         ProfileGridBindFingerprint.method.apply {
             if (AccessFlags.STATIC.isSet(accessFlags)) {
                 throw PatchException("$WHAT: the profile grid bind is static.")
@@ -306,6 +353,15 @@ internal val profileGridCountPatch = bytecodePatch {
                 throw PatchException("$WHAT: the grid holder's bind is static.")
             }
             val sites = holderCountSites()
+            // The count's own setText first, so Hide view counts on profile grids can take the
+            // play icon off with it. Swapping one invoke for another moves no index.
+            holderCountShows(sites).forEach { at ->
+                val call = getInstruction<FiveRegisterInstruction>(at)
+                replaceInstruction(
+                    at,
+                    "invoke-static { v${call.registerC}, v${call.registerD} }, $EXTENSION->show(Landroid/widget/TextView;Ljava/lang/CharSequence;)V",
+                )
+            }
             sites.sites.forEach { site ->
                 addInstructions(
                     site.insertAt,
@@ -324,7 +380,7 @@ val showEngagementRatePatch = bytecodePatch(
     name = "Show engagement rate",
     description = "Shows how many people liked, commented on, shared or saved a video " +
         "compared with how many watched it, next to the creator's name. Starts off. Turn it on in " +
-        "Metra settings > Interface.",
+        "Metra settings > Feed screen.",
 ) {
     category("Feed")
     // The author row install and the player's current video come with the row patch, the grid

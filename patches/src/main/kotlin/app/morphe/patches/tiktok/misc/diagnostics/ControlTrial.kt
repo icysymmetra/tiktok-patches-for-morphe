@@ -1,8 +1,13 @@
 package app.morphe.patches.tiktok.misc.diagnostics
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
+
+import app.morphe.patcher.patch.fileWorkspace
+
+import app.morphe.patcher.patch.classDefForEach
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.returnEarly
@@ -53,18 +58,17 @@ internal fun heapObservationTargets(classes: List<ClassDef>): HeapObservationTar
     return HeapObservationTargets(wrapper, native, gate, provider)
 }
 
-context(context: BytecodePatchContext)
 internal fun configureControlTrial(arm: String) {
-    File(context.fileWorkspace, SPEC).writeText(arm)
+    File(fileWorkspace, SPEC).writeText(arm)
     if (arm == "off") return
-    val classes = mutableListOf<ClassDef>(); context.classDefForEach { classes += it }
+    val classes = mutableListOf<ClassDef>(); classDefForEach { classes += it }
     val target = heapObservationTargets(classes) // Resolve everything before mutating.
     val policy = policyTargets(classes)
     val references = softReferenceInstallers(classes)
     check(references.all { it.implementation!!.registerCount > 3 && it.implementation!!.instructions.first().opcode == Opcode.CONST_CLASS }) {
         "GC policy trial: reference entry locals changed"
     }
-    val owner = context.mutableClassDefBy(target.wrapper.definingClass)
+    val owner = mutableClassDefBy(target.wrapper.definingClass)
     val original = owner.findMutableMethodOf(target.wrapper)
     val method = MutableMethod(ImmutableMethod(original.definingClass, original.name, original.parameters,
         original.returnType, original.accessFlags, original.annotations, original.hiddenApiRestrictions,
@@ -88,7 +92,7 @@ internal fun configureControlTrial(arm: String) {
         invoke-static {v0, v1}, $OBSERVER->returned(II)V
         return-void
     """.trimIndent())
-    val provider = context.mutableClassDefBy(target.provider.definingClass).findMutableMethodOf(target.provider)
+    val provider = mutableClassDefBy(target.provider.definingClass).findMutableMethodOf(target.provider)
     provider.implementation!!.instructions.toList().withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
         .asReversed().forEach { (index, instruction) ->
             val register = (instruction as OneRegisterInstruction).registerA
@@ -96,7 +100,7 @@ internal fun configureControlTrial(arm: String) {
         }
     applyPolicyObservations(policy, arm == "gc_policy")
     references.forEachIndexed { index, original ->
-        val method = context.mutableClassDefBy(original.definingClass).findMutableMethodOf(original)
+        val method = mutableClassDefBy(original.definingClass).findMutableMethodOf(original)
         method.addInstructions(0, """
             const/4 v0, $index
             invoke-static {v0}, Lapp/morphe/extension/shared/diagnostics/PolicyObservation;->referenceRequest(I)Z
@@ -111,13 +115,12 @@ internal fun configureControlTrial(arm: String) {
 }
 
 /** Run after the shared context hooks too, which are injected by a deeper dependency's finalizer. */
-context(context: BytecodePatchContext)
 internal fun finishControlTrial() {
-    val spec = File(context.fileWorkspace, SPEC)
+    val spec = File(fileWorkspace, SPEC)
     if (!spec.isFile || spec.readText() == "off") return
     val calls = sortedSetOf<String>()
     val owners = sortedSetOf<String>()
-    context.classDefForEach { cls ->
+    classDefForEach { cls ->
         if (!cls.type.startsWith("Lapp/morphe/extension/")) cls.methods.forEach { m ->
             m.implementation?.instructions?.forEach { instruction ->
                 val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -132,6 +135,6 @@ internal fun finishControlTrial() {
     val sha = MessageDigest.getInstance("SHA-256").digest(inventory.toByteArray()).joinToString("") { "%02x".format(it) }
     // The arm is declared. The observed inventory/hash, and the external APK proof, verify scope.
     val profile = "declared_arm=${spec.readText()} target_call_sites=${calls.size} target_owners=${owners.size} hook_sha256=$sha"
-    File(context.fileWorkspace, "metra-control-hook-inventory.txt").writeText(inventory)
-    context.mutableClassDefBy(OBSERVER).methods.single { it.name == "profile" && it.parameterTypes.isEmpty() }.returnEarly(profile)
+    File(fileWorkspace, "metra-control-hook-inventory.txt").writeText(inventory)
+    mutableClassDefBy(OBSERVER).methods.single { it.name == "profile" && it.parameterTypes.isEmpty() }.returnEarly(profile)
 }

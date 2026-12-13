@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.tiktok.interaction.feedtext
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -19,7 +20,7 @@ import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 
 internal const val FEED_TEXT = "Lapp/morphe/extension/tiktok/feed/FeedTextSize;"
@@ -56,7 +57,7 @@ internal fun MutableMethod.bindAuthorSize() {
 }
 
 /** Resolve everything before writing any native method or extension bridge. */
-internal fun BytecodePatchContext.installFeedText() {
+internal fun installFeedText() {
     val native = resolveFeedText { classDefByOrNull(it) }
     val extension = mutableClassDefBy(FEED_TEXT)
     fun bridge(name: String) = extension.methods.singleOrNull { it.name == name }
@@ -153,7 +154,8 @@ internal fun BytecodePatchContext.installFeedText() {
 val feedTextSizePatch = bytecodePatch(
     name = "Feed text sizes",
     description = "Lets you make video descriptions, creator names and post dates bigger or smaller, " +
-        "so they're easier to read. Starts off. Pick a size in Metra settings > Interface.",
+        "or give them a color and a backdrop, so they're easier to read. Starts off. " +
+        "Pick them in Metra settings > Feed screen.",
 ) {
     category("Interface")
     compatibleWith(*AppCompatibilities.tiktok())

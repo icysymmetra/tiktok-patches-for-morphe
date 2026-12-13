@@ -173,6 +173,11 @@ public abstract class Setting<T> {
     public final T defaultValue;
 
     /**
+     * The neutral answer while paused, independent of a customized APK default.
+     */
+    private final T stockDefaultValue;
+
+    /**
      * If the app should be rebooted, if this setting is changed
      */
     public final boolean rebootApp;
@@ -276,7 +281,8 @@ public abstract class Setting<T> {
                    @Nullable Availability availability
     ) {
         this.key = Objects.requireNonNull(key);
-        this.value = this.defaultValue = Objects.requireNonNull(defaultValue);
+        this.stockDefaultValue = Objects.requireNonNull(defaultValue);
+        this.value = this.defaultValue = PatchDefaults.resolve(key, stockDefaultValue);
         this.rebootApp = rebootApp;
         this.includeWithImportExport = includeWithImportExport;
         this.userDialogMessage = (userDialogMessage == null) ? null : new StringRef(userDialogMessage);
@@ -493,17 +499,19 @@ public abstract class Setting<T> {
      */
     @NonNull
     protected T pausedValue() {
-        return defaultValue;
+        return stockDefaultValue;
     }
 
     /**
      * Identical to calling {@link #save(Object)} using {@link #defaultValue}.
      *
-     * @return The newly saved default value.
+     * @return The newly saved default value, or the value still held when the save failed.
      */
     public T resetToDefault() {
-        save(defaultValue);
-        return defaultValue;
+        // The same lock as save(), so the value read after a failed save is the one it kept.
+        synchronized (Setting.class) {
+            return save(defaultValue) ? defaultValue : value;
+        }
     }
 
     /** Apply a validated batch in one preference transaction. Call on a worker thread. */

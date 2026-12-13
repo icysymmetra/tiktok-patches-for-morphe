@@ -36,6 +36,9 @@ public final class FollowDiagnostics {
         // Gated on the debug switch, which keeps its value while paused, so Pause leaves these
         // diagnostics as they were; the export says so.
         app.morphe.extension.shared.diagnostics.HookStatus.runsWhilePaused(HOOK_FAMILY);
+        // What TikTok answered the last follow, like and sign-in step, said plainly in the export
+        // (#579, #455).
+        TikTokAnswers.register();
     }
     private static final int MAX_EVENTS_PER_SESSION = 160;
     private static final long READBACK_WINDOW_MS = 30_000L;
@@ -82,7 +85,7 @@ public final class FollowDiagnostics {
      * A comment that the server takes but never shows (#110: from a room opened on the feed,
      * fine from the profile) may be going to a room this session never entered.
      */
-    private static volatile int lastEnteredRoom;
+    private static volatile String lastEnteredRoom;
     private static volatile long lastEnterAtMs;
     /** Query keys whose value says how a room was opened, as a word like homepage_hot. */
     private static final String[] LIVE_ROUTE_KEYS =
@@ -142,6 +145,7 @@ public final class FollowDiagnostics {
 
     private static volatile FollowRequestContext recentDirectContext;
     private static final AtomicBoolean warnedAboutRefusedFollow = new AtomicBoolean();
+    private static final AtomicBoolean warnedAboutRefusedLike = new AtomicBoolean();
 
     public static void logCommonFollowRequest(
             int action,
@@ -252,7 +256,10 @@ public final class FollowDiagnostics {
     }
 
     public static void logNetworkRequest(Object request) {
-        String path = followPath(request);
+        String requested = requestPath(request);
+        // Every like and follow passes here as it goes out, logging on or off (#619).
+        app.morphe.extension.tiktok.interaction.LikeFollowCount.onRequest(request, requested);
+        String path = followPathOf(requested);
         if (path == null || !reserveNetworkEvent()) return;
 
         FollowRequestContext context = rememberNetworkContext(request, path);
@@ -312,6 +319,7 @@ public final class FollowDiagnostics {
             try {
                 readServerVerdict(response, context);
                 warnAboutRefusedFollowOnce(context);
+                TikTokAnswers.INSTANCE.follow(context, serverOutcome(context), logging);
             } catch (Throwable throwable) {
                 Logger.printDebug(() -> "[Morphe TikTok FollowProbe] verdict read failed: " + throwable);
             }
@@ -328,15 +336,29 @@ public final class FollowDiagnostics {
             return;
         }
 
+        String likePath = likePath(request);
+        if (likePath != null) {
+            logLikeResponse(likePath, request, response);
+            return;
+        }
+
         String chatPath = liveChatPath(request);
         if (chatPath != null) {
-            logLiveChatResponse(chatPath, requestPath(request), response);
+            logLiveChatResponse(chatPath, request, response);
             return;
         }
 
         String fullPath = requestPath(request);
+        if (fullPath != null && fullPath.toLowerCase(Locale.ROOT).contains("/webcast/room/like/")) {
+            logLiveLikeResponse(request, response);
+            return;
+        }
         if (fullPath != null && fullPath.toLowerCase(Locale.ROOT).contains("/webcast/room/enter/")) {
-            logLiveEnterResponse(fullPath, response);
+            logLiveEnterResponse(requestUrl(request), request, response);
+            return;
+        }
+        if (isSignInStep(fullPath)) {
+            logSignInResponse(fullPath, response);
             return;
         }
 
@@ -353,25 +375,127 @@ public final class FollowDiagnostics {
     }
 
     /**
+     * A like TikTok turns down still fills the heart, and it is gone after a restart (#269), so
+     * the answer to every like is read whether or not logging is on. A refused like or comment
+     * like is named on screen once per process; the line records the server's code, whether a
+     * risk check was hidden just before, and like or unlike. The video and comment ids stay out.
+     */
+    private static void logLikeResponse(String path, Object request, Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            FollowVerdict verdict = FollowVerdict.of(body);
+            String suppressed = CaptchaGate.recentlySuppressedCheckId();
+            String type = likeType(request);
+            boolean refused = FollowVerdict.isRefusalCode(verdict.statusCode);
+            if (refused && !"0".equals(type) && namesALikeOnScreen(path)) {
+                warnAboutRefusedLikeOnce(verdict);
+            }
+            TikTokAnswers.INSTANCE.like(path, type, verdict, responseCode(response), refused);
+            if (!reserveNetworkEvent()) return;
+
+            String line = "[Morphe TikTok FollowProbe] like response"
+                    + " path=" + path
+                    + " type=" + type
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
+                    + " status_code=" + verdict.statusCode
+                    + " status_msg=" + safeShort(verdict.statusMsg)
+                    + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
+                    + " outcome=" + (refused ? "refused" : "server_accept");
+            Logger.printDebug(() -> line);
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] like response read failed: " + throwable);
+        }
+    }
+
+    /**
+     * A sign-in step the user took, the same paths that hold a puzzle open: any /passport/ call
+     * but the ones TikTok makes by itself at every start, and a phone number change.
+     */
+    private static boolean isSignInStep(String path) {
+        if (path == null) return false;
+        String value = path.toLowerCase(Locale.ROOT);
+        if (!value.contains("/passport/") && !value.contains("/user/mobile/")) return false;
+        return "sign-in change".equals(CaptchaGate.heldActionFor(path));
+    }
+
+    /**
+     * A sign-in TikTok turns down says why only in its answer: "maximum number of attempts" on a
+     * code is error 7 (#455). The answer is read whether or not logging is on, so the report says
+     * what TikTok answered the last sign-in step. No phone number, email or code is read, and
+     * nothing from an accepted answer is kept.
+     */
+    private static void logSignInResponse(String path, Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            String line = TikTokAnswers.INSTANCE.signIn(safeShort(path), body, responseCode(response));
+            if (!reserveNetworkEvent()) return;
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] sign-in response " + line);
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] sign-in response read failed: " + throwable);
+        }
+    }
+
+    /** Video and comment likes; reposts and danmaku share the write family but aren't a heart. */
+    private static boolean namesALikeOnScreen(String path) {
+        String value = path.toLowerCase(Locale.ROOT);
+        return value.contains("/item/digg/") || value.contains("/comment/digg/");
+    }
+
+    /**
+     * TikTok's type (1 like, 0 unlike) or a comment's digg_type, from the query or the form body.
+     * Only digits are reported; "none" when neither names it.
+     */
+    private static String likeType(Object request) {
+        String fullPath = requestUrl(request);
+        String type = queryValue(fullPath, "type");
+        if (type == null) type = queryValue(fullPath, "digg_type");
+        if (type == null) {
+            try {
+                String form = encodedFormBody(requestPayloadRoot(request));
+                type = formValue(form, "type");
+                if (type == null) type = formValue(form, "digg_type");
+            } catch (Throwable ignored) {
+                // A body this read can't take apart only leaves the type unknown.
+            }
+        }
+        if (type == null) return "none";
+        return type.matches("\\d{1,3}") ? type : "set";
+    }
+
+    static void warnAboutRefusedLikeOnce(FollowVerdict verdict) {
+        if (!warnedAboutRefusedLike.compareAndSet(false, true)) return;
+        String message = FollowVerdict.UNKNOWN.equals(verdict.statusMsg)
+                ? L10n.f("TikTok refused the like with code %1$s", verdict.statusCode)
+                : L10n.f("TikTok refused the like: %1$s", verdict.statusMsg);
+        Utils.showToastLong(message);
+        Logger.printInfo(() -> "[Morphe TikTok FollowProbe] like refused status_code=" + verdict.statusCode);
+    }
+
+    /**
      * A LIVE comment that does not post leaves no trace on the app side, so the answer to the
      * send is recorded: the transport result, the server's status code and message, and whether
      * a risk check was hidden just before. Nothing the user typed and no account id is read.
      */
-    private static void logLiveChatResponse(String path, String fullPath, Object response) {
+    private static void logLiveChatResponse(String path, Object request, Object response) {
         if (!reserveNetworkEvent()) return;
 
         try {
+            String fullPath = requestUrl(request);
+            String room = liveRoomId(request, fullPath);
             Object body = response == null ? null : readField(response, "LIZIZ");
             FollowVerdict verdict = FollowVerdict.of(body);
             String suppressed = CaptchaGate.recentlySuppressedCheckId();
             String line = "[Morphe TikTok FollowProbe] live comment response"
                     + " path=" + path
-                    + " responseSuccess=" + (response == null ? "n/a" : invokeValue(response, "LIZJ"))
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
                     + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
-                    + " room=" + roomAgainstLastEnter(fullPath)
+                    + " room=" + roomAgainstLastEnter(room)
+                    + " roomHash=" + roomHash(room)
+                    + " enteredHash=" + roomHash(lastEnteredRoom)
                     + " route=" + liveRoute(fullPath)
                     + " bodyClass=" + className(body)
                     + " bodyFieldNames=" + describeFieldNames(body)
@@ -383,14 +507,49 @@ public final class FollowDiagnostics {
     }
 
     /**
+     * The answer to a batch of LIVE taps (#380): whether TikTok took them, for the room the
+     * batch was meant for. The room stays a hash. Refused taps still fill the hearts on screen
+     * and the count drops back on the next visit, so the answer is read with logging off too and
+     * a refusal is named on screen once per process, the same as a video like.
+     */
+    private static void logLiveLikeResponse(Object request, Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            FollowVerdict verdict = FollowVerdict.of(body);
+            boolean refused = FollowVerdict.isRefusalCode(verdict.statusCode);
+            if (refused) warnAboutRefusedLikeOnce(verdict);
+            if (!reserveNetworkEvent()) return;
+
+            String fullPath = requestUrl(request);
+            String room = liveRoomId(request, fullPath);
+            String suppressed = CaptchaGate.recentlySuppressedCheckId();
+            String line = "[Morphe TikTok FollowProbe] live like response"
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
+                    + " status_code=" + verdict.statusCode
+                    + " status_msg=" + safeShort(verdict.statusMsg)
+                    + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
+                    + " room=" + roomAgainstLastEnter(room)
+                    + " roomHash=" + roomHash(room)
+                    + " enteredHash=" + roomHash(lastEnteredRoom)
+                    + " route=" + liveRoute(fullPath)
+                    + " bodyFieldNames=" + describeFieldNames(body)
+                    + " outcome=" + (refused ? "refused" : "server_accept");
+            Logger.printDebug(() -> line);
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] live like response read failed: " + throwable);
+        }
+    }
+
+    /**
      * The answer to TikTok entering a LIVE room: its status and how the room was opened, and the
      * room kept as a hash so a later comment can say whether it went to the same one. Recorded
      * with logging off too, so turning logging on inside a room still compares the next comment.
      */
-    private static void logLiveEnterResponse(String fullPath, Object response) {
-        String room = queryValue(fullPath, "room_id");
+    private static void logLiveEnterResponse(String fullPath, Object request, Object response) {
+        String room = liveRoomId(request, fullPath);
         if (room != null) {
-            lastEnteredRoom = room.hashCode();
+            lastEnteredRoom = room;
             lastEnterAtMs = System.currentTimeMillis();
         }
         if (!reserveNetworkEvent()) return;
@@ -399,10 +558,11 @@ public final class FollowDiagnostics {
             Object body = response == null ? null : readField(response, "LIZIZ");
             FollowVerdict verdict = FollowVerdict.of(body);
             String line = "[Morphe TikTok FollowProbe] live room enter response"
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
-                    + " room=" + (room == null ? "not_in_query" : "noted")
+                    + " room=" + (room == null ? "not_found" : "noted")
+                    + " roomHash=" + roomHash(room)
                     + " route=" + liveRoute(fullPath)
                     + " queryKeys=" + queryKeys(fullPath);
             Logger.printDebug(() -> line);
@@ -411,13 +571,72 @@ public final class FollowDiagnostics {
         }
     }
 
-    /** Whether a comment's room is the one entered last, and how long ago, never the id itself. */
-    static String roomAgainstLastEnter(String fullPath) {
+    /**
+     * The room a LIVE request names. TikTok sends room_id in the form body of a comment (#110), so
+     * the query is tried first and then the body, read only from the form output TikTok keeps in
+     * memory and can write again, as the follow probe already does. Null when neither has it.
+     */
+    private static String liveRoomId(Object request, String fullPath) {
         String room = queryValue(fullPath, "room_id");
-        if (room == null) return "not_in_query";
+        if (room != null) return room;
+        try {
+            return roomIdFromForm(encodedFormBody(requestPayloadRoot(request)));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** The room a LIVE request names, by its URL's query or its form body, or null. Never throws. */
+    public static String liveRoomIdOf(Object request) {
+        try {
+            return liveRoomId(request, requestUrl(request));
+        } catch (Throwable unreadable) {
+            return null;
+        }
+    }
+
+    /** One field a request carries, from its URL's query or its form body, or null. Never throws. */
+    public static String requestValue(Object request, String key) {
+        try {
+            String value = queryValue(requestUrl(request), key);
+            if (value != null) return decodeUrlComponent(value);
+            return formValue(encodedFormBody(requestPayloadRoot(request)), key);
+        } catch (Throwable unreadable) {
+            return null;
+        }
+    }
+
+    /** The room_id in a form-encoded body, or null. */
+    static String roomIdFromForm(String encodedBody) {
+        return formValue(encodedBody, "room_id");
+    }
+
+    /** One key's decoded value in a form-encoded body, or null. */
+    static String formValue(String encodedBody, String key) {
+        if (encodedBody == null) return null;
+        for (String part : encodedBody.split("&")) {
+            int equals = part.indexOf('=');
+            if (equals > 0 && decodeUrlComponent(part.substring(0, equals)).equals(key)) {
+                String value = decodeUrlComponent(part.substring(equals + 1));
+                return value.isEmpty() ? null : value;
+            }
+        }
+        return null;
+    }
+
+    /** A short per-install pseudonym for a room id, so two lines compare without showing it. */
+    static String roomHash(String room) {
+        if (room == null) return "none";
+        String full = hash(room);
+        return full.length() > 8 ? full.substring(0, 8) : full;
+    }
+
+    /** Whether a comment's room is the one entered last, and how long ago, never the id itself. */
+    static String roomAgainstLastEnter(String room) {
+        if (room == null) return "not_found";
         if (lastEnterAtMs == 0L) return "no_enter_seen";
         long ago = Math.max(0L, (System.currentTimeMillis() - lastEnterAtMs) / 1000L);
-        return (room.hashCode() == lastEnteredRoom ? "last_entered" : "other_than_last_entered")
+        return (room.equals(lastEnteredRoom) ? "last_entered" : "other_than_last_entered")
                 + ",enteredSecondsAgo=" + ago;
     }
 
@@ -524,10 +743,15 @@ public final class FollowDiagnostics {
             networkContexts.clear();
         }
         loggedSettingsSnapshot = false;
+        lastEnteredRoom = null;
+        lastEnterAtMs = 0L;
         followReadbackWindowUntil = 0L;
         activeReadbackContext = null;
         recentDirectContext = null;
         warnedAboutRefusedFollow.set(false);
+        warnedAboutRefusedLike.set(false);
+        TikTokAnswers.INSTANCE.clear();
+        TikTokAnswers.register();
     }
 
     static int eventCountForTests() {
@@ -674,8 +898,8 @@ public final class FollowDiagnostics {
         if (response == null) return;
 
         Object body = readField(response, "LIZIZ");
-        context.responseSuccess = invokeValue(response, "LIZJ");
-        context.responseCode = invokeValue(response, "LIZ");
+        context.responseSuccess = responseSuccess(response);
+        context.responseCode = responseCode(response);
         context.bodyFollowStatus = describeSimpleValue(firstPresentValue(body, "getFollowStatus", "followStatus"));
         context.bodyFollowerStatus = describeSimpleValue(firstPresentValue(body, "getFollowerStatus", "followerStatus"));
         context.bodyIsFollowSuccess = describeSimpleValue(firstPresentValue(body, "isFollowSuccess", "getFollowSuccess", "isFollow_success", "isFollowSuccess"));
@@ -725,13 +949,14 @@ public final class FollowDiagnostics {
         String message;
         if (FollowVerdict.UNKNOWN.equals(context.statusMsg)) {
             message = captcha
-                    ? L10n.f("TikTok refused the follow with code %1$s. A hidden CAPTCHA may be the cause.",
+                    ? L10n.f("Follow refused, code %1$s. Maybe a hidden CAPTCHA.",
                             context.statusCode)
                     : L10n.f("TikTok refused the follow with code %1$s", context.statusCode);
         } else {
+            // TikTok's own reason usually ends in a stop, which reads wrong inside the brackets.
+            String reason = context.statusMsg.trim().replaceAll("[.!。]+$", "");
             message = captcha
-                    ? L10n.f("TikTok refused the follow: %1$s A hidden CAPTCHA may be the cause.",
-                            context.statusMsg)
+                    ? L10n.f("Follow refused (%1$s). Maybe a hidden CAPTCHA.", reason)
                     : L10n.f("TikTok refused the follow: %1$s", context.statusMsg);
         }
         Utils.showToastLong(message);
@@ -749,14 +974,16 @@ public final class FollowDiagnostics {
         Object body = readField(response, "LIZIZ");
         String userSignals = describeUserSignals(body);
         String match = targetMatch(userSignals, context);
+        String outcome = readbackOutcome(userSignals, context, match);
+        TikTokAnswers.INSTANCE.followChecked(context, outcome);
 
         return "responseClass=" + response.getClass().getName()
-                + " responseSuccess=" + invokeValue(response, "LIZJ")
-                + " responseCode=" + invokeValue(response, "LIZ")
+                + " responseSuccess=" + responseSuccess(response)
+                + " responseCode=" + responseCode(response)
                 + " bodyClass=" + className(body)
                 + " bodyFields=" + describeObjectFields(body)
                 + " targetMatch=" + match
-                + " readbackOutcome=" + readbackOutcome(userSignals, context, match)
+                + " readbackOutcome=" + outcome
                 + " userSignals=" + userSignals;
     }
 
@@ -1094,6 +1321,39 @@ public final class FollowDiagnostics {
         return "false";
     }
 
+    /**
+     * The HTTP status of a parsed response. Since 47.7.2 the parsed response keeps it only in the
+     * raw response it holds in field LIZ (that one's int field LIZIZ), and its own LIZ and LIZJ
+     * became two-argument factories (48.0.4's X.08Vz), so asking it for LIZ() read "n/a" and
+     * every follow TikTok accepted was logged response_not_success (#579). The parsed response's
+     * own getter is still asked on a build that has one.
+     */
+    static String responseCode(Object response) {
+        if (response == null) return "n/a";
+        Object code = readField(rawResponse(response), "LIZIZ");
+        if (code instanceof Integer) return String.valueOf(code);
+        return invokeValue(response, "LIZ");
+    }
+
+    /**
+     * Whether the parsed response succeeded: the raw response's LIZJ(), which is its status in
+     * 200 to 299, then the parsed response's own LIZJ() on a build that has one, then the
+     * status itself.
+     */
+    static String responseSuccess(Object response) {
+        if (response == null) return "n/a";
+        String success = invokeValue(rawResponse(response), "LIZJ");
+        if ("n/a".equals(success)) success = invokeValue(response, "LIZJ");
+        if (!"n/a".equals(success)) return success;
+        String code = responseCode(response);
+        return code.matches("[0-9]{3}") ? String.valueOf(code.charAt(0) == '2') : "n/a";
+    }
+
+    private static Object rawResponse(Object response) {
+        Object raw = readField(response, "LIZ");
+        return raw == null || isSimpleValue(raw) ? null : raw;
+    }
+
     private static String invokeString(Object target, String methodName) {
         Object value = invokeValueObject(target, methodName);
         return value instanceof String ? (String) value : null;
@@ -1306,8 +1566,19 @@ public final class FollowDiagnostics {
     }
 
     private static String followPath(Object request) {
-        String path = requestPath(request);
+        return followPathOf(requestPath(request));
+    }
+
+    private static String followPathOf(String path) {
         return "follow".equals(CaptchaGate.writeActionFor(path)) ? safeShort(path) : null;
+    }
+
+    private static String likePath(Object request) {
+        String path = requestPath(request);
+        if (!"like".equals(CaptchaGate.writeActionFor(path))) return null;
+        // The query names the video or comment, which a shared report has no use for.
+        int query = path.indexOf('?');
+        return safeShort(query < 0 ? path : path.substring(0, query));
     }
 
     private static String followReadbackPath(Object request) {
@@ -1341,6 +1612,18 @@ public final class FollowDiagnostics {
         if (!(value instanceof String)) return null;
 
         return (String) value;
+    }
+
+    /**
+     * The request's whole URL, for reading its query. TikTok's Request.getPath() is
+     * URI.getPath(), which leaves the query out, so every like read type=none and every LIVE
+     * enter route=none on a phone (#269). getUrl() keeps it. The path stands in where a
+     * request has no URL with a query.
+     */
+    private static String requestUrl(Object request) {
+        Object url = app.morphe.extension.tiktok.blockauthor.Reflect.invoke(request, "getUrl");
+        if (url instanceof String && ((String) url).indexOf('?') >= 0) return (String) url;
+        return requestPath(request);
     }
 
     private static String describeMapKeys(Map<?, ?> map) {

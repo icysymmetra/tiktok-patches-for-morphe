@@ -39,6 +39,11 @@ public final class CoverSaver {
             {"getCover", "cover"},
             {"getLowResCover", "lowResCover"},
     };
+    /** The same covers in the order a grid tile wants them: the crop it draws, then the full one. */
+    private static final String[][] GRID_SIZES = {
+            {"getCover", "cover"},
+            {"getOriginCover", "originCoverValue"},
+    };
 
     private CoverSaver() {
     }
@@ -80,6 +85,29 @@ public final class CoverSaver {
         return List.copyOf(best);
     }
 
+    /**
+     * The addresses of the still a grid tile draws, best mirror first, or empty when there's none.
+     * The smaller crop comes first, since that's the size a tile is. A photo post has one too:
+     * TikTok sends its first photo as the cover.
+     */
+    public static List<String> gridCoverUrls(Object aweme) {
+        Object video = aweme == null ? null : Reflect.property(aweme, "getVideo", "video");
+        if (video == null) return List.of();
+        for (String[] size : GRID_SIZES) {
+            List<String> urls = VideoDownloads.urls(Reflect.property(video, size[0], size[1]));
+            if (!urls.isEmpty()) return List.copyOf(urls);
+        }
+        return List.of();
+    }
+
+    /**
+     * Fetches a still from these addresses into {@code target}, rewritten as a JPEG where TikTok
+     * sent a HEIF or WebP one, so any decoder reads it. For Remember saved videos (#516).
+     */
+    public static void fetchTo(Context context, List<String> urls, File target) throws IOException {
+        PhotoToJpeg.rewrite(context, target, RemoteMedia.fetch(urls, target, RemoteMedia.Kind.IMAGE));
+    }
+
     /** Width times height as the address names them, or 0 when it doesn't say. */
     static long area(Object model) {
         long width = number(Reflect.property(model, "getWidth", "width"));
@@ -89,6 +117,17 @@ public final class CoverSaver {
 
     private static long number(Object value) {
         return value instanceof Number ? ((Number) value).longValue() : 0;
+    }
+
+    /**
+     * Fetches the largest still cover into {@code target} for Make sticker (#88), a HEIF or WebP
+     * one rewritten as a JPEG so Samsung's decoder reads it. False when the post has no cover.
+     */
+    public static boolean fetchStill(Context context, Object aweme, File target) throws IOException {
+        List<String> urls = coverUrls(aweme);
+        if (urls.isEmpty()) return false;
+        PhotoToJpeg.rewrite(context, target, RemoteMedia.fetch(urls, target, RemoteMedia.Kind.IMAGE));
+        return true;
     }
 
     /** The Long press action: saves the cover of the video on screen, or says why it can't. */
@@ -115,7 +154,7 @@ public final class CoverSaver {
         if (android.os.Build.VERSION.SDK_INT < 29
                 && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (asked) Utils.showToastLong(L10n.t("Allow storage for TikTok in Android settings to save covers"));
+            if (asked) Utils.showToastLong(L10n.t("Allow storage for TikTok to save covers"));
             return;
         }
         String id = Reflect.string(aweme, "getAid", "aid");

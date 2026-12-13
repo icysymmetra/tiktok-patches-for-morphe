@@ -101,8 +101,12 @@ public class FeedScreenCoverageTest {
     static final Set<String> WAITING_FOR_A_DEVICE = Set.of(
             "show_exact_counts", "hide_story_rings", "hide_live_ring", "hide_feed_search_button",
             "hide_playlist_bar", "hide_event_badge", "hide_inserted_cards", "hide_share_guide",
-            "caption_text_size", "caption_background", "keep_captions_clear_display", "caption_regular_weight",
-            "double_tap_action", "confirm_quick_repost");
+            "caption_text_size", "caption_background", "keep_captions_clear_display", "caption_font_weight",
+            "caption_bottom_offset", "caption_landscape_offset", "caption_clear_display_offset",
+            "caption_clear_display_spot",
+            "double_tap_action", "double_tap_seek_seconds", "double_tap_split_zones", "double_tap_top_left_action",
+            "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action",
+            "confirm_quick_repost");
 
     static final Map<String, Coverage> TABLE = new LinkedHashMap<>();
 
@@ -136,29 +140,99 @@ public class FeedScreenCoverageTest {
         put("show_exact_counts", YES, YES, UNCHECKED);
         put("hide_story_rings", YES, YES, UNCHECKED);
         put("hide_live_ring", YES, YES, UNCHECKED);
+        // Where the two ring switches reach (#351): the feed column and the comment sheet live in
+        // both feed windows, a LIVE room draws neither, and profiles are none of the three.
+        put("hide_rings_feed", YES, YES, NONE);
+        put("hide_rings_comments", YES, YES, NONE);
+        put("hide_rings_profiles", NONE, NONE, NONE);
+        // The picture at the top of a creator's profile, which none of the three windows draws (#233).
+        put("open_story_over_live", NONE, NONE, NONE);
 
         // Buttons on videos: Hushfeed's own overlay, attached to whichever feed window is in
         // front, main or detail. It isn't drawn in a LIVE room.
         for (String button : new String[]{"block_author_button", "local_hide_button",
-                "block_sound_button", "not_interested_button", "feed_mute_button"}) {
+                "block_sound_button", "not_interested_button", "feed_mute_button", "download_button"}) {
             put(button, YES, YES, NONE);
         }
+        // The chooser after a Not interested tap, so it reaches where that button does.
+        put("not_interested_also_filter", YES, YES, NONE);
+        // Their size and the line over TikTok's column go wherever the buttons do (#433). TikTok's
+        // save button is in both feed windows' column, and the overlay pass that watches it runs
+        // in both; a LIVE room has neither.
+        put("video_button_size", YES, YES, NONE);
+        put("video_buttons_over_rail", YES, YES, NONE);
+        put("hold_save_to_download", YES, YES, NONE);
+        put("hold_save_with", YES, YES, NONE);
 
         // Video info. The text sizes, the date and the creator row hook TikTok's own owners,
         // which both windows share.
         put("feed_description_text_size", YES, YES, NONE);
         put("feed_author_text_size", YES, YES, NONE);
+        put("feed_text_color", YES, YES, NONE);
+        put("feed_text_backdrop", YES, YES, NONE);
         put("always_show_publish_date", YES, YES, NONE);
         put("publish_date_exact_time", YES, YES, NONE);
         // Both only shape the exact time, so they reach where it does.
         put("publish_date_time_zone", YES, YES, NONE);
         put("publish_date_short_date", YES, YES, NONE);
+        // Day first rewrites TikTok's own date by the creator's name, so it reaches where that row does (#438).
+        put("publish_date_day_first", YES, YES, NONE);
+        put("publish_date_month_name", YES, YES, NONE);
+        // The same row's age written as a date, so it reaches where that row does (#461).
+        put("publish_date_instead_of_age", YES, YES, NONE);
+        // The same rows on comment times (#536): the comment sheet opens over a video in either
+        // feed window, and a LIVE room's chat isn't one. Chats and search cards are none of the three.
+        put("publish_date_everywhere", YES, YES, NONE);
         // Profile grids only.
         put("publish_date_on_grid", NONE, NONE, NONE);
+        // How that grid date is written and where it sits on the tile (#546), grids only too.
+        put("publish_date_grid_like_tiktok", NONE, NONE, NONE);
+        put("publish_date_grid_spot", NONE, NONE, NONE);
         put("video_length_on_grid", NONE, NONE, NONE);
+        put("hide_grid_view_count", NONE, NONE, NONE);
+        // The grid cell's own corners (#487), drawn in the profile grids, none of the three windows.
+        put("rounded_grid_corners", NONE, NONE, NONE);
+        // That corner's size and the gap between tiles (#549), the same grids.
+        put("grid_corner_radius_dp", NONE, NONE, NONE);
+        put("grid_gap_dp", NONE, NONE, NONE);
+        // The order of the profile, Liked, Favorites and sound page grids (#180). A cell opened from
+        // the grid swipes through the grid's order on the video page (GridSort.beforeOpen), and a
+        // grid narrowed to a search plays its matches first, so all of them reach the detail pager.
+        put("profile_grid_sort", NONE, YES, NONE);
+        put("sort_pinned_with_rest", NONE, YES, NONE);
+        put("liked_grid_sort", NONE, YES, NONE);
+        put("favorites_grid_sort", NONE, YES, NONE);
+        put("collection_grid_sort", NONE, YES, NONE);
+        put("sound_grid_sort", NONE, YES, NONE);
+        put("grid_search", NONE, YES, NONE);
+        // Block sound under Save on the sound page the spinning record opens, a screen of its own.
+        put("sound_page_block_button", NONE, NONE, NONE);
+        // Jam Sound and Use sound at the foot of that same sound page (#535).
+        put("hide_sound_page_buttons", NONE, NONE, NONE);
+        // Where the Liked grid's list starts, which neither window draws (#350).
+        put("liked_jump_to_date", NONE, NONE, NONE);
+        // The same for the Favorites grid (#508).
+        put("favorites_jump_to_date", NONE, NONE, NONE);
+        // A deleted favorite's kept cover and creator, drawn on the Favorites grid tile, and the
+        // page listing them (#516). Neither window draws either.
+        put("remember_saved_videos", NONE, NONE, NONE);
+        put("action_unavailable_saved_videos", NONE, NONE, NONE);
+        // Controls over the profile, Liked and sound grids, which neither window draws (#378).
+        put("grid_position_controls", NONE, NONE, NONE);
         put("show_author_region", YES, YES, NONE);
         // Only how the region label shows its code, so it reaches where the label does (#157).
         put("region_as_flag", YES, YES, NONE);
+        // The letters kept after that flag (#547), the same label again.
+        put("region_flag_with_code", YES, YES, NONE);
+        // How many letters that code has, and the countries that keep two (#592), the same label again.
+        put("region_code_letters", YES, YES, NONE);
+        put("region_code_keep_two", YES, YES, NONE);
+        // The same row's country and date, moved under the caption beside it (#410).
+        put("country_date_under_caption", YES, YES, NONE);
+        // How that line looks, so it reaches where the line does (#500).
+        put("country_date_text_size", YES, YES, NONE);
+        put("country_date_opacity", YES, YES, NONE);
+        put("country_date_shadow", YES, YES, NONE);
         put("show_author_handle", YES, YES, NONE);
         put("show_engagement_rate", YES, YES, NONE);
         put("hide_feed_caption", YES, YES, NONE);
@@ -168,6 +242,8 @@ public class FeedScreenCoverageTest {
         // which an opened video doesn't have.
         put("hide_live_entrance", YES, NONE, NONE);
         put("hide_feed_sidebar_button", YES, NONE, NONE);
+        // The swipe to that same side menu, which an opened video doesn't have (#213).
+        put("disable_feed_sidebar_swipe", YES, NONE, NONE);
         // Whether an opened video shows a search button of its own is the open part.
         put("hide_feed_search_button", YES, UNCHECKED, NONE);
         put("hide_fullscreen_button", YES, YES, NONE);
@@ -176,12 +252,28 @@ public class FeedScreenCoverageTest {
         put("hide_creation_tags", YES, YES, NONE);
         put("hide_feed_surveys", YES, YES, NONE);
         put("hide_footnotes", YES, YES, NONE);
+        put("hide_may_know_tag", YES, YES, NONE);
+        // The play icon is the shared feed panel's PlayButtonComponent, which every video cell
+        // builds in both windows; a LIVE room has no tap-to-pause icon (#489).
+        put("hide_pause_icon", YES, YES, NONE);
+        // The Following tab's LIVE row is the main feed's; an opened video has none (#262).
+        put("hide_following_live_row", YES, NONE, NONE);
+        // All and Create sit in the Following row (and the Inbox's, which is no video window).
+        put("hide_following_all_button", YES, NONE, NONE);
+        put("hide_story_create", YES, NONE, NONE);
+        // The Stories pill is the Following tab's, found by the main feed's overlay pass (#409).
+        put("glass_stories_pill", YES, NONE, NONE);
+        // The chip is a cell component, and the feed and the detail pager build the same cell (#319).
+        put("hide_repost_chip", YES, YES, NONE);
+        // The quick comment bar's triggers sit in the same cell's bottom button container (#576).
+        put("hide_quick_comment_bar", YES, YES, NONE);
         put("hide_visual_search", YES, YES, NONE);
         // The bar is an opened post's: the detail pager's videos and, on 47.1.4, a photo from
         // search in the main activity. The main feed has the tabs there.
         put("hide_detail_comment_bar", NONE, YES, NONE);
         // The search box in an opened video's top bar; the main feed has the home toolbar there (#158).
         put("hide_opened_video_search", NONE, YES, NONE);
+        put("hide_opened_video_back", NONE, YES, NONE);
         put("hide_bottom_search_bar", YES, YES, NONE);
         put("hide_playlist_bar", YES, UNCHECKED, NONE);
         put("hide_event_badge", YES, UNCHECKED, NONE);
@@ -206,21 +298,69 @@ public class FeedScreenCoverageTest {
         put("caption_text_size", YES, UNCHECKED, NONE);
         put("caption_background", YES, UNCHECKED, NONE);
         put("keep_captions_clear_display", YES, UNCHECKED, NONE);
-        // The same caption layout the size reaches (#158).
-        put("caption_regular_weight", YES, UNCHECKED, NONE);
+        // The same caption layout the size reaches (#158), and its container (#206).
+        put("caption_font_weight", YES, UNCHECKED, NONE);
+        put("caption_bottom_offset", YES, UNCHECKED, NONE);
+        put("caption_landscape_offset", YES, UNCHECKED, NONE);
+        // The kept line Hushfeed draws itself, beside keep_captions_clear_display.
+        put("caption_clear_display_offset", YES, UNCHECKED, NONE);
+        // Where that kept line sits, the same line (#428).
+        put("caption_clear_display_spot", YES, UNCHECKED, NONE);
+        // One answer every caption control asks, wherever the video plays (#217).
+        put("keep_captions_available", YES, YES, NONE);
 
         // Clear display follows TikTok's own mode in either window (#84).
         put("automatic_clear_display", YES, YES, NONE);
         put("automatic_clear_display_delay", YES, YES, NONE);
+        // The tap comes through the list panel's message handler, which the opened post's panel
+        // inherits (#501).
+        put("tap_shows_cleared_controls", YES, YES, NONE);
+        // The fade runs where the automatic clear does, in the window of the video it clears (#501).
+        put("clear_display_fade_out", YES, YES, NONE);
+        put("remember_clear_display_on_scroll", YES, YES, NONE);
         put("hide_clear_display_controls", YES, YES, NONE);
+        put("keep_clear_display_seek_bar", YES, YES, NONE);
+        put("fade_caption_opacity", YES, YES, NONE);
         put("fade_controls_opacity", YES, YES, NONE);
         put("fade_in_clear_display", YES, YES, NONE);
+        // The eye button sits on the main feed alone; an opened video keeps its controls (#374).
+        put("invisible_controls_button", YES, Reach.NO, NONE,
+                "Videos you open from a profile or search keep their controls.");
+        put("invisible_controls_keep_caption", YES, Reach.NO, NONE, "on the main feed");
         // The tab bar belongs to the main feed; an opened video has none (#145).
         put("see_through_bottom_bar", YES, NONE, NONE);
+        // How the video under that same bar is drawn (#232).
+        put("see_through_video_in_window", YES, NONE, NONE);
+        // The tab pages under that same bar (#436), Community's grid, profiles and the inbox: none
+        // of the three windows, whose feed it leaves where it is.
+        put("pages_under_bottom_bar", NONE, NONE, NONE);
         // Only the look of that same bar (#124).
         put("floating_bottom_bar", YES, NONE, NONE);
-        // The main feed only: an opened video keeps the strip under its own top bar (#145).
-        put("see_through_status_bar", YES, NONE, NONE);
+        // And of that pill (#218).
+        put("liquid_glass_bottom_bar", YES, NONE, NONE);
+        // And of the lens inside it (#231).
+        put("glass_tab_lens", YES, NONE, NONE);
+        // And of the blur behind that pill (#231).
+        put("glass_video_blur", YES, NONE, NONE);
+        // And of the bent edge of that blur (#231).
+        put("glass_refraction", YES, NONE, NONE);
+        // And of that pill's lit rim (#573).
+        put("glass_edge_light", YES, NONE, NONE);
+        // The pill's height, corners, opacity and blur strength, and the lens's slide and ticks.
+        put("glass_bar_height", YES, NONE, NONE);
+        put("glass_corners", YES, NONE, NONE);
+        put("glass_opacity", YES, NONE, NONE);
+        put("glass_blur_strength", YES, NONE, NONE);
+        put("glass_tab_slide", YES, NONE, NONE);
+        put("glass_liquid_hold", YES, NONE, NONE);
+        put("glass_haptics", YES, NONE, NONE);
+        put("glass_haptic_style", YES, NONE, NONE);
+        // The sheets open from a video in either window (#549). A LIVE room's share sheet is a TUX
+        // sheet too, but its own comment and gift panels aren't hooked.
+        put("glass_sheets", YES, YES, Reach.NO, "A LIVE room's own panels stay as they are.");
+        // An opened video keeps the feed's status bar spacer, so it goes under the bar too (#407).
+        put("see_through_status_bar", YES, YES, NONE);
+        put("status_bar_shade", YES, YES, NONE);
         // The guard runs with the overlay pass, which walks both windows and no LIVE room.
         put("burn_in_guard", YES, YES, NONE);
         // Its delay, level, wake and dim switches are read by the same pass and the same
@@ -244,6 +384,13 @@ public class FeedScreenCoverageTest {
         put("swipe_levels_right", YES, YES, NONE);
         put("swipe_levels_strip_percent", YES, YES, NONE);
         put("double_tap_action", YES, UNCHECKED, NONE);
+        // Seek back / forward's jump, read by the same tap hook (#555).
+        put("double_tap_seek_seconds", YES, UNCHECKED, NONE);
+        // The same tap hook, read by where the tap landed (#232).
+        for (String corner : new String[]{"double_tap_split_zones", "double_tap_top_left_action",
+                "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action"}) {
+            put(corner, YES, UNCHECKED, NONE);
+        }
         put("swipe_left_action", YES, YES, NONE);
         put("long_press_action", YES, YES, NONE);
         // The same press hook as the choice it narrows, so it reaches the same windows (#136).
@@ -252,6 +399,9 @@ public class FeedScreenCoverageTest {
         put("long_press_full_menu_on_profiles", NONE, YES, NONE);
         // The same for a video opened from search, which opens in the detail pager (#120).
         put("long_press_full_menu_in_search", NONE, YES, NONE);
+        // For You gets the compact sheet, and it wins over the two full-menu switches on opened
+        // videos, so both windows follow it (#334).
+        put("long_press_compact_menu", YES, YES, NONE);
         put("edge_seek", YES, YES, NONE);
         put("edge_seek_seconds", YES, YES, NONE);
         put("rail_hold_comment", YES, YES, NONE);
@@ -267,6 +417,13 @@ public class FeedScreenCoverageTest {
         // The story viewer only.
         put("confirm_story_like", NONE, NONE, NONE);
         put("confirm_quick_repost", YES, UNCHECKED, NONE);
+        // Counted where TikTok sends the like or follow, whichever window it came from, a LIVE
+        // room's Follow included (#619).
+        put("count_likes_follows", YES, YES, YES);
+        put("daily_like_limit", YES, YES, YES);
+        put("daily_follow_limit", YES, YES, YES);
+        // The wait holds the heart, a double tap and Follow, which a LIVE room doesn't have.
+        put("like_follow_wait", YES, YES, NONE);
     }
 
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
@@ -411,14 +568,14 @@ public class FeedScreenCoverageTest {
         int cellId = 0x7f0a1c01;
         Map<String, Integer> ids = new LinkedHashMap<>();
         ids.put("desc", 0x7f0a1c02);
-        ids.put("47.4.3:o7a", 0x7f0a1c03);
-        ids.put("47.4.3:ljn", 0x7f0a1c04);
-        ids.put("47.4.3:f92", 0x7f0a1c05);
+        ids.put("48.1.3:oaw", 0x7f0a1c03);
+        ids.put("48.1.3:llj", 0x7f0a1c04);
+        ids.put("48.1.3:ffk", 0x7f0a1c05);
         Map<BooleanSetting, String> switches = new LinkedHashMap<>();
         switches.put(Settings.HIDE_FEED_CAPTION, "desc");
-        switches.put(Settings.HIDE_FEED_MUSIC, "47.4.3:o7a");
-        switches.put(Settings.HIDE_FEED_ACTION_BAR, "47.4.3:ljn");
-        switches.put(Settings.HIDE_FEED_SURVEYS, "47.4.3:f92");
+        switches.put(Settings.HIDE_FEED_MUSIC, "48.1.3:oaw");
+        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.1.3:llj");
+        switches.put(Settings.HIDE_FEED_SURVEYS, "48.1.3:ffk");
         for (BooleanSetting setting : switches.keySet()) {
             Coverage coverage = TABLE.get(setting.key);
             assertNotNull(setting.key, coverage);

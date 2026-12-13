@@ -1,6 +1,8 @@
 package app.morphe.patches.tiktok.misc.inbox
 
 import app.morphe.appendFixtureInstructions
+
+import app.morphe.util.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode

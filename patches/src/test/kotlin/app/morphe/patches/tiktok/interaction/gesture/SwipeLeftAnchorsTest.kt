@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -110,6 +111,56 @@ class SwipeLeftAnchorsTest {
                 }
             }
             assertTrue("a detail page casts its pager to the base", detailCasts.isNotEmpty())
+        }
+    }
+
+    /**
+     * Where a held swipe on Following went to the top tabs (#445): before the intercept takes a
+     * held swipe it asks the base's own static check whether a child under the finger scrolls
+     * that way, handing it the pager itself, the move's x distance and the point, and the tabs
+     * said yes. The patch hands that answer to the extension right after its move-result, so
+     * that call has to be there once, with nothing branching onto what follows, and its
+     * registers have to fit a plain call.
+     */
+    @Test
+    fun `the intercept asks once whether a child under the finger scrolls the swipe's way`() {
+        Fixtures.forEachDeclared { apk ->
+            val classes = HashMap<String, ClassDef>()
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            container.dexEntryNames.forEach { entry ->
+                container.getEntry(entry)!!.dexFile.classes.forEach { classes.putIfAbsent(it.type, it) }
+            }
+            val base = classes.values.single { classDef -> classDef.methods.any { it.name == "setPagingMainValve" } }
+            val intercept = touchMethod(base, "onInterceptTouchEvent")
+            val checks = intercept.childScrollChecks()
+            assertEquals("child scroll checks in the intercept", 1, checks.size)
+            val index = checks.single()
+            val instructions = intercept.implementation!!.instructions.toList()
+            val call = instructions[index] as FiveRegisterInstruction
+            val self = intercept.implementation!!.registerCount - 2
+            assertEquals("the check is handed the pager itself", self, call.registerC)
+            assertEquals("the check is handed the move's x distance", Opcode.FLOAT_TO_INT,
+                instructions.take(index).last { it is OneRegisterInstruction && it.registerA == call.registerD }.opcode)
+
+            val reference = (call as ReferenceInstruction).reference as MethodReference
+            val check = base.methods.single { method ->
+                method.name == reference.name && method.parameterTypes.map { it.toString() } == reference.parameterTypes.map { it.toString() }
+            }
+            assertTrue("the check asks canScrollHorizontally", check.implementation!!.instructions.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "canScrollHorizontally"
+            })
+
+            val result = (instructions[index + 1] as OneRegisterInstruction).registerA
+            val next = instructions[index + 2]
+            assertTrue("the answer is tested next", next.opcode == Opcode.IF_NEZ || next.opcode == Opcode.IF_EQZ)
+            assertEquals("the answer's register is tested next", result, (next as OneRegisterInstruction).registerA)
+            val addresses = instructions.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+            val targets = instructions.withIndex()
+                .filter { it.value is OffsetInstruction }
+                .map { addresses[it.index] + (it.value as OffsetInstruction).codeOffset }
+                .toSet()
+            assertTrue("no branch lands after the move-result", addresses[index + 2] !in targets)
+            assertTrue("the registers fit a plain call", maxOf(result, call.registerD, self + 1) <= 15)
         }
     }
 

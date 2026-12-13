@@ -1,6 +1,8 @@
 package app.morphe.patches.tiktok.misc.follow
 
 import app.morphe.appendFixtureInstructions
+
+import app.morphe.util.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,7 +43,7 @@ class FollowDiagnosticsCallTest {
     @Test
     fun `user observation stream is never treated as a follow request`() {
         for (invoke in listOf("invoke-interface {v1, v2}", "invoke-interface/range {v1 .. v2}")) {
-            assertUnchanged(caller("$invoke, $userService->LJFF($string)LX/0zX6;"))
+            assertUnchanged(caller("$invoke, $userService->LJFF($string)LX/1A8d;"))
         }
     }
 
@@ -52,7 +54,7 @@ class FollowDiagnosticsCallTest {
             val method = caller(
                 "invoke-interface/range {v$firstRegister .. v${firstRegister + 11}}, " +
                     "Lcom/ss/android/ugc/aweme/userservice/jedi/model/JediFollowApi;->" +
-                    "followWithRetrofitPost(${jediParameters.joinToString("")})LX/0zX6;",
+                    "followWithRetrofitPost(${jediParameters.joinToString("")})LX/1A8d;",
                 resultRegister = 1,
             )
             val original = method.implementation!!.instructions.toList()

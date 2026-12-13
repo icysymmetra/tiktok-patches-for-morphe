@@ -4,11 +4,14 @@
  */
 package app.morphe.patches.tiktok.misc.comment
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -56,12 +59,14 @@ internal object CommentInputLimitFingerprint : Fingerprint(
     definingClass = "${KEYBOARD}PortraitInputKeyboard;",
     parameters = emptyList(),
     returnType = "I",
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.opcode == Opcode.IGET_WIDE &&
-                ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == LONG_COMMENT_MAX_INPUT
-        } == true
-    },
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_WIDE,
+            definingClass = "Lcom/ss/android/ugc/aweme/comment/experiment/LongCommentWritingConfig;",
+            name = "maxInputLimit",
+            type = "J",
+        ),
+    ),
 )
 
 private val ON_VIEW_CREATED = listOf("Landroid/view/View;", "Landroid/os/Bundle;")
@@ -102,17 +107,53 @@ internal fun List<Instruction>.bioLimitConstants(): List<Int> = indices.filter {
         (instruction as NarrowLiteralInstruction).narrowLiteral == BIO_LIMIT
 }
 
-private fun MutableMethod.limitBefore(index: Int, register: Int) = addInstructionsAtControlFlowLabel(index, """
-    invoke-static/range { v$register .. v$register }, $LIMITS->limit(I)I
-    move-result v$register
-""")
+/** The server setting TikTok reads the post editor's hashtag cap from (5 in its hashtag limit test, 0 by default). */
+internal const val HASHTAG_CAP_SETTING = "studio_publish_hashtag_max_limit"
+
+/**
+ * The post editor's hashtag cap getter, the one place TikTok reads [HASHTAG_CAP_SETTING]. The
+ * caption box's hashtag watcher (it erases a "#" typed at the cap and strips pasted hashtags past
+ * it), the hashtag button, the hashtags the post and edit post pages add themselves and the check
+ * that stops a post before it's sent all ask it. R8 renames it and its class.
+ */
+internal object HashtagCapFingerprint : Fingerprint(
+    parameters = emptyList(),
+    returnType = "I",
+    strings = listOf(HASHTAG_CAP_SETTING),
+)
+
+/**
+ * The upload failure banner. When TikTok's server turns a post down for too many hashtags it
+ * names the cap, read from the getter, so it keeps naming TikTok's own.
+ */
+internal object UploadRecoverViewFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/services/AVPublishServiceImpl;",
+    name = "setUploadRecoverViewInfo",
+    returnType = "V",
+)
+
+/** The indices of the calls to the hashtag cap getter [name] of [definingClass]. */
+internal fun List<Instruction>.hashtagCapCalls(definingClass: String, name: String): List<Int> =
+    indices.filter { index ->
+        val reference = (this[index] as? ReferenceInstruction)?.reference as? MethodReference
+        this[index].opcode == Opcode.INVOKE_VIRTUAL && reference != null &&
+            reference.definingClass == definingClass && reference.name == name &&
+            reference.returnType == "I" && reference.parameterTypes.isEmpty()
+    }
+
+private fun MutableMethod.limitBefore(index: Int, register: Int, hook: String = "limit") =
+    addInstructionsAtControlFlowLabel(index, """
+        invoke-static/range { v$register .. v$register }, $LIMITS->$hook(I)I
+        move-result v$register
+    """)
 
 @Suppress("unused")
 val liftLengthLimitsPatch = bytecodePatch(
     name = "Lift text length limits",
     description = "Lets you write longer comments, repost notes and bios than the app " +
-        "normally allows. TikTok can still refuse one that's too long. Starts off. Turn it on in " +
-        "Metra settings > Comments and translation.",
+        "normally allows, and put more hashtags in a post's caption than its cap. TikTok can " +
+        "still refuse a text that's too long or a post with too many hashtags. Starts off. Turn " +
+        "it on in Metra settings > Comments.",
     default = true,
 ) {
     category("Comments")
@@ -150,8 +191,28 @@ val liftLengthLimitsPatch = bytecodePatch(
                 }
             }
         }
-        // The overflow check, the mention check and the counter, on every declared build.
-        if (bioSites != 3) throw PatchException("The bio editor compares with $BIO_LIMIT at $bioSites places, not 3")
+        // The overflow check, the mention check and the counter, plus (47.5.3) the cursor clamp after the
+        // at-sign button inserts a mention, `min(160, length)` in ProfileEditBioAssem.
+        if (bioSites != 4) throw PatchException("The bio editor compares with $BIO_LIMIT at $bioSites places, not 4")
+
+        val hashtagCap = HashtagCapFingerprint.method.apply {
+            findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN }.forEach { index ->
+                limitBefore(index, getInstruction<OneRegisterInstruction>(index).registerA, "hashtagLimit")
+            }
+        }
+        UploadRecoverViewFingerprint.method.apply {
+            val reads = instructions.toList().hashtagCapCalls(hashtagCap.definingClass, hashtagCap.name)
+            if (reads.size != 1) throw PatchException("The upload failure banner reads the hashtag cap at ${reads.size} places, not 1")
+            val result = reads.single() + 1
+            if (getInstruction<Instruction>(result).opcode != Opcode.MOVE_RESULT) {
+                throw PatchException("The upload failure banner drops the hashtag cap it reads")
+            }
+            val register = getInstruction<OneRegisterInstruction>(result).registerA
+            addInstructions(result + 1, """
+                invoke-static/range { v$register .. v$register }, $LIMITS->tiktokHashtagLimit(I)I
+                move-result v$register
+            """)
+        }
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableLengthLimits()V")

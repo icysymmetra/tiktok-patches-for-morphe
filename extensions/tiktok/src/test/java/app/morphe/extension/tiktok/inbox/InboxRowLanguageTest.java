@@ -44,11 +44,11 @@ public class InboxRowLanguageTest {
         Settings.HIDE_INBOX_CUSTOM_TITLES.save("");
         String packageName = RuntimeEnvironment.getApplication().getPackageName();
         InboxFilter.resolveForTests(packageName, "user_name", 102);
-        InboxFilter.resolveForTests(packageName, "47.4.3:uyv", 103);
-        InboxFilter.resolveForTests(packageName, "47.4.3:brh", 104);
-        InboxFilter.resolveForTests(packageName, "47.4.3:w24", 105);
-        InboxFilter.resolveForTests(packageName, "47.4.3:l92", 200);
-        FeedVisibility.resolveForTests(packageName, "47.4.3:oni", 201);
+        InboxFilter.resolveForTests(packageName, "48.1.3:v4y", 103);
+        InboxFilter.resolveForTests(packageName, "48.1.3:c1d", 104);
+        InboxFilter.resolveForTests(packageName, "48.1.3:w__", 105);
+        InboxFilter.resolveForTests(packageName, "48.1.3:l9s", 200);
+        FeedVisibility.resolveForTests(packageName, "48.1.3:osd", 201);
         predicate = InboxFilter.class.getDeclaredMethod("shouldHideRow", Activity.class, View.class);
         predicate.setAccessible(true);
     }
@@ -148,6 +148,38 @@ public class InboxRowLanguageTest {
         }
     }
 
+    /**
+     * Issue #578: the Contacts row asking you to find your contacts goes by TikTok's own id for it,
+     * in any language, only with its own switch, and comes back when that switch is off.
+     */
+    @Test public void theContactsRowGoesWithItsOwnSwitchInAnyLanguage() throws Exception {
+        try (var owner = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = owner.get();
+            for (BooleanSetting setting : settings) setting.save(true);
+            Settings.HIDE_INBOX_CONVERSATIONS.save(true);
+            for (String title : new String[]{"Contacts", "Kontakte", "連絡先"}) {
+                View row = row(activity, title, false);
+                Holder holder = new Holder(row);
+                InboxFilter.onRowBound(holder, 0, new ContactPermission());
+                assertEquals("another switch took the Contacts row", View.VISIBLE, row.getVisibility());
+                Settings.HIDE_INBOX_CONTACTS.save(true);
+                InboxFilter.onRowBound(holder, 0, new ContactPermission());
+                assertEquals(View.GONE, row.getVisibility());
+                assertEquals(0, row.getLayoutParams().height);
+                assertEquals(true, predicate.invoke(null, activity, row));
+                Settings.HIDE_INBOX_CONTACTS.save(false);
+                InboxFilter.onRowBound(holder, 0, new ContactPermission());
+                assertEquals(View.VISIBLE, row.getVisibility());
+                assertEquals(72, row.getLayoutParams().height);
+            }
+            assertNull("the Contacts row is no notice kind", InboxModelFilter.kindFor(new ContactPermission()));
+        } finally {
+            Settings.HIDE_INBOX_CONTACTS.resetToDefault();
+            Settings.HIDE_INBOX_CONVERSATIONS.save(false);
+            for (BooleanSetting setting : settings) setting.save(false);
+        }
+    }
+
     @Test public void archiveIdentityPreservesUnknownModels() {
         Object archive = new Archive(), conversation = new Object();
         assertSame(Settings.HIDE_INBOX_ARCHIVE, InboxModelFilter.settingFor(archive));
@@ -175,6 +207,8 @@ public class InboxRowLanguageTest {
         Pod(Kind kind) { dataType = kind; }
     }
     private static final class Archive { public String itemUniqueId() { return "archive_entrance"; } }
+    /** TikTok's ContactPermissionPod on 48.1.3 answers this id. */
+    private static final class ContactPermission { public String itemUniqueId() { return "contact_permission"; } }
     private static final class Entrance { public final Cell entranceCell = new Cell(); }
     private static final class Cell { public boolean isTako() { return true; } }
     private static final class Holder {

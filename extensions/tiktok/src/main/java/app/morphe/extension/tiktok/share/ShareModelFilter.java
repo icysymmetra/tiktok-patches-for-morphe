@@ -28,6 +28,8 @@ import java.util.Locale;
  */
 public final class ShareModelFilter {
     static final String FAMILY = "share sheet";
+    /** TikTok's key for its Not interested action, as ShareActionCatalog.canonical spells it. */
+    private static final String NOT_INTERESTED = "dislike";
 
     /**
      * The sheet being built now. The patch sets it first thing in the share model's constructor,
@@ -97,6 +99,7 @@ public final class ShareModelFilter {
     }
 
     public static List<?> actions(List<?> items) {
+        HELD_REPORT.remove();
         try {
             ShareActionCatalog.observe(items, current);
         } catch (Throwable ex) {
@@ -104,12 +107,56 @@ public final class ShareModelFilter {
             Logger.printException(() -> "Could not record the share actions", ex);
         }
         try {
-            return filter("actions", items, Settings.HIDE_SHARE_ACTIONS.get());
+            List<?> kept = filter("actions", items, Settings.HIDE_SHARE_ACTIONS.get());
+            return holdHiddenReport(items, kept);
         } catch (Throwable ex) {
             HookStatus.threw(FAMILY, "actions", ex);
             Logger.printException(() -> "Could not filter the share actions row", ex);
             return items;
         }
+    }
+
+    /**
+     * A Report this filter hides, kept in the row for Block this creator to take its place (#367).
+     * Block goes beside Report and leaves rows TikTok built without one alone, so hiding Report
+     * took Block with it. TikTok sorts the row after this filter runs (Report leads the sorted
+     * row), so only the sorted row knows where Report belongs: the snapshot constructor runs this
+     * filter, sorts, and then hands the row to ShareBlockAuthor on the same thread, which takes
+     * Report out again and puts Block where it sat.
+     */
+    private static final ThreadLocal<Object> HELD_REPORT = new ThreadLocal<>();
+
+    private static List<?> holdHiddenReport(List<?> items, List<?> kept) {
+        if (items == null || kept == null || kept == items || !ShareBlockAuthor.wantsReportSlot()) return kept;
+        Object report = null;
+        for (Object item : items) {
+            if ("report".equals(Reflect.string(item, "key", "key")) && !containsSame(kept, item)) {
+                report = item;
+                break;
+            }
+        }
+        if (report == null) return kept;
+        List<Object> held = new ArrayList<>(kept.size() + 1);
+        for (Object item : items) if (item == report || containsSame(kept, item)) held.add(item);
+        HELD_REPORT.set(report);
+        Logger.printDebug(() -> "Share sheet model " + current + " actions: hidden Report held for Block this creator");
+        return held;
+    }
+
+    private static boolean containsSame(List<?> list, Object item) {
+        for (Object each : list) if (each == item) return true;
+        return false;
+    }
+
+    /** The hidden Report this thread's last actions filter kept in its row, once; null when none. */
+    static Object takeHeldReport() {
+        Object report = HELD_REPORT.get();
+        HELD_REPORT.remove();
+        return report;
+    }
+
+    static void forgetHeldReportForTests() {
+        HELD_REPORT.remove();
     }
 
     public static boolean contacts(boolean original) {
@@ -152,12 +199,14 @@ public final class ShareModelFilter {
         if (hideRow) return new ArrayList<>();
         String hidden = hiddenItems();
         if (!rowHidden.trim().isEmpty()) hidden = hidden.trim().isEmpty() ? rowHidden : hidden + "," + rowHidden;
-        if (hidden.trim().isEmpty()) return items;
+        boolean hideNotInterested = Settings.HIDE_SHARE_NOT_INTERESTED.get();
+        if (hidden.trim().isEmpty() && !hideNotInterested) return items;
         List<Object> kept = new ArrayList<>(items.size());
         for (Object item : items) {
             String key = Reflect.string(item, "key", "key");
-            boolean hide = false;
-            if (key != null) {
+            boolean hide = hideNotInterested && key != null
+                    && NOT_INTERESTED.equals(ShareActionCatalog.canonical(key));
+            if (key != null && !hide) {
                 for (String entry : hidden.split("[,\\n]")) {
                     if (!entry.trim().isEmpty()
                             && ShareActionCatalog.canonical(entry).equals(ShareActionCatalog.canonical(key))) {

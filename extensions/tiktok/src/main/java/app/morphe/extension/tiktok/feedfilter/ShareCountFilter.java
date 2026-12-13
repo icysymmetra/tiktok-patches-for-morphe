@@ -32,7 +32,7 @@ public final class ShareCountFilter implements IFilter {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return false;
 
-        long count = statistics.getShareCount();
-        return count < min || count > max;
+        long count = VideoStats.shares(statistics);
+        return count != VideoStats.UNREAD && (count < min || count > max);
     }
 }

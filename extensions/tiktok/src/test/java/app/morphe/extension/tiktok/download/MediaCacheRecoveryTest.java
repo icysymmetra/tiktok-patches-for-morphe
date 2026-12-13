@@ -254,6 +254,113 @@ public class MediaCacheRecoveryTest {
         assertEquals("video (1).mp4", saved);
     }
 
+    /**
+     * #564: on Android 10 every save to Download/TikTok failed with "Movement of ... which isn't
+     * part of well-defined collection not allowed", since the row went in through the Files
+     * collection and the publish renames it. Its Downloads collection takes the rename.
+     */
+    @Test
+    public void aVideoSavedInDownloadIsPublishedOnAndroid10() throws Exception {
+        File source = new File(context.getCacheDir(), "source.mp4");
+        Files.write(source.toPath(), "video".getBytes(StandardCharsets.UTF_8));
+
+        String saved = MediaFileWriter.publish(
+                context, source, "video.mp4", "video/mp4", "Download/TikTok", true);
+
+        assertEquals("video.mp4", saved);
+        assertEquals("downloads", FakeMediaProvider.collectionOf(100L));
+        assertEquals("the row was left pending", 0, FakeMediaProvider.pendingOf(100L));
+        assertJournalIsEmpty();
+    }
+
+    /**
+     * Documents has no collection Android 10 lets a row be renamed in, so the row goes in under
+     * the reader's name and the publish only clears IS_PENDING. A taken name comes back as what
+     * MediaStore made of it at the insert.
+     */
+    @Test
+    public void aVideoSavedInDocumentsGoesInUnderItsOwnNameOnAndroid10() throws Exception {
+        FakeMediaProvider.add(1L, "video.mp4", 0, "Documents/TikTok/");
+        File source = new File(context.getCacheDir(), "source.mp4");
+        Files.write(source.toPath(), "video".getBytes(StandardCharsets.UTF_8));
+
+        String first = MediaFileWriter.publish(
+                context, source, "clip.mp4", "video/mp4", "Documents/TikTok", true);
+        assertEquals("clip.mp4", first);
+        assertEquals("clip.mp4", FakeMediaProvider.lastInsertRequested);
+        assertEquals("file", FakeMediaProvider.collectionOf(100L));
+        assertEquals(0, FakeMediaProvider.pendingOf(100L));
+
+        String second = MediaFileWriter.publish(
+                context, source, "video.mp4", "video/mp4", "Documents/TikTok", true);
+        assertEquals("video (1).mp4", second);
+        assertEquals(0, FakeMediaProvider.pendingOf(101L));
+        assertJournalIsEmpty();
+    }
+
+    /**
+     * A row that went in under the reader's name and was never published, the process gone
+     * before its URI was written down, is still swept by the name in the journal.
+     */
+    @Test
+    public void aDocumentsRowLeftPendingOnAndroid10IsSweptByItsName() throws Exception {
+        Uri files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        FakeMediaProvider.add(1L, "video.mp4", 0, "Documents/TikTok/");
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "clip.mp4");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Documents/TikTok");
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri uri = MediaCache.insertPending(context, context.getContentResolver(), files, values);
+
+        reconcileStale(MediaCache.beginPending(context, files, "clip.mp4", "Documents/TikTok"));
+
+        assertEquals(List.of(1L), FakeMediaProvider.ids());
+        assertEquals(List.of(ContentUris.parseId(uri)), FakeMediaProvider.deletedIds());
+    }
+
+    /**
+     * Android 10 keeps a subtitle or a details file only under Download or Documents, so the one
+     * saved next to a video in DCIM/TikTok goes in Download/TikTok rather than failing.
+     */
+    @Test
+    public void aSubtitleNextToAVideoInDcimGoesInDownloadOnAndroid10() throws Exception {
+        File source = new File(context.getCacheDir(), "source.srt");
+        Files.write(source.toPath(), "1\n00:00:00,000 --> 00:00:01,000\nhi\n".getBytes(StandardCharsets.UTF_8));
+
+        String saved = MediaFileWriter.publish(
+                context, source, "clip.en.srt", "application/x-subrip", "DCIM/TikTok", false);
+
+        assertEquals("clip.en.srt", saved);
+        assertEquals("Download/TikTok", FakeMediaProvider.pathOf(100L));
+        assertEquals("downloads", FakeMediaProvider.collectionOf(100L));
+        assertEquals(0, FakeMediaProvider.pendingOf(100L));
+    }
+
+    /**
+     * #564, the second log: with the details file on, a video headed for DCIM/TikTok goes in
+     * Download/TikTok so the file can sit next to it, and that publish failed on Android 10 too.
+     * The video and its details file both go in through Downloads there, and both publish.
+     */
+    @Test
+    public void aVideoFromDcimAndItsDetailsBothPublishOnAndroid10() throws Exception {
+        String path = DownloadDetails.pairedPath("DCIM/TikTok");
+        File source = new File(context.getCacheDir(), "source.mp4");
+        Files.write(source.toPath(), "video".getBytes(StandardCharsets.UTF_8));
+
+        MediaFileWriter.Saved video = MediaFileWriter.publishForResult(
+                context, source, "clip.mp4", "video/mp4", path, true);
+        new DownloadDetails(new DownloadDetailsTest.Post("alice", "123")).save(context, video, path);
+
+        assertEquals("clip.mp4", FakeMediaProvider.nameOf(100L));
+        assertEquals("clip.txt", FakeMediaProvider.nameOf(101L));
+        for (long id : new long[]{100L, 101L}) {
+            assertEquals("Download/TikTok", FakeMediaProvider.pathOf(id));
+            assertEquals("downloads", FakeMediaProvider.collectionOf(id));
+            assertEquals("the row was left pending", 0, FakeMediaProvider.pendingOf(id));
+        }
+        assertJournalIsEmpty();
+    }
+
     /** Writes a token, ages it past the stale window, and runs one reconciliation. */
     private String reconcileStaleToken(String displayName, String folder) throws Exception {
         return reconcileStale(MediaCache.beginPending(context, COLLECTION, displayName, folder));
@@ -298,10 +405,17 @@ public class MediaCacheRecoveryTest {
                 journalText().contains("intent:"));
     }
 
-    /** Just enough MediaStore to answer a name query and delete a row by id. */
+    /**
+     * Just enough MediaStore to answer a name query and delete a row by id, with Android 10's
+     * two rules about where a row may go: each collection takes only its own top folders, and a
+     * row of the Files collection can't be renamed (MediaProvider's ensureFileColumns and the
+     * "movement" check in its update, android10-release).
+     */
     public static final class FakeMediaProvider extends ContentProvider {
         private static final List<Object[]> ROWS = new ArrayList<>();
         private static final List<Long> DELETED = new ArrayList<>();
+        /** The collection each inserted row went in through: file, downloads, video, images, audio. */
+        private static final java.util.Map<Long, String> COLLECTIONS = new java.util.HashMap<>();
         static boolean refuseDeletes;
         /** The name the last insert asked for, before this made it unique. */
         static String lastInsertRequested;
@@ -310,6 +424,7 @@ public class MediaCacheRecoveryTest {
         static void reset() {
             ROWS.clear();
             DELETED.clear();
+            COLLECTIONS.clear();
             refuseDeletes = false;
             lastInsertRequested = null;
             nextId = 100L;
@@ -328,6 +443,34 @@ public class MediaCacheRecoveryTest {
                 if ((Long) row[0] == id) return (Integer) row[2];
             }
             return -1;
+        }
+
+        static String pathOf(long id) {
+            for (Object[] row : ROWS) {
+                if ((Long) row[0] == id) return (String) row[3];
+            }
+            return null;
+        }
+
+        static String collectionOf(long id) {
+            return COLLECTIONS.get(id);
+        }
+
+        private static List<String> allowedFolders(String collection) {
+            switch (collection) {
+                case "file":
+                    return List.of("Download", "Documents");
+                case "downloads":
+                    return List.of("Download");
+                case "video":
+                    return List.of("DCIM", "Movies");
+                case "images":
+                    return List.of("DCIM", "Pictures");
+                case "audio":
+                    return List.of("Alarms", "Music", "Notifications", "Podcasts", "Ringtones");
+                default:
+                    throw new IllegalArgumentException("Unknown URI: " + collection);
+            }
         }
 
         /** id, display name, is_pending, relative path, in the order the provider returns them. */
@@ -414,6 +557,13 @@ public class MediaCacheRecoveryTest {
          */
         @Override
         public Uri insert(Uri uri, ContentValues values) {
+            String collection = uri.getPathSegments().get(1);
+            String path = values.getAsString(MediaStore.MediaColumns.RELATIVE_PATH);
+            String top = path == null ? "" : path.split("/", 2)[0];
+            if (!allowedFolders(collection).contains(top)) {
+                throw new IllegalArgumentException("Primary directory " + top + " not allowed for " + uri
+                        + "; allowed directories are " + allowedFolders(collection));
+            }
             String name = values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
             lastInsertRequested = name;
             String unique = name;
@@ -424,13 +574,21 @@ public class MediaCacheRecoveryTest {
                         : name + " (" + attempt + ")";
             }
             long id = nextId++;
-            add(id, unique, 1, values.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+            add(id, unique, 1, path);
+            COLLECTIONS.put(id, collection);
             return ContentUris.withAppendedId(uri, id);
         }
 
         @Override
         public int update(Uri uri, ContentValues values, String selection, String[] args) {
             long id = ContentUris.parseId(uri);
+            boolean moves = values.containsKey(MediaStore.MediaColumns.DISPLAY_NAME)
+                    || values.containsKey(MediaStore.MediaColumns.RELATIVE_PATH)
+                    || values.containsKey(MediaStore.MediaColumns.MIME_TYPE);
+            if (moves && "file".equals(COLLECTIONS.get(id))) {
+                throw new IllegalArgumentException("Movement of " + uri
+                        + " which isn't part of well-defined collection not allowed");
+            }
             for (Object[] row : ROWS) {
                 if ((Long) row[0] != id) continue;
                 String name = values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME);

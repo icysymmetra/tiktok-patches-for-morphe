@@ -293,6 +293,10 @@ public class Utils {
             return backgroundThreadPool.submit(() -> {
                 try {
                     return call.call();
+                } catch (Throwable failure) {
+                    // A caller that drops the future, like the media cache's start-up pass, would never see it.
+                    Logger.printException(() -> call.getClass().getSimpleName() + ": " + failure.getMessage(), failure);
+                    throw failure;
                 } finally {
                     backgroundTasksInFlight.decrementAndGet();
                 }
@@ -311,21 +315,27 @@ public class Utils {
      */
     public static boolean runOnOwnThread(String name, Runnable task) {
         backgroundTasksInFlight.incrementAndGet();
-        Thread thread = new Thread(() -> {
-            try {
-                runAndLogFailure(task);
-            } finally {
-                backgroundTasksInFlight.decrementAndGet();
-            }
-        }, name);
-        thread.setDaemon(true);
         try {
+            // Made inside the try too: with the heap full, the Thread object itself can fail.
+            Thread thread = new Thread(() -> {
+                try {
+                    runAndLogFailure(task);
+                } finally {
+                    backgroundTasksInFlight.decrementAndGet();
+                }
+            }, name);
+            thread.setDaemon(true);
             thread.start();
             return true;
         } catch (OutOfMemoryError noThread) {
             // Android reports a thread it couldn't create as an OutOfMemoryError.
             backgroundTasksInFlight.decrementAndGet();
-            Logger.printException(() -> "Could not start " + name, noThread);
+            try {
+                Logger.printException(() -> "Could not start " + name, noThread);
+            } catch (OutOfMemoryError noLog) {
+                // The log line allocates too. The caller still has to hear false and let go of
+                // its turn, so a heap with no room for it loses the line, not the answer.
+            }
             return false;
         }
     }
@@ -512,6 +522,9 @@ public class Utils {
         android.app.Application application = activity == null ? null : activity.getApplication();
         if (application == null || followedApplication.get() == application) return;
         followedApplication = new WeakReference<>(application);
+        // An activity another application resumed is never in front of this one. Kept, it made
+        // every later caller see that stale activity, since the main one resumed unseen.
+        resumedRef = new WeakReference<>(null);
         application.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity resumed) { resumedRef = new WeakReference<>(resumed); }
             @Override public void onActivityDestroyed(Activity destroyed) {
@@ -532,6 +545,15 @@ public class Utils {
     public static Context getWindowContext() {
         Activity activity = getActivity();
         return activity != null ? activity : getContext();
+    }
+
+    /**
+     * Whether the extension hook has handed over the app's context yet. A hook TikTok can reach
+     * while its Application is still attaching asks this before it reads a setting, since the
+     * settings load their preferences from that context once and for good.
+     */
+    public static boolean hasContext() {
+        return context != null;
     }
 
     public static Context getContext() {
@@ -779,6 +801,18 @@ public class Utils {
         fragment.show(activity.getFragmentManager(), null);
     }
 
+    /** Hears each toast as it's asked for, on the thread that asks, before it shows. */
+    public interface ToastObserver {
+        void toasted(String message);
+    }
+
+    private static volatile ToastObserver toastObserver;
+
+    /** One observer at a time, which replaces the last; null stops it. */
+    public static void setToastObserver(ToastObserver observer) {
+        toastObserver = observer;
+    }
+
     /**
      * Safe to call from any thread.
      */
@@ -801,6 +835,14 @@ public class Utils {
      */
     public static void showToast(String messageToToast, int toastDuration) {
         Objects.requireNonNull(messageToToast);
+        ToastObserver observer = toastObserver;
+        if (observer != null) {
+            try {
+                observer.toasted(messageToToast);
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Toast observer failed", failure);
+            }
+        }
         runOnMainThreadNowOrLater(() -> {
             Context currentContext = context;
 
@@ -808,9 +850,32 @@ public class Utils {
                 Logger.printException(() -> "Cannot show toast (context is null): " + messageToToast);
             } else {
                 Logger.printDebug(() -> "Showing toast: " + messageToToast);
-                Toast.makeText(currentContext, messageToToast, toastDuration).show();
+                Toast toast = Toast.makeText(currentContext, messageToToast, toastDuration);
+                shownToasts.addLast(toast);
+                while (shownToasts.size() > SHOWN_TOASTS_KEPT) shownToasts.removeFirst();
+                toast.show();
             }
         });
+    }
+
+    /**
+     * The toasts that may still be up or waiting their turn, oldest first, for
+     * {@link #cancelToasts()}. Android shows an app's toasts one after another, so keeping only
+     * the newest missed the one on screen: a toast queued behind "Saving" was the one cancelled,
+     * and "Saving" stayed on top of the banner that replaced it. Main thread only.
+     */
+    private static final java.util.ArrayDeque<Toast> shownToasts = new java.util.ArrayDeque<>();
+
+    /** Plenty for one save's worth of toasts. Older ones have long since gone. */
+    private static final int SHOWN_TOASTS_KEPT = 8;
+
+    /**
+     * Takes this app's toasts off the screen, the one up and any queued behind it, for something
+     * about to say the next thing in the same spot. Harmless for those already gone. Main thread
+     * only.
+     */
+    public static void cancelToasts() {
+        while (!shownToasts.isEmpty()) shownToasts.removeFirst().cancel();
     }
 
     /**

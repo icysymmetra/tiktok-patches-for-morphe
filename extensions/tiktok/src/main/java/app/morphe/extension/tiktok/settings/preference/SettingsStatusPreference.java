@@ -96,7 +96,8 @@ public final class SettingsStatusPreference extends Preference {
             case CRASH_LOOP:
                 return L10n.t(context, "TikTok closed three times within a minute of starting, so Metra paused itself. Your settings stay as they are.");
             case MARKER_FILE:
-                return L10n.t(context, "A file named hushfeed-safe-mode in TikTok's folder under Android/data paused Metra. Your settings stay as they are.");
+                return L10n.f(context, "A file named %1$s in TikTok's folder under Android/data paused Metra. Your settings stay as they are.",
+                        HushfeedPause.markerFileName(context));
             default:
                 return L10n.t(context, "Metra's switches are paused. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.");
         }
@@ -114,7 +115,7 @@ public final class SettingsStatusPreference extends Preference {
         card.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         card.setGravity(stack ? Gravity.NO_GRAVITY : Gravity.CENTER_VERTICAL);
         card.setMinimumHeight(SettingsUi.dp(context, 76));
-        card.setPadding(
+        card.setPaddingRelative(
                 SettingsUi.dp(context, 16),
                 SettingsUi.dp(context, 12),
                 SettingsUi.dp(context, 12),

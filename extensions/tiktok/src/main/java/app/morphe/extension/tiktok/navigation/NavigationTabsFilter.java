@@ -165,6 +165,10 @@ public final class NavigationTabsFilter {
                     Settings.FEED_NAVIGATION_OBSERVED_TABS.get()
             );
             observeTabs(tabs, previousObservedKeys);
+            // Community moved to the bottom bar has to leave the top whatever the list says (#558).
+            if (DiscoverTab.communityHasTheSpot()) {
+                tabs = withoutTopTab(tabs, NavigationTabOptions.EXPLORE);
+            }
 
             if (!Settings.FEED_NAVIGATION.get()) {
                 liveTopTabHidden = false;
@@ -177,6 +181,8 @@ public final class NavigationTabsFilter {
                     Settings.FEED_NAVIGATION_OBSERVED_TABS.get()
             );
             boolean blockNewTabs = Settings.FEED_NAVIGATION_BLOCK_NEW_TABS.get();
+            // Asked for by its own switch, so it isn't a tab the list or block-new can take away.
+            boolean keepFriends = Settings.FRIENDS_TOP_TAB.get();
             CopyOnWriteArrayList filtered = new CopyOnWriteArrayList();
             Object hotTab = null;
             boolean sawLiveTopTab = false;
@@ -191,7 +197,8 @@ public final class NavigationTabsFilter {
                     sawLiveTopTab = true;
                 }
 
-                if (shouldKeepTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
+                if ((keepFriends && NavigationTabOptions.FRIENDS.equals(key))
+                        || shouldKeepTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
                     filtered.add(tab);
                     if (NavigationTabOptions.LIVE.equals(key)) {
                         keptLiveTopTab = true;
@@ -242,6 +249,10 @@ public final class NavigationTabsFilter {
                     Settings.BOTTOM_NAVIGATION_OBSERVED_TABS.get()
             );
             boolean blockNewTabs = Settings.BOTTOM_NAVIGATION_BLOCK_NEW_TABS.get();
+            // Asked for by a switch, so it isn't a tab the list or block-new can take away. Friends
+            // on top counts too, since TikTok gives its bottom spot to Discover then.
+            boolean keepDiscover = DiscoverTab.discoverHasTheSpot();
+            boolean keepCommunity = DiscoverTab.communityHasTheSpot();
             CopyOnWriteArrayList filtered = new CopyOnWriteArrayList();
             Object homeTab = null;
 
@@ -251,7 +262,9 @@ public final class NavigationTabsFilter {
                     homeTab = tab;
                 }
 
-                if (shouldKeepBottomTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
+                if ((keepDiscover && DiscoverTab.FILTER_KEY.equals(key))
+                        || (keepCommunity && DiscoverTab.COMMUNITY_FILTER_KEY.equals(key))
+                        || shouldKeepBottomTab(key, enabledKeys, previousObservedKeys, observedKeys, blockNewTabs)) {
                     filtered.add(tab);
                 }
             }
@@ -274,6 +287,18 @@ public final class NavigationTabsFilter {
             Logger.printException(() -> "Bottom navigation filter failed; returning original tabs", throwable);
             return tabs;
         }
+    }
+
+    /** The tabs without the one with the key, or all of them when it's the only one there. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static List<?> withoutTopTab(List<?> tabs, String key) {
+        CopyOnWriteArrayList kept = new CopyOnWriteArrayList();
+        for (Object tab : tabs) {
+            if (!key.equals(NavigationTabOptions.normalizeRuntimeTag(getTag(tab)))) {
+                kept.add(tab);
+            }
+        }
+        return kept.size() == tabs.size() || kept.isEmpty() ? tabs : kept;
     }
 
     private static boolean shouldKeepTab(

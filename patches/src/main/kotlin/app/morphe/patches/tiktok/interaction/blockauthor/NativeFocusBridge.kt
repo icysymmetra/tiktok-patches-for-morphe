@@ -6,9 +6,13 @@
  */
 package app.morphe.patches.tiktok.interaction.blockauthor
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.findMutableMethodOf
@@ -47,12 +51,32 @@ internal class NativeFocus(
     val change: MutableMethod,
 )
 
-internal fun BytecodePatchContext.resolveNativeFocus(): NativeFocus {
+/**
+ * The helper's abandon method: an instance `(Context)V` that gives focus up, through the platform
+ * call itself or the static wrapper R8 outlines it into (`LX/00iY;->Je` on 48.0.2, the manager in
+ * front of the listener). Either call lets the patcher's member index pick the few classes to
+ * look at, where walking every class took seconds.
+ */
+private object AbandonAudioFocusFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(CONTEXT),
+    filters = listOf(
+        anyInstruction(
+            methodCall(name = "abandonAudioFocus"),
+            methodCall(parameters = listOf(AUDIO_MANAGER, AUDIO_LISTENER), returnType = "I"),
+        ),
+    ),
+    custom = { method, _ -> method.name != "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) },
+)
+
+internal fun resolveNativeFocus(): NativeFocus {
     val found = mutableListOf<Triple<ClassDef, Method, Method>>()
     val listenerOf = mutableMapOf<String, String>()
-    classDefForEach { classDef ->
+    val helpers = AbandonAudioFocusFingerprint.matchAllOrNull().orEmpty()
+        .map { it.originalClassDef }.distinctBy { it.type }
+    for (classDef in helpers) {
         val fields = classDef.fields.toList()
-        if (fields.count { it.type == AUDIO_MANAGER } != 1) return@classDefForEach
+        if (fields.count { it.type == AUDIO_MANAGER } != 1) continue
         // One listener field, not the first of several. Only the change hook is placed off this
         // field; the other two read the listener off the host's own call. Two listener-typed
         // fields and a guess here would instrument a class the host never registers, while the
@@ -65,18 +89,18 @@ internal fun BytecodePatchContext.resolveNativeFocus(): NativeFocus {
         val listeners = fields.filter { it.type != AUDIO_MANAGER && implementsAudioListener(it.type) }
         val listener = (listeners.singleOrNull { field ->
             classDefByOrNull(field.type)?.interfaces?.contains(AUDIO_LISTENER) == true
-        } ?: listeners.singleOrNull())?.type ?: return@classDefForEach
+        } ?: listeners.singleOrNull())?.type ?: continue
         if (classDef.methods.none { it.name == "<init>" && it.parameterTypes.toList() == listOf(CONTEXT) }) {
-            return@classDefForEach
+            continue
         }
         val contextMethods = classDef.methods.filter {
             it.name != "<init>" && it.returnType == "V" &&
                 it.parameterTypes.toList() == listOf(CONTEXT) &&
                 AccessFlags.STATIC.value and it.accessFlags == 0
         }
-        val abandon = contextMethods.singleOrNull { method -> method.calls { it.name == "abandonAudioFocus" } }
+        val abandon = contextMethods.singleOrNull { method -> method.calls(::abandonsFocus) }
         val request = contextMethods.singleOrNull { method -> method.calls(::requestsFocus) }
-        if (abandon == null || request == null || abandon == request) return@classDefForEach
+        if (abandon == null || request == null || abandon == request) continue
         listenerOf[classDef.type] = listener
         found += Triple(classDef, request, abandon)
     }
@@ -129,7 +153,7 @@ private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
  * sub-interface in front of one as a matter of course, and either leaves the direct list without
  * the name in it. That is the same brittleness the literals had, one level down.
  */
-private fun BytecodePatchContext.implementsAudioListener(
+private fun implementsAudioListener(
     type: String,
     seen: MutableSet<String> = mutableSetOf(),
 ): Boolean {
@@ -151,6 +175,16 @@ private fun requestsFocus(reference: MethodReference): Boolean =
     reference.name == "requestAudioFocus" ||
         (reference.returnType == "I" &&
             reference.parameterTypes.toList() == listOf(AUDIO_MANAGER, AUDIO_LISTENER, "I", "I"))
+
+/**
+ * The give-up, by the same rule: the platform call by name, or a static wrapper taking the
+ * manager and the listener and answering the platform's int. 47.6.3 is the first build that
+ * wraps it; the builds before called `abandonAudioFocus` on the manager themselves.
+ */
+private fun abandonsFocus(reference: MethodReference): Boolean =
+    reference.name == "abandonAudioFocus" ||
+        (reference.returnType == "I" &&
+            reference.parameterTypes.toList() == listOf(AUDIO_MANAGER, AUDIO_LISTENER))
 
 internal fun MutableMethod.captureNativeFocusRequest() {
     val instructions = implementation!!.instructions
@@ -205,19 +239,22 @@ internal fun MutableMethod.captureNativeFocusChange() {
 internal fun MutableMethod.captureNativeFocusAbandon() {
     val instructions = implementation!!.instructions
     val index = instructions.withIndex().singleOrNull {
-        it.value.getReference<MethodReference>()?.name == "abandonAudioFocus"
+        it.value.getReference<MethodReference>()?.let(::abandonsFocus) == true
     }?.index ?: throw PatchException(
         "Block author button: expected one abandonAudioFocus call in $definingClass->$name.",
     )
-    check(instructions[index].opcode == Opcode.INVOKE_VIRTUAL) {
+    // The platform call is invoke-virtual on the manager; the wrapper is invoke-static with the
+    // manager first. The listener is the second register either way.
+    val opcode = instructions[index].opcode
+    check(opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_STATIC) {
         "Block author button: abandonAudioFocus in $definingClass->$name is " +
-            "${instructions[index].opcode}, not invoke-virtual."
+            "$opcode, not invoke-virtual or invoke-static."
     }
     val call = instructions[index] as FiveRegisterInstruction
     check(call.registerCount == 2) {
         "Block author button: abandonAudioFocus is not called on a manager with one listener."
     }
     // Invalidate before calling Android, including when the native Exception handler runs.
-    // registerD is the listener the host hands to the platform.
+    // registerD is the listener the host hands to the platform or its wrapper.
     addInstruction(index, "invoke-static {v${call.registerD}}, $EXTENSION->onNativeFocusAbandon(Ljava/lang/Object;)V")
 }

@@ -44,6 +44,12 @@ public final class SharePreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new TogglePreference(context, "Hide video actions", "Hide the actions row of the share sheet.", Settings.HIDE_SHARE_ACTIONS));
             addPreference(new InputTextPreference(context, "Hide video actions by ID",
                     "Comma-separated action IDs. Other video actions remain available.", Settings.SHARE_HIDDEN_ACTION_ITEMS));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide Not interested",
+                    "Removes Not interested from the share sheet, so a stray press can't change your For You feed.",
+                    Settings.HIDE_SHARE_NOT_INTERESTED
+            ));
             addPreference(new TogglePreference(context, "Block this creator", null, Settings.SHARE_BLOCK_AUTHOR));
             addPreference(new TogglePreference(
                     context,
@@ -55,8 +61,15 @@ public final class SharePreferenceCategory extends ConditionalPreferenceCategory
             addPreference(new TogglePreference(
                     context,
                     "Hide the Send to row",
-                    "Hide the row of friends at the top of the share sheet.",
+                    "Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.",
                     Settings.HIDE_SHARE_CONTACTS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide Send to new group",
+                    "Hides the button that turns the people you picked into a new group chat. "
+                            + "Send separately stays.",
+                    Settings.HIDE_SHARE_NEW_GROUP
             ));
             addPreference(new ShareActionChecklistPreference(context));
             addPreference(new ShareActionChecklistPreference(context, ShareSurface.PROFILE));
@@ -79,6 +92,13 @@ public final class SharePreferenceCategory extends ConditionalPreferenceCategory
                     "Shows the Duet and Stitch options even when the creator turned them off. "
                             + "TikTok may still refuse to accept the result.",
                     Settings.ALLOW_DUET_AND_STITCH
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Allow Add to Story anyway",
+                    "Shows Add to Story in the share sheet and on stories even when the creator "
+                            + "turned off content reuse. TikTok may still refuse to post it.",
+                    Settings.ALLOW_ADD_TO_STORY
             ));
         }
     }

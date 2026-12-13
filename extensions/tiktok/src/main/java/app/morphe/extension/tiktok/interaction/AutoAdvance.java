@@ -55,13 +55,33 @@ public final class AutoAdvance {
      * whatever the flag or the feed gate says; advance on end runs from the component's own
      * start, not from that entry, so the switch takes nothing else with it. The same flag feeds
      * one other reader, the tablet bottom bar's Auto scroll control, which goes with it. The
-     * hide switch is a child of Auto-advance: with that off its row is greyed out, and it hides
-     * nothing, so an account in TikTok's rollout keeps TikTok's own action.
+     * hide switch stands on its own, so it works with Auto-advance off too (#234).
      */
     public static boolean panelAvailable(boolean nativeValue) {
         if (app.morphe.extension.tiktok.settings.SettingsStatus.autoAdvanceEnabled
-                && Settings.AUTO_ADVANCE.get() && Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.get()) return false;
+                && Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.get()) return false;
         return available(nativeValue);
+    }
+
+    /**
+     * The feed gate as the video's right-hand column reads it before adding TikTok's Auto scroll
+     * switch or button above or below the avatar, which tablets and unfolded foldables get. The
+     * round button at the video's top right asks the tablet's default auto scroll read instead,
+     * and its reads come here too. The hide switch takes both away; each gate's other readers
+     * keep their answer.
+     */
+    public static boolean railAvailable(boolean gate) {
+        return gate && !Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.get();
+    }
+
+    /**
+     * TikTok's Auto scroll label at the top of the video while auto scroll runs. Auto-advance
+     * runs TikTok's own auto scroll, so the label came up with it even with the hide switch on
+     * (#342). Both of the host's show paths ask here first and, with the switch on, leave the
+     * label GONE, which is also the state the host's own hide checks for before doing anything.
+     */
+    public static boolean indicatorHidden() {
+        return Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.get();
     }
 
     /**
@@ -124,13 +144,27 @@ public final class AutoAdvance {
 
     /** The activity a view sits in, by class name, through any theme wrappers. */
     private static String hostOf(View view) {
+        android.content.Context context = hostContext(view);
+        return context == null ? "no context" : context.getClass().getName();
+    }
+
+    private static android.content.Context hostContext(View view) {
         android.content.Context context = view.getContext();
         while (context instanceof android.content.ContextWrapper && !(context instanceof android.app.Activity)) {
             android.content.Context base = ((android.content.ContextWrapper) context).getBaseContext();
             if (base == null || base == context) break;
             context = base;
         }
-        return context == null ? "no context" : context.getClass().getName();
+        return context;
+    }
+
+    /** Whether TikTok built its own auto scroll component on this screen. */
+    static boolean componentIn(android.app.Activity activity) {
+        for (Control control : CONTROLS.values()) {
+            View view = control.view.get();
+            if (view != null && hostContext(view) == activity) return true;
+        }
+        return false;
     }
 
     public static void onResume(Object component) {
@@ -201,9 +235,7 @@ public final class AutoAdvance {
                     "Auto-advance stopped after one video", "Auto-advance stopped after %1$d videos");
             BlockAuthorOverlay.showActionBanner(message,
                     L10n.t("Keep going"), () -> {
-                        control.completedCount = 0;
-                        control.lastCompletedId = null;
-                        control.limitNoticeShown = false;
+                        control.keepGoing();
                         update(component);
                     });
         }
@@ -258,6 +290,11 @@ public final class AutoAdvance {
             int next = Settings.AUTO_ADVANCE_LIMIT.get();
             if (sessionLimit == next) return;
             sessionLimit = next;
+            keepGoing();
+        }
+
+        /** A new count from here: the limit changed, or its notice was answered with Keep going. */
+        void keepGoing() {
             completedCount = 0;
             lastCompletedId = null;
             limitNoticeShown = false;

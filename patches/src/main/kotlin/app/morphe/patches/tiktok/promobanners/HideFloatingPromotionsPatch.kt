@@ -4,13 +4,15 @@
  */
 package app.morphe.patches.tiktok.promobanners
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -34,14 +36,9 @@ private const val TUX_ICON_VIEW_DESCRIPTOR = "Lcom/bytedance/tux/icon/TuxIconVie
 private object TouchPointPendantParserFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Ljava/util/HashMap;", "Ljava/util/List;", "Z"),
-    custom = { method, _ ->
-        val referencedTypes = method.implementation?.instructions
-            ?.mapNotNull { it.getReference<TypeReference>()?.type }
-            ?.toSet()
-            ?: emptySet()
-        "Lcom/bytedance/touchpoint/api/model/NormalPendant;" in referencedTypes &&
-            "Lcom/bytedance/touchpoint/data/parser/notify/PendantViewModel;" in referencedTypes
-    },
+    filters = listOf(
+        checkCast("Lcom/bytedance/touchpoint/api/model/NormalPendant;"),
+    ),
 )
 
 /** The 47.0.3 binder that creates the purple rewards shortcut beside Add friends. */
@@ -79,7 +76,7 @@ val hideFloatingPromotionsPatch = bytecodePatch(
 ) {
     category("Feed")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(

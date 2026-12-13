@@ -6,6 +6,7 @@ package app.morphe.extension.tiktok.settings;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import app.morphe.extension.shared.settings.Setting;
@@ -65,8 +66,12 @@ public class LaunchCrashCleanupTest {
         String[] kept = LaunchCrashCleanup.keepHushfeedFiles(TIKTOK_KEEPS.clone());
         assertArrayEquals("TikTok's own names moved or went", TIKTOK_KEEPS,
                 Arrays.copyOf(kept, TIKTOK_KEEPS.length));
-        assertEquals(Arrays.asList("morphe_prefs", "morphe_feature_gate_lab", "hushfeed-calm-feed-preset",
-                        "hushfeed_release_notes", "hushfeed_device_identity", "morphe_optional_components"),
+        assertEquals(Arrays.asList("morphe_prefs", "morphe_feature_gate_lab",
+                        "hushfeed_release_notes", "hushfeed_device_identity", BenchmarkRuns.STATE_FILE, "hushfeed_group_chats",
+                        "hushfeed_sticker_recents", "hushfeed_new_dots", "hushfeed_story_reads",
+                        "hushfeed_picture_in_picture", "hushfeed_local_likes", "hushfeed_profile_changes",
+                        "hushfeed_lite_regions", "hushfeed_suggested_pushes", "hushfeed_offline_gears",
+                        "hushfeed_activity_log", "hushfeed_saved_stickers", "hushfeed_like_follow_counts"),
                 Arrays.asList(kept).subList(TIKTOK_KEEPS.length, kept.length));
         assertArrayEquals(LaunchCrashCleanup.HUSHFEED_FILES, LaunchCrashCleanup.keepHushfeedFiles(null));
     }
@@ -75,20 +80,38 @@ public class LaunchCrashCleanupTest {
         // The first argument of every opening call: a kept constant, or the one field that a
         // kept constant is handed to. Anything else is a file TikTok's cleanup would delete.
         Map<String, List<String>> expected = new TreeMap<>();
+        expected.put("comment/StickerRecents.java", Arrays.asList("PREFS_NAME"));
         expected.put("diagnostics/JavaCrashCapture.java", Arrays.asList("PREFS_NAME"));
+        expected.put("download/SavedStickerSaves.java", Arrays.asList(
+                "PREFS_NAME", "PREFS_NAME", "PREFS_NAME", "PREFS_NAME"));
         expected.put("featuregatelab/FeatureGateLabStore.java", Arrays.asList("PREFS_NAME"));
+        expected.put("feed/LiteVideoRegion.java", Arrays.asList("PREFS_NAME"));
+        expected.put("ghostmode/LocalLikes.java", Arrays.asList("PREFS_NAME"));
+        expected.put("ghostmode/StoryReads.java", Arrays.asList("PREFS_NAME"));
+        expected.put("settings/L10n.java", Arrays.asList("Setting.PREFERENCES_NAME"));
+        expected.put("settings/preference/NewSettingDots.java", Arrays.asList("FILE"));
         expected.put("settings/preference/ReleaseNotes.java", Arrays.asList(
                 "PREFS_NAME", "PREFS_NAME", "PREFS_NAME"));
-        expected.put("settings/CalmFeedPreset.java", Arrays.asList("PREFERENCES"));
+        expected.put("inbox/ActivityLog.java", Arrays.asList("PREFS_NAME"));
+        expected.put("interaction/LikeFollowCount.java", Arrays.asList("PREFS_NAME"));
+        expected.put("inbox/GroupChats.java", Arrays.asList("PREFS_NAME", "PREFS_NAME"));
+        expected.put("inbox/PushDeliveryReport.java", Arrays.asList("PREFS_NAME"));
+        expected.put("misc/RemoteConfigFreeze.java", Arrays.asList("Setting.PREFERENCES_NAME"));
+        expected.put("offline/OfflineVideoQuality.java", Arrays.asList("PREFS_NAME"));
+        expected.put("playback/PictureInPicture.java", Arrays.asList("STATE"));
         expected.put("privacy/DeviceIdentity.java", Arrays.asList("PREFERENCES", "PREFERENCES"));
         expected.put("privacy/BenchmarkRuns.java", Arrays.asList("STATE_FILE"));
         expected.put("settings/MetraLegacySettings.java", Arrays.asList("Setting.PREFERENCES_NAME"));
+        expected.put("shared/diagnostics/CrashEvidence.java", Arrays.asList("\"morphe_prefs\""));
+        expected.put("profile/ProfileChanges.java", Arrays.asList("PREFS_NAME"));
         expected.put("translation/DmTranslationPreview.java", Arrays.asList("Setting.preferences.name"));
         expected.put("translation/ReceivedDmTranslationPreview.java", Arrays.asList("Setting.preferences.name"));
         expected.put("shared/settings/EarlySwitch.java", Arrays.asList("Setting.PREFERENCES_NAME"));
         expected.put("shared/settings/Setting.java", Arrays.asList("PREFERENCES_NAME"));
         expected.put("shared/settings/preference/AbstractPreferenceFragment.java", Arrays.asList("Setting.preferences.name"));
         expected.put("shared/settings/preference/SharedPrefCategory.java", Arrays.asList("name"));
+        // TikTok's own store-region file, only read for the image report, so it isn't Hushfeed's to keep.
+        expected.put("spoof/sim/ImageLoads.java", Arrays.asList("STORE_PREFS"));
         assertEquals("a call opens preferences that TikTok's launch-crash cleanup would delete; "
                         + "add the file's name to LaunchCrashCleanup.HUSHFEED_FILES and the call to this list",
                 expected, openersByName());
@@ -97,10 +120,23 @@ public class LaunchCrashCleanupTest {
         assertTrue(kept.contains(Setting.preferences.name));
         assertTrue(kept.contains(constant(JavaCrashCapture.class, "PREFS_NAME")));
         assertTrue(kept.contains(FeatureGateLabStore.PREFS_NAME));
-        assertTrue(kept.contains(CalmFeedPreset.PREFERENCES));
         assertTrue(kept.contains(ReleaseNotes.PREFS_NAME));
         assertTrue(kept.contains(DeviceIdentity.PREFERENCES));
         assertTrue(kept.contains(BenchmarkRuns.STATE_FILE));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.inbox.GroupChats.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.comment.StickerRecents.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.settings.preference.NewSettingDots.FILE));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.ghostmode.StoryReads.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.playback.PictureInPicture.STATE));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.ghostmode.LocalLikes.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.profile.ProfileChanges.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.feed.LiteVideoRegion.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.offline.OfflineVideoQuality.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.inbox.ActivityLog.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.download.SavedStickerSaves.PREFS_NAME));
+        assertTrue(kept.contains(app.morphe.extension.tiktok.interaction.LikeFollowCount.PREFS_NAME));
+        assertFalse("TikTok's store-region file stays off Metra's list",
+                kept.contains(constant(app.morphe.extension.tiktok.spoof.sim.ImageLoads.class, "STORE_PREFS")));
     }
 
     private static String constant(Class<?> owner, String name) throws ReflectiveOperationException {

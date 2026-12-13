@@ -8,12 +8,26 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
+import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
+import app.morphe.extension.tiktok.navigation.BottomTabLabels;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.BackupRuns;
+import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
+import com.ss.android.ugc.aweme.live.LivePlayActivity;
+import java.lang.ref.WeakReference;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +41,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
 
 /**
  * Mute feed videos: a feed video's engine is silenced as it plays and given its sound back on
@@ -97,6 +113,7 @@ public class FeedMuteTest {
         FeedMute.resetForTests();
         Settings.FEED_MUTED.resetToDefault();
         Settings.FEED_MUTE_BUTTON.resetToDefault();
+        Settings.FOCUS_WAITS_FOR_VIDEO.resetToDefault();
         SettingsStatus.feedMuteEnabled = wasEnabled;
         feed.pause().stop().destroy();
     }
@@ -155,11 +172,13 @@ public class FeedMuteTest {
         assertEquals("FEED MUTE", FeedMute.Report.INSTANCE.title());
         // The button is opt-in: a fresh install draws nothing on the video.
         assertEquals(List.of("Mute feed videos: off", "Mute button on the feed: turned off",
+                "Other apps play until a video starts: off",
                 "Feed players muted since TikTok started: 0", "Audio focus requests turned down: 0"),
                 FeedMute.Report.INSTANCE.lines());
 
         Settings.FEED_MUTED.save(true);
         Settings.FEED_MUTE_BUTTON.save(true);
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
         FeedMute.onControllerPlay(new Controller(feed.get()), video("501"));
         Object engine = engine("A", "501");
         FeedMute.onEnginePlay(engine);
@@ -167,6 +186,7 @@ public class FeedMuteTest {
         assertTrue(FeedMute.holdSessionFocus("helper"));
 
         assertEquals(List.of("Mute feed videos: on", "Mute button on the feed: shown",
+                "Other apps play until a video starts: on",
                 "Feed players muted since TikTok started: 1", "Audio focus requests turned down: 1"),
                 FeedMute.Report.INSTANCE.lines());
     }
@@ -183,6 +203,7 @@ public class FeedMuteTest {
             assertEquals(List.of("Mute feed videos: on",
                     "Metra is paused, so the feed plays with its sound",
                     "Mute button on the feed: shown",
+                    "Other apps play until a video starts: off",
                     "Feed players muted since TikTok started: 0", "Audio focus requests turned down: 0"),
                     FeedMute.Report.INSTANCE.lines());
         } finally {
@@ -397,6 +418,56 @@ public class FeedMuteTest {
         assertEquals(List.of(), calls);
         FeedMute.setMuted(true);
         assertTrue(calls.toString(), calls.contains("A mute"));
+    }
+
+    @Test public void aResetThatMutesTheFeedMutesThePlayingVideo() throws Exception {
+        FeedMute.onEnginePlay(engine("A", "731"));
+        FeedMute.onControllerPlay(new Controller(feed.get()), video("731"));
+        // A restore, a reset or an undo writes every setting at once, past the switch's redraw.
+        Setting.saveAll(Collections.singletonMap(Settings.FEED_MUTED, true));
+        assertEquals("the batch write alone muted the video", List.of(), calls);
+        BackupRuns.finish(BackupRuns.BACKUP);
+        assertEquals("a backup only reads the settings, so it redraws nothing", List.of(), calls);
+        BackupRuns.finish(BackupRuns.RESET);
+        assertTrue("a reset that muted the feed left the playing video's sound on", calls.contains("A mute"));
+    }
+
+    /** A settings page that can't redraw, like one the rebuild left half made. */
+    public static final class BrokenPage extends TikTokPreferenceFragment {
+        static boolean broken;
+        static int attempts;
+
+        @Override protected void updateUIToSettingValues() {
+            if (broken) {
+                attempts++;
+                throw new IllegalStateException("injected redraw failure");
+            }
+            super.updateUIToSettingValues();
+        }
+    }
+
+    @Test public void aSettingsPageThatFailsToRedrawStillLetsAResetMuteTheFeed() throws Exception {
+        FeedMute.onEnginePlay(engine("A", "732"));
+        FeedMute.onControllerPlay(new Controller(feed.get()), video("732"));
+        try (var settings = Robolectric.buildActivity(OtherScreen.class).setup()) {
+            BrokenPage page = new BrokenPage();
+            Bundle arguments = new Bundle();
+            arguments.putString("morphe_settings_section", "BACKUP");
+            page.setArguments(arguments);
+            settings.get().getFragmentManager().beginTransaction()
+                    .replace(android.R.id.content, page).commit();
+            settings.get().getFragmentManager().executePendingTransactions();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            BrokenPage.broken = true;
+            BrokenPage.attempts = 0;
+
+            Setting.saveAll(Collections.singletonMap(Settings.FEED_MUTED, true));
+            BackupRuns.finish(BackupRuns.RESET);
+            assertEquals("the open page was never asked to redraw", 1, BrokenPage.attempts);
+            assertTrue("the open page's failed redraw kept the feed from muting", calls.contains("A mute"));
+        } finally {
+            BrokenPage.broken = false;
+        }
     }
 
     @Test public void aVideoSeenInTheFeedKeepsSoundWhenOpenedFromAnotherScreen() {
@@ -616,6 +687,310 @@ public class FeedMuteTest {
         assertEquals("A sound", lastFor("A"));
         other.pause().stop().destroy();
         feed.start().resume();
+    }
+
+    /**
+     * TikTok asks for the focus on every resume, a DM chat included, and that paused another
+     * app's music with nothing playing (#283). With the switch on, the requests wait for a video
+     * and are asked for again when one starts; the next return to TikTok waits again.
+     */
+    @Test public void aReturnWithNoVideoPlayingLeavesOtherAppsPlayingUntilOneStarts() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue("the page's resume request took the focus", FeedMute.holdPageFocus("page"));
+        assertTrue("the session request took the focus", FeedMute.holdSessionFocus("session"));
+        assertTrue("the daily hold would wait for a grant that isn't coming", FeedMute.isHoldingFocus());
+        idleMain();
+        assertEquals(List.of(), calls);
+
+        FeedMute.onControllerPlay(new Controller(feed.get()), video("801"));
+        idleMain();
+        assertEquals(List.of("request session session", "request page page"), calls);
+        assertFalse(FeedMute.isHoldingFocus());
+        assertFalse("a video already played", FeedMute.holdPageFocus("page"));
+
+        calls.clear();
+        feed.pause().stop();
+        feed.start().resume();
+        assertTrue("back from another app, it waits again", FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        assertEquals(List.of("request page page"), calls);
+    }
+
+    /** A progress report or a play on another screen counts; a play nothing can place doesn't. */
+    @Test public void aVideoOnAnyScreenEndsTheWaitButAnUnknownHostDoesNot() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onControllerPlay(new Object(), video("811"));
+        idleMain();
+        assertEquals(List.of(), calls);
+
+        ActivityController<OtherScreen> other = Robolectric.buildActivity(OtherScreen.class).setup();
+        try {
+            FeedMute.onControllerPlay(new Controller(other.get()), video("812"));
+            idleMain();
+            assertEquals(List.of("request page page"), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    @Test public void withTheSwitchOffTheFocusGoesThroughAsBefore() {
+        assertFalse(FeedMute.holdPageFocus("page"));
+        assertFalse(FeedMute.holdSessionFocus("session"));
+        assertFalse(FeedMute.isHoldingFocus());
+
+        // Turned off while a request waited: nothing is left owed.
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(false);
+        assertFalse(FeedMute.holdPageFocus("page"));
+        assertFalse(FeedMute.isHoldingFocus());
+        FeedMute.onVideoPlaying();
+        idleMain();
+        assertEquals(List.of(), calls);
+    }
+
+    /**
+     * TikTok's focus is a transient grant it keeps until it closes, so music it paused stayed
+     * paused all through the inbox (#283). Leaving the video hands it back, the music app carries
+     * on by itself, and the next video asks again.
+     */
+    @Test public void leavingAVideoGivesTheFocusBackAndTheNextVideoAsksAgain() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        assertTrue(FeedMute.holdSessionFocus("session"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        ActivityController<OtherScreen> other = openOverFeed(OtherScreen.class);
+        try {
+            idleFor(3000);
+            assertEquals(List.of("abandon session session", "abandon page page"), calls);
+
+            calls.clear();
+            idleFor(3000);
+            assertEquals("given back once", List.of(), calls);
+
+            FeedMute.onVideoPlaying();
+            idleMain();
+            assertEquals(List.of("request session session", "request page page"), calls);
+
+            calls.clear();
+            idleFor(3000);
+            assertEquals("and back again", List.of("abandon session session", "abandon page page"), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    /** TikTok asks on each resume, and once a video has played that ask goes straight through. */
+    @Test public void aRequestLetThroughAfterAVideoPlayedIsGivenBackToo() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        FeedMute.onVideoPlaying();
+        idleMain();
+        assertFalse(FeedMute.holdPageFocus("page"));
+
+        ActivityController<OtherScreen> other = openOverFeed(OtherScreen.class);
+        try {
+            idleFor(3000);
+            assertEquals(List.of("abandon page page"), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    /** The Friends tab or a story plays off the feed: its progress keeps the sound with TikTok. */
+    @Test public void aVideoStillPlayingOffTheFeedKeepsTheFocus() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        ActivityController<OtherScreen> other = openOverFeed(OtherScreen.class);
+        try {
+            for (int i = 0; i < 6; i++) {
+                idleFor(1000);
+                FeedMute.onVideoPlaying();
+            }
+            assertEquals(List.of(), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * A video whose player has paused has stopped, so leaving it hands the sound back in a moment
+     * rather than after the report gap: the music stayed off a second or more after the reader
+     * left the video (#283). A player still playing keeps the longer wait.
+     */
+    @Test public void leavingAPausedVideoGivesTheFocusBackRightAway() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        FeedMute.pausedForTests = false;
+        ActivityController<OtherScreen> other = openOverFeed(OtherScreen.class);
+        try {
+            idleFor(FeedMute.LEAVE_PAUSED_MS + FeedMute.LEAVE_CHECK_MS);
+            assertEquals("a playing video keeps it", List.of(), calls);
+
+            FeedMute.pausedForTests = true;
+            idleFor(FeedMute.LEAVE_CHECK_MS);
+            assertEquals(List.of("abandon page page"), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * A video opened from a chat plays in a screen of its own, and backing out closes it while its
+     * player still says it plays. The sound went back to the music only after the whole report
+     * gap, a solid two seconds (#283). A closed screen's video has stopped.
+     */
+    @Test public void backingOutOfAVideoFromAChatGivesTheFocusBackRightAway() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        ActivityController<OtherScreen> chat = openOverFeed(OtherScreen.class);
+        chat.pause();
+        ActivityController<OtherScreen> video = Robolectric.buildActivity(OtherScreen.class).setup();
+        FeedMute.pausedForTests = false;
+        try {
+            FeedMute.onVideoPlaying(new Controller(video.get()));
+            idleMain();
+            calls.clear();
+
+            video.get().finish();
+            video.pause();
+            chat.resume();
+            video.stop().destroy();
+            idleFor(FeedMute.LEAVE_PAUSED_MS + FeedMute.LEAVE_CHECK_MS);
+            assertEquals(List.of("abandon page page"), calls);
+        } finally {
+            chat.pause().stop().destroy();
+        }
+    }
+
+    /** The Friends tab starts a video of its own after the feed's pauses, so it waits as before. */
+    @Test public void aPausedVideoLeftForTheFriendsTabWaitsForTheFriendsVideo() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        bringFeedForward();
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+        FeedMute.pausedForTests = true;
+
+        ViewGroup content = feed.get().findViewById(android.R.id.content);
+        View home = new View(feed.get());
+        View friends = new View(feed.get());
+        content.addView(home, new FrameLayout.LayoutParams(216, 138));
+        content.addView(friends, new FrameLayout.LayoutParams(216, 138));
+        BottomTabLabels.tabCreated(friends, "FRIENDS_TAB");
+        friends.setSelected(true);
+        idleMain();
+        WeakReference<View> oldHome = ReflectionHelpers.getStaticField(FeedVisibility.class, "homeTabReference");
+        ReflectionHelpers.setStaticField(FeedVisibility.class, "homeTabReference", new WeakReference<>(home));
+        try {
+            idleFor(FeedMute.LEAVE_PAUSED_MS + FeedMute.LEAVE_CHECK_MS);
+            assertEquals(List.of(), calls);
+            idleFor(FeedMute.LEAVE_QUIET_MS);
+            assertEquals("nothing played there after all", List.of("abandon page page"), calls);
+        } finally {
+            ReflectionHelpers.setStaticField(FeedVisibility.class, "homeTabReference", oldHome);
+            content.removeView(friends);
+        }
+    }
+
+    @Test public void aVideoPausedOnTheFeedKeepsTheFocus() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        bringFeedForward();
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        idleFor(5000);
+        assertEquals(List.of(), calls);
+    }
+
+    /** Inbox and Profile are tabs of the feed's own activity, so the Home tab tells them apart. */
+    @Test public void anotherTabOfTheFeedScreenGivesTheFocusBack() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        bringFeedForward();
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        ViewGroup content = feed.get().findViewById(android.R.id.content);
+        View home = new View(feed.get());
+        home.setSelected(false);
+        content.addView(home, new FrameLayout.LayoutParams(216, 138));
+        idleMain();
+        WeakReference<View> oldHome = ReflectionHelpers.getStaticField(FeedVisibility.class, "homeTabReference");
+        ReflectionHelpers.setStaticField(FeedVisibility.class, "homeTabReference", new WeakReference<>(home));
+        try {
+            idleFor(3000);
+            assertEquals(List.of("abandon page page"), calls);
+        } finally {
+            ReflectionHelpers.setStaticField(FeedVisibility.class, "homeTabReference", oldHome);
+        }
+    }
+
+    /** A LIVE room plays without the progress reports this listens to. */
+    @Test public void aLiveRoomKeepsTheFocus() {
+        Settings.FOCUS_WAITS_FOR_VIDEO.save(true);
+        assertTrue(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+        calls.clear();
+
+        ActivityController<LivePlayActivity> room = openOverFeed(LivePlayActivity.class);
+        try {
+            idleFor(5000);
+            assertEquals(List.of(), calls);
+        } finally {
+            room.pause().stop().destroy();
+        }
+    }
+
+    @Test public void withTheSwitchOffLeavingAVideoGivesNothingBack() {
+        assertFalse(FeedMute.holdPageFocus("page"));
+        FeedMute.onVideoPlaying();
+        idleMain();
+
+        ActivityController<OtherScreen> other = openOverFeed(OtherScreen.class);
+        try {
+            idleFor(5000);
+            assertEquals(List.of(), calls);
+        } finally {
+            other.pause().stop().destroy();
+        }
+    }
+
+    /** Another of TikTok's activities resumed over the feed, the feed left as it was. */
+    private <T extends Activity> ActivityController<T> openOverFeed(Class<T> screen) {
+        Utils.setActivity(feed.get());
+        return Robolectric.buildActivity(screen).setup();
+    }
+
+    /** Puts the feed in front of whatever an earlier test left behind. */
+    private void bringFeedForward() {
+        Utils.setActivity(feed.get());
+        feed.pause().resume();
+    }
+
+    private static void idleFor(long millis) {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
+    }
+
+    private static void idleMain() {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
     }
 
     private Object engine(String name, String id) {

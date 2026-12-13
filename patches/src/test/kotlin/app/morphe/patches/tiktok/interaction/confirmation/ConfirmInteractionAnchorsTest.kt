@@ -23,7 +23,7 @@ import org.junit.Test
  * held to every fixture with the patch's own fingerprints.
  *
  * <p>None of the three has a click method of its own on a named class. The comment like is one
- * handler on three controls (the comment list's like view and a photo post's two), the story like
+ * handler on two controls (the comment list's like view and a photo post's), the story like
  * is a static method one of TikTok's generated listeners reaches by index, and the quick repost is
  * the repost call of the bar under a video, which its repost button and its guide both make. Each
  * fingerprint has to take exactly one method on every build the patch runs on, or the patcher's
@@ -33,7 +33,6 @@ class ConfirmInteractionAnchorsTest {
     private val fingerprints = listOf(
         CommentLikeClickFingerprint,
         PhotoCommentLikeClickFingerprint,
-        PhotoCommentLikeClickV2Fingerprint,
         StoryLikeClickFingerprint,
         QuickRepostFingerprint,
     )
@@ -72,21 +71,20 @@ class ConfirmInteractionAnchorsTest {
     @Test
     fun `a photo post's like reads its comment before it does anything else`() {
         for (apk in Fixtures.apks()) {
-            val build = Build(apk)
-            for (fingerprint in listOf(PhotoCommentLikeClickFingerprint, PhotoCommentLikeClickV2Fingerprint)) {
-                val (control, like) = build.single(fingerprint)
-                val read = like.firstCommentRead()
-                assertTrue("${apk.name}: ${control.type} reads no comment", read >= 0)
-                val before = like.implementation!!.instructions.take(read)
-                val owner = like.implementation!!.registerCount - like.parameterTypes.size - 1
-                assertTrue("${apk.name}: ${control.type} calls out before it reads its comment: ${before.map { it.opcode }}",
-                    before.none { it.opcode.name.startsWith("INVOKE") })
-                assertTrue("${apk.name}: ${control.type} overwrites p0 before it reads its comment",
-                    before.none { (it as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA == owner })
-                val kept = (like.implementation!!.instructions.elementAt(read) as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
-                assertTrue("${apk.name}: ${control.type} keeps its comment past v15", kept <= 15)
-                assertTrue("${apk.name}: ${control.type}'s p0 is past v15", owner <= 15)
-            }
+            val (control, like) = Build(apk).single(PhotoCommentLikeClickFingerprint)
+            val read = like.firstCommentRead()
+            assertTrue("${apk.name}: ${control.type} reads no comment", read >= 0)
+            val before = like.implementation!!.instructions.take(read)
+            val owner = like.firstParameterRegister()
+            // A call shows by its method reference. The mnemonic check this replaced compared smali
+            // names against enum spellings and never saw one.
+            assertTrue("${apk.name}: ${control.type} calls out before it reads its comment: ${before.map { it.opcode }}",
+                before.none { (it as? ReferenceInstruction)?.reference is MethodReference })
+            assertTrue("${apk.name}: ${control.type} overwrites p0 before it reads its comment",
+                before.none { (it as? OneRegisterInstruction)?.registerA == owner })
+            val kept = (like.implementation!!.instructions.elementAt(read) as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+            assertTrue("${apk.name}: ${control.type} keeps its comment past v15", kept <= 15)
+            assertTrue("${apk.name}: ${control.type}'s p0 is past v15", owner <= 15)
         }
     }
 
@@ -120,7 +118,6 @@ class ConfirmInteractionAnchorsTest {
         assertTrue("the comment list's like does not ask with its view",
             source.contains("invoke-static/range { p0 .. p0 }, \$TAP_CONFIRMATION->commentLike(Ljava/lang/Object;)Z"))
         assertTrue("a photo post's first like is not hooked", source.contains("PhotoCommentLikeClickFingerprint.method.hookAfterCommentRead()"))
-        assertTrue("a photo post's second like is not hooked", source.contains("PhotoCommentLikeClickV2Fingerprint.method.hookAfterCommentRead()"))
         assertTrue("a photo post's like does not ask with the comment it read",
             source.contains("invoke-static { p0, v\$comment }, \$TAP_CONFIRMATION->commentLike(Ljava/lang/Object;Ljava/lang/Object;)Z"))
         assertTrue("the story like is not hooked", source.contains("StoryLikeClickFingerprint.method.hookStoryLike()"))

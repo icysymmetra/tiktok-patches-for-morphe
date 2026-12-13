@@ -4,14 +4,15 @@
  */
 package app.morphe.patches.tiktok.feedfilter
 
+import app.morphe.patcher.patch.mutableClassDefBy
+
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.privacy.invokeSitesOf
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -49,7 +50,7 @@ internal fun normalizedCacheBridge(normalizer: MethodReference, payload: FieldRe
         """)
     }
 
-internal fun BytecodePatchContext.installImmutableCacheNormalizer(normalizer: MutableMethod,
+internal fun installImmutableCacheNormalizer(normalizer: MutableMethod,
     payload: FieldReference, aweme: FieldReference, emptyCopy: MutableMethod) {
     val owner = mutableClassDefBy(normalizer.definingClass)
     if (owner.methods.any { it.name == NORMALIZED_CACHE_BRIDGE }) throw PatchException("Cache normalizer already adapted")

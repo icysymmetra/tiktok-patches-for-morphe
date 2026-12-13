@@ -6,16 +6,17 @@
  */
 package app.morphe.patches.tiktok.interaction.antirecording
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.registerForBuildDetails
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -31,8 +32,14 @@ private data class ScreenCaptureCallSite(
 private object ScreenCaptureCallbackFingerprint : Fingerprint(
     filters = listOf(
         anyInstruction(
-            methodCall(definingClass = "Landroid/app/Activity;", name = "registerScreenCaptureCallback"),
-            methodCall(definingClass = "Landroid/app/Activity;", name = "unregisterScreenCaptureCallback"),
+            methodCall(
+                definingClass = "Landroid/app/Activity;",
+                name = "registerScreenCaptureCallback",
+            ),
+            methodCall(
+                definingClass = "Landroid/app/Activity;",
+                name = "unregisterScreenCaptureCallback",
+            ),
         ),
     ),
 )
@@ -64,7 +71,7 @@ val antiRecordingPatch = bytecodePatch(
     category("Downloads")
     // Only so Build details can list it: the patch itself runs no extension code.
     dependsOn(sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktokAndLite())
 
     execute {
         var returnedEarly = 0
@@ -78,26 +85,30 @@ val antiRecordingPatch = bytecodePatch(
             }
         }
 
-        val callSites = ScreenCaptureCallbackFingerprint.matchAllOrNull().orEmpty().mapNotNull { match ->
-                val indexes = match.originalMethod.implementation?.instructions
-                    ?.mapIndexedNotNull { index, instruction ->
-                        val reference = (instruction as? ReferenceInstruction)
-                            ?.reference as? MethodReference
-                            ?: return@mapIndexedNotNull null
-                        if (reference.definingClass != "Landroid/app/Activity;") {
-                            return@mapIndexedNotNull null
-                        }
-                        if (
-                            reference.name != "registerScreenCaptureCallback" &&
-                            reference.name != "unregisterScreenCaptureCallback"
-                        ) {
-                            return@mapIndexedNotNull null
-                        }
-                        index
+        val callSites = mutableListOf<ScreenCaptureCallSite>()
+        for (match in ScreenCaptureCallbackFingerprint.matchAll()) {
+            val method = match.originalMethod
+            val classDef = match.originalClassDef
+            val indexes = method.implementation?.instructions
+                ?.mapIndexedNotNull { index, instruction ->
+                    val reference = (instruction as? ReferenceInstruction)
+                        ?.reference as? MethodReference
+                        ?: return@mapIndexedNotNull null
+                    if (reference.definingClass != "Landroid/app/Activity;") {
+                        return@mapIndexedNotNull null
                     }
-                    .orEmpty()
-                if (indexes.isEmpty()) null
-                else ScreenCaptureCallSite(match.originalClassDef, match.originalMethod, indexes)
+                    if (
+                        reference.name != "registerScreenCaptureCallback" &&
+                        reference.name != "unregisterScreenCaptureCallback"
+                    ) {
+                        return@mapIndexedNotNull null
+                    }
+                    index
+                }
+                .orEmpty()
+            if (indexes.isNotEmpty()) {
+                callSites += ScreenCaptureCallSite(classDef, method, indexes)
+            }
         }
 
         // Both anchors are optional and the sweep is allowed to find nothing, so with neither

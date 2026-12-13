@@ -32,7 +32,7 @@ public final class CommentCountFilter implements IFilter {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return false;
 
-        long count = statistics.getCommentCount();
-        return count < min || count > max;
+        long count = VideoStats.comments(statistics);
+        return count != VideoStats.UNREAD && (count < min || count > max);
     }
 }

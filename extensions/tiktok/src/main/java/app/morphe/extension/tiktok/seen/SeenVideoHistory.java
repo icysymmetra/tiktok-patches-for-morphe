@@ -12,12 +12,16 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.os.Looper;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -195,8 +199,9 @@ public final class SeenVideoHistory {
     private static final ConcurrentHashMap<String, Long> SEEN = new ConcurrentHashMap<>();
     /** Lines up the oldest rows of {@link #SEEN} for eviction at the cap. Guarded by {@link #HISTORY_LOCK}. */
     private static final SeenEviction EVICTION = new SeenEviction();
+    private static final String IO_THREAD = "Morphe-SeenVideoHistory";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "Morphe-SeenVideoHistory");
+        Thread thread = new Thread(runnable, IO_THREAD);
         thread.setDaemon(true);
         return thread;
     });
@@ -267,7 +272,7 @@ public final class SeenVideoHistory {
      * clear or an undo started for the account before is left to finish on disk and no longer
      * touches memory, and the way back from a clear stays with the account that cleared.
      */
-    private static String account() {
+    static String account() {
         String id = SignedInUser.id();
         String account = id == null ? SIGNED_OUT : id;
         if (account.equals(partition)) return account;
@@ -309,6 +314,9 @@ public final class SeenVideoHistory {
             if (!normalizedAid.equals(keptAid)) keptAid = null;
         }
 
+        // Its own switch, so the list can run with the filter off.
+        LocalWatchHistory.onProgress(account, normalizedAid, positionMs, durationMs, nowMs);
+
         if (!Settings.HIDE_SEEN_VIDEOS.get() || callbackAidMarked) {
             return;
         }
@@ -348,6 +356,39 @@ public final class SeenVideoHistory {
             deleteAsync(account, normalizedAid, lastSeen);
         }
         return false;
+    }
+
+    /**
+     * Starts reading the account's record without waiting for it. The feed fetch reads a new
+     * page before handing it over, and asking then gives the read a head start, so the first
+     * page of a start is less likely to be judged against a record still empty (#172).
+     */
+    public static void warmUp() {
+        if (!Settings.HIDE_SEEN_VIDEOS.get()) return;
+        account();
+        ensureLoaded();
+    }
+
+    /**
+     * Starts the read, then waits for it up to {@code maxMs}, off the main thread only. TikTok
+     * hands over the videos it cached for a cold start as it starts, before anything asked for
+     * the record, so they were judged against an empty one and a video watched the day before
+     * showed again when TikTok opened (#585). The record's thread runs in order, so the read is
+     * done once a task queued after it is. Late, the list is judged on what's loaded, as before.
+     */
+    public static void awaitLoad(long maxMs) {
+        if (!Settings.HIDE_SEEN_VIDEOS.get() || Looper.myLooper() == Looper.getMainLooper()
+                || IO_THREAD.equals(Thread.currentThread().getName())) {
+            return;
+        }
+        warmUp();
+        try {
+            IO.submit(() -> { }).get(maxMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException late) {
+            // judged on what's loaded so far
+        }
     }
 
     /**

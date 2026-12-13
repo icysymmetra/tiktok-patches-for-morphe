@@ -77,15 +77,21 @@ public final class FeatureGateLabStore {
         return prefs != null && prefs.getBoolean(MASTER_KEY, false);
     }
 
+    /**
+     * Rules reach TikTok only while overrides are on, so every write below owes a restart only
+     * when overrides were on before it or are on after it. A preset saved with them off changes
+     * nothing TikTok has read.
+     */
     public static void setMasterEnabled(boolean enabled) {
         if (!canWrite()) return;
+        boolean wasLive = masterEnabled();
         SharedPreferences prefs = prefs();
         if (prefs != null) {
             prefs.edit().putBoolean(MASTER_KEY, enabled).apply();
         }
         FeatureGateLabRuntime.clearTriggered();
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (wasLive != enabled) FeatureGateLabSession.markRestartNeeded();
     }
 
     public static boolean warningAcknowledged() {
@@ -130,7 +136,9 @@ public final class FeatureGateLabStore {
         List<Rule> result = new ArrayList<>();
         for (String id : ruleIds(prefs)) {
             Rule rule = loadRule(id);
-            if (rule != null) {
+            // A paid gate saved before PaidGates existed stays stored but is never listed,
+            // exported or applied.
+            if (rule != null && !PaidGates.isPaid(rule.key)) {
                 result.add(rule);
             }
         }
@@ -149,6 +157,10 @@ public final class FeatureGateLabStore {
      */
     public static boolean saveRule(String manager, String key, String type, String value, boolean enabled) {
         if (!canWrite()) return false;
+        if (PaidGates.isPaid(key)) {
+            Logger.printInfo(() -> "Refused a Lab rule for a paid gate: " + key);
+            return false;
+        }
         SharedPreferences prefs = prefs();
         if (prefs == null) {
             return false;
@@ -183,7 +195,7 @@ public final class FeatureGateLabStore {
                 .apply();
         FeatureGateLabRuntime.resetTriggered(id);
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (masterEnabled()) FeatureGateLabSession.markRestartNeeded();
         return true;
     }
 
@@ -193,6 +205,7 @@ public final class FeatureGateLabStore {
 
     public static void resetAllLabData() {
         if (!canWrite()) return;
+        boolean wasLive = masterEnabled();
         SettingsManagerObservationRecorder.clear();
         SharedPreferences prefs = prefs();
         if (prefs != null) {
@@ -203,7 +216,7 @@ public final class FeatureGateLabStore {
         }
         FeatureGateLabRuntime.clearTriggered();
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (wasLive) FeatureGateLabSession.markRestartNeeded();
     }
 
     public static String exportProfile() throws JSONException {
@@ -291,9 +304,19 @@ public final class FeatureGateLabStore {
         FeatureGateLabUndo.discardAfterSettingsChange();
     }
 
+    /** For a settings restore about to write its undo copy: the Lab's own undo is kept with it. */
+    public static void holdLabUndo() {
+        FeatureGateLabUndo.holdForSettingsUndo();
+    }
+
+    /** For the settings' Undo that put the Lab back: the Lab's own undo held with it returns. */
+    public static void swapLabUndoWithHeld() {
+        FeatureGateLabUndo.swapWithSettingsUndo();
+    }
+
     static String ruleLimitMessage(int resultingCount) {
         NumberFormat numbers = NumberFormat.getIntegerInstance(Locale.getDefault());
-        return L10n.f("The Lab keeps at most %1$s rules. This change would make %2$s, so nothing was changed.",
+        return L10n.f("%2$s rules, but the limit is %1$s. Nothing changed.",
                 numbers.format(MAX_RULES), numbers.format(resultingCount));
     }
 
@@ -313,6 +336,7 @@ public final class FeatureGateLabStore {
         }
         SharedPreferences prefs = prefs();
         if (prefs == null) throw new java.io.IOException("Lab storage unavailable");
+        boolean wasLive = masterEnabled();
         boolean saved = prefs.edit()
                 .clear()
                 .putString(STORED_TARGET_VERSION_KEY, targetVersion())
@@ -321,7 +345,7 @@ public final class FeatureGateLabStore {
         SettingsManagerObservationRecorder.clear();
         FeatureGateLabRuntime.clearTriggered();
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (wasLive) FeatureGateLabSession.markRestartNeeded();
     }
 
     /**
@@ -358,6 +382,8 @@ public final class FeatureGateLabStore {
             String id = idFor(manager, key, type);
             if (key.isEmpty() || !(item.get("force") instanceof Boolean) || !ids.add(id)
                     || validateValue(type, value) != null) throw new JSONException("Invalid Lab rule: " + key);
+            // An older backup may hold a paid gate; it's dropped and the other rules restore.
+            if (PaidGates.isPaid(key)) continue;
             rules.add(new Rule(id, manager, key, type, value, item.getBoolean("force"), System.currentTimeMillis()));
         }
         return forRunningBuild(root.getString("tiktok_version"), rules);
@@ -419,6 +445,7 @@ public final class FeatureGateLabStore {
         }
         SharedPreferences prefs = prefs();
         if (prefs == null) throw new java.io.IOException("Lab storage unavailable");
+        boolean wasLive = masterEnabled();
         SharedPreferences.Editor editor = prefs.edit();
         for (String id : ruleIds(prefs)) removeRuleFields(editor, id);
         List<String> ids = new ArrayList<>();
@@ -441,7 +468,7 @@ public final class FeatureGateLabStore {
         if (!saved) throw new java.io.IOException("Could not save Lab settings");
         if (!puttingBack) FeatureGateLabRuntime.clearTriggered();
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (wasLive || master) FeatureGateLabSession.markRestartNeeded();
     }
 
     public static ImportReview reviewProfile(String text, Map<String, FeatureGateCatalog.Entry> catalog) throws JSONException {
@@ -478,6 +505,11 @@ public final class FeatureGateLabStore {
             String importedType = item.optString("type", "");
             String type = normalizeType(importedType);
             String value = item.optString("value", "");
+            if (PaidGates.isPaid(key)) {
+                rejected.add(ImportRejection.forKey(
+                        ImportRejectionCode.UNSUPPORTED_BOUNDARY, i + 1, key));
+                continue;
+            }
             FeatureGateCatalog.Entry entry = catalog.get(manager + "\n" + key);
             if (entry == null) {
                 rejected.add(ImportRejection.forKey(
@@ -608,9 +640,13 @@ public final class FeatureGateLabStore {
                     "manage_topics_enable:BOOLEAN:true"),
             new Preset("visual_search", "Visual search", CATALOG_BUILDS,
                     "show_visual_search_entrance:BOOLEAN:true"),
-            new Preset("ai_self", "AI Self", CATALOG_BUILDS,
-                    "ai_self_enable:BOOLEAN:true", "ai_self_effects_panel_enabled:BOOLEAN:true",
-                    "ai_self_free_create_enable:BOOLEAN:true"),
+            // Japan's search tag on a paused video (#98). SearchVisualTagComponentTrigger adds it
+            // only with enable_vision_search and visual_search_enable_feed_tag both at 1. With a
+            // home page that blocks Circle to Search, show_tag_after_circle_search_block at 1 lets
+            // it through; otherwise the server's Crowd enableVTag still has a say.
+            new Preset("visual_search_pause", "Visual search on paused videos", CATALOG_BUILDS,
+                    "enable_vision_search:INT:1", "visual_search_enable_feed_tag:INT:1",
+                    "show_tag_after_circle_search_block:INT:1"),
             new Preset("long_press_menu", "Long-press menu on every post", CATALOG_BUILDS,
                     "feed_long_press_panel_support_all_type:BOOLEAN:true"),
             new Preset("hold_to_speed_up", "TikTok's hold to speed up", CATALOG_BUILDS,
@@ -619,11 +655,17 @@ public final class FeatureGateLabStore {
                     "background_play_enable:INT:1", "fyp_auto_scroll:INT:1"),
             new Preset("feed_timestamps", "Post dates in the feed", CATALOG_BUILDS,
                     "feed_title_timestamp_trial:STRING:v3"),
-            // Korea's one-line comments that scroll across a video (#98). Group 1 or 2 turns the
-            // feature on once TikTok's own strategy switch allows it, and the landscape flag
-            // only counts after that. Each video still carries its own server flag for them.
+            // Korea's one-line comments that scroll across a video (#98), TikTok's "one-liners".
+            // Group 1 or 2 turns the feature on once TikTok's own strategy switch allows it, and
+            // the landscape flag only counts after that. Each video still carries its own server
+            // flag for them (Aweme.isSupportDanmaku, read by DanmakuServiceImpl). On 47.9.3 the
+            // server sets it on wide (1024x576) posts for a US account, and with both rules on
+            // those get Add one-liner under the video and a one-liner bar in the landscape player;
+            // with the rules off the same creator's wide post shows only Full screen. Portrait
+            // posts come without the flag, so the note points at wide videos.
             new Preset("scrolling_comments", "Scrolling comments on videos", CATALOG_BUILDS,
-                    "danmaku_exp:INT:1", "landscape_support_danmaku:INT:1"),
+                    "danmaku_exp:INT:1", "landscape_support_danmaku:INT:1")
+                    .note("Wide videos TikTok allows it on get an Add one-liner button under the video and a one-liner bar in full screen. Other videos stay the same."),
             // Japan's LIVE chat auto-translate (#98). The audience setting is an INT in LIVE's own
             // settings, 0 by default. Anything above 0 counts as on for the audience, and above 1
             // also runs the buffered automatic translation, so 2 is the one that translates by
@@ -752,7 +794,8 @@ public final class FeatureGateLabStore {
         if (MANAGER_SETTINGS_MANAGER.equals(manager)) {
             return "OBJECT".equals(normalizeType(type));
         }
-        if (MANAGER_LIVE.equals(manager) && "OBJECT".equals(normalizeType(type))) {
+        if ((MANAGER_LIVE.equals(manager) || MANAGER_ABMOCK.equals(manager))
+                && "OBJECT".equals(normalizeType(type))) {
             return true;
         }
         if (!MANAGER_ABMOCK.equals(manager)
@@ -799,7 +842,7 @@ public final class FeatureGateLabStore {
         editor.apply();
         FeatureGateLabRuntime.resetTriggered(id);
         FeatureGateLabRuntime.reloadRules();
-        FeatureGateLabSession.markRestartNeeded();
+        if (masterEnabled()) FeatureGateLabSession.markRestartNeeded();
     }
 
     private static void removeRuleFields(SharedPreferences.Editor editor, String id) {

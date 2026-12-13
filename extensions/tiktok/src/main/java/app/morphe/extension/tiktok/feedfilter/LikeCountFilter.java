@@ -29,8 +29,8 @@ public final class LikeCountFilter implements IFilter {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return false;
 
-        long likeCount = statistics.getDiggCount();
-        return likeCount < minLike || likeCount > maxLike;
+        long likeCount = VideoStats.likes(statistics);
+        return likeCount != VideoStats.UNREAD && (likeCount < minLike || likeCount > maxLike);
     }
 }
 

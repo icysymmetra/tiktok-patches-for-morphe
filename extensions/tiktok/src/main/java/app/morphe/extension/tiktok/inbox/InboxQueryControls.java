@@ -108,7 +108,8 @@ final class InboxQueryControls implements ViewTreeObserver.OnGlobalLayoutListene
         clear = new Button(context);
         clear.setText(L10n.t(context, "Clear"));
         clear.setAllCaps(false);
-        clear.setTextColor(SettingsUi.overlayAccentOn(dark));
+        // A state list, so Clear reads as disabled while there is nothing to clear.
+        clear.setTextColor(SettingsUi.enabledTextColors(SettingsUi.overlayAccentOn(dark)));
         clear.setMinHeight(SettingsUi.dp(context, 48));
         clear.setOnClickListener(view -> { editor.setText(""); editor.clearFocus(); });
         bar.addView(editor, new LinearLayout.LayoutParams(0, -2, 1));
@@ -131,7 +132,7 @@ final class InboxQueryControls implements ViewTreeObserver.OnGlobalLayoutListene
 
     private FrameLayout resolveHost(View list) {
         Object fragment = owner.fragment.get();
-        Object root = Reflect.invoke(fragment, "getView"), spring = Reflect.invoke(fragment, "bY");
+        Object root = Reflect.invoke(fragment, "getView"), spring = Reflect.invoke(fragment, InboxQueryOwners.FRAGMENT_SPRING);
         // The native SpringLayout is itself a FrameLayout but permits only its header and
         // nested list. Its immediate framework FrameLayout parent is the verified overlay host.
         if (!(root instanceof View) || !(spring instanceof View) || list.getParent() != spring) return null;

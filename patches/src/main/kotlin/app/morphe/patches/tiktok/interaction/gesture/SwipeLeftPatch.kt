@@ -5,17 +5,23 @@
 package app.morphe.patches.tiktok.interaction.gesture
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.interaction.blockauthor.blockAuthorPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION = "Lapp/morphe/extension/tiktok/interaction/GestureActions;"
 private const val TOUCH = "(Ljava/lang/Object;Landroid/view/MotionEvent;)V"
@@ -34,6 +40,7 @@ private val onPagerBase: (com.android.tools.smali.dexlib2.iface.Method, com.andr
  * reach both.
  */
 internal object MainPagerPageEnabledFingerprint : Fingerprint(
+    classFingerprint = MainPagerDispatchFingerprint,
     name = "getIsPageEnabled",
     returnType = "Z",
     parameters = listOf(),
@@ -45,6 +52,7 @@ internal object MainPagerDispatchFingerprint : Fingerprint(
     name = "dispatchTouchEvent",
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(methodCall(name = "getIsPageEnabled", returnType = "Z", parameters = listOf())),
     custom = onPagerBase,
 )
 
@@ -56,6 +64,7 @@ internal object MainPagerInterceptFingerprint : Fingerprint(
     name = "onInterceptTouchEvent",
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(methodCall(name = "getIsPageEnabled", returnType = "Z", parameters = listOf())),
     custom = onPagerBase,
 )
 
@@ -69,13 +78,38 @@ internal object MainPagerTouchFingerprint : Fingerprint(
     name = "onTouchEvent",
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(methodCall(name = "getIsPageEnabled", returnType = "Z", parameters = listOf())),
     custom = onPagerBase,
 )
+
+/** What the base's static check of a child under the finger takes: see [childScrollChecks]. */
+private val swipeChildScrollParameters = listOf("Landroid/view/View;", "I", "I", "I", "Z")
+
+/**
+ * Where the intercept asks the base's own static check whether a child under the finger scrolls
+ * the swipe's way (the view, the move's x distance, x, y, and whether to ask the view itself),
+ * each call followed by its move-result. On Following, Home's top tabs answer yes for a left
+ * swipe, so the intercept leaves the swipe to them (#445). SwipeLeftAnchorsTest holds one call
+ * on each declared build.
+ */
+internal fun Method.childScrollChecks(): List<Int> {
+    val instructions = implementation?.instructions?.toList() ?: return emptyList()
+    return instructions.withIndex().filter { (index, instruction) ->
+        instruction.opcode == Opcode.INVOKE_STATIC &&
+            ((instruction as ReferenceInstruction).reference as MethodReference).let {
+                it.definingClass == definingClass && it.returnType == "Z" &&
+                    it.parameterTypes.map { type -> type.toString() } == swipeChildScrollParameters
+            } &&
+            instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT
+    }.map { it.index }
+}
 
 @Suppress("unused")
 val swipeLeftPatch = bytecodePatch(
     name = "Swipe-left controls",
-    description = "Lets a left swipe on a video open its comments or do nothing, instead of opening the creator's profile. Starts off. Pick an action in Metra settings > Interface.",
+    description = "Lets a left swipe on a video open its comments, open the popup that saves it " +
+        "to one of your collections, or do nothing, instead of opening the creator's profile. " +
+        "Starts off. Pick an action in Metra settings > Feed screen.",
 ) {
     category("Interaction")
     compatibleWith(*AppCompatibilities.tiktok())
@@ -104,8 +138,23 @@ val swipeLeftPatch = bytecodePatch(
         }
         MainPagerDispatchFingerprint.method.addInstruction(0,
             "invoke-static/range {p0 .. p1}, $EXTENSION->onMainPagerDispatch$TOUCH")
-        MainPagerInterceptFingerprint.method.addInstruction(0,
-            "invoke-static/range {p0 .. p1}, $EXTENSION->onMainPagerTouch$TOUCH")
+        MainPagerInterceptFingerprint.method.apply {
+            // The child check's answer goes through the extension, which leaves out the views
+            // that only hold the feed (Home's top tabs), so a held swipe on Following is the
+            // pager's to take. Placed after the move-result, where nothing branches.
+            val check = childScrollChecks().singleOrNull()
+                ?: throw PatchException("Swipe left: the intercept's child scroll check moved.")
+            val dx = getInstruction<FiveRegisterInstruction>(check).registerD
+            val result = getInstruction<OneRegisterInstruction>(check + 1).registerA
+            if (maxOf(dx, result, implementation!!.registerCount - 1) > 15) {
+                throw PatchException("Swipe left: the child scroll check's registers don't fit a call.")
+            }
+            addInstructions(check + 2, """
+                invoke-static { p0, v$result, v$dx, p1 }, $EXTENSION->mainPagerChildScrolls(Ljava/lang/Object;IILandroid/view/MotionEvent;)Z
+                move-result v$result
+            """)
+            addInstruction(0, "invoke-static/range {p0 .. p1}, $EXTENSION->onMainPagerTouch$TOUCH")
+        }
         MainPagerTouchFingerprint.method.addInstruction(0,
             "invoke-static/range {p0 .. p1}, $EXTENSION->onMainPagerOwnTouch$TOUCH")
         SettingsStatusLoadFingerprint.method.addInstruction(0,

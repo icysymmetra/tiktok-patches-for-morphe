@@ -8,13 +8,17 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.SystemClock;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.feed.LiveStatusBar;
 import app.morphe.extension.tiktok.feedfilter.LiveFilter;
+import app.morphe.extension.tiktok.navigation.BottomNavigationTabOptions;
+import app.morphe.extension.tiktok.navigation.BottomTabLabels;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -107,6 +111,47 @@ public final class FeedMute {
      * another app; the next feed video to play asks instead.
      */
     private static volatile boolean focusOwed;
+    /**
+     * Let other apps play until a video starts (#283). TikTok's page helper asks for the focus on
+     * every resume, its inbox and a DM chat included, and that paused another app's music with
+     * nothing playing. Requests made before a video plays are turned down and kept here, newest
+     * of each kind, and asked for again when one does. Written under OWED.
+     */
+    private static final Object OWED = new Object();
+    private static volatile boolean videoPlayed;
+    private static volatile WeakReference<Object> owedSession = new WeakReference<>(null);
+    private static volatile WeakReference<Object> owedPage = new WeakReference<>(null);
+    /**
+     * The focus let through for the video playing, newest of each kind, given back when the reader
+     * has left it. TikTok's grant is a transient one, so a music app picks up again by itself, and
+     * TikTok never gave it up on its way to the inbox (#283). Written under OWED.
+     */
+    private static volatile WeakReference<Object> grantedSession = new WeakReference<>(null);
+    private static volatile WeakReference<Object> grantedPage = new WeakReference<>(null);
+    private static volatile long lastPlayingAt;
+    /**
+     * The controller that reported last and the screen it plays in. A video opened from a chat
+     * plays in a screen of its own, and backing out closes it with its player still saying it
+     * plays, so the sound came back only after the whole report gap (#283). Once that screen
+     * has closed the video counts as stopped.
+     */
+    private static volatile WeakReference<Object> playingController = new WeakReference<>(null);
+    private static volatile WeakReference<Activity> playingScreen = new WeakReference<>(null);
+    private static volatile boolean playingScreenClosed;
+    /** Main thread. */
+    private static boolean leaveCheckRunning;
+    static final long LEAVE_CHECK_MS = 250L;
+    /** Longer than TikTok's gap between progress reports, so a video on another tab still counts. */
+    static final long LEAVE_QUIET_MS = 1500L;
+    /**
+     * How long a paused video holds the focus once the reader has left it. A paused player has
+     * stopped, so there is no report gap to wait out: waiting for one kept another app's music
+     * off for a second or two after the inbox or a chat opened (#283).
+     */
+    static final long LEAVE_PAUSED_MS = 300L;
+    /** What the player says while a test runs, null to ask it. Tests only. */
+    static volatile Boolean pausedForTests;
+    private static final Runnable LEAVE_CHECK = FeedMute::checkLeftTheVideo;
     private static WeakReference<Application> followed = new WeakReference<>(null);
     /** Feed engines this silenced, and focus requests it turned down, since TikTok started. */
     private static final AtomicLong SILENCED = new AtomicLong();
@@ -134,9 +179,12 @@ public final class FeedMute {
                     refreshOwed = false;
                     refresh();
                 }
+                // The switch may have just been turned on in settings, with a video already played.
+                startLeaveCheck();
             }
 
             @Override public void onActivityPaused(Activity paused) {
+                if (paused.isFinishing()) noteScreenClosed(paused);
                 if (!isFeedHost(paused)) return;
                 RESUMED_FEED.remove(paused);
                 // A buried copy pausing leaves the feed in front, still muted.
@@ -152,15 +200,24 @@ public final class FeedMute {
                 if (isFeedHost(started)) feedInFront = true;
             }
             @Override public void onActivityStopped(Activity stopped) {
+                boolean left;
                 synchronized (STARTED) {
                     STARTED.remove(stopped);
+                    left = STARTED.isEmpty();
                 }
+                // The next return waits for a video again; TikTok gave its focus up as it left.
+                if (left) forgetPlayedVideo();
             }
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
             @Override public void onActivityDestroyed(Activity destroyed) {
                 RESUMED_FEED.remove(destroyed);
+                noteScreenClosed(destroyed);
             }
         });
+    }
+
+    private static void noteScreenClosed(Activity closed) {
+        if (closed == playingScreen.get()) playingScreenClosed = true;
     }
 
     public static boolean isMuted() {
@@ -247,6 +304,7 @@ public final class FeedMute {
                 record(id, feed, isFeedHost(Reflect.readField(controller, "activity")));
                 settle(id, feed && feedInFront);
             }
+            if (playsOnScreen(controller)) onVideoPlaying(controller);
             HookStatus.bound(HOOK_FAMILY, "controller play");
         } catch (Throwable failure) {
             HookStatus.threw(HOOK_FAMILY, "controller play", failure);
@@ -333,6 +391,134 @@ public final class FeedMute {
         }
     }
 
+    /**
+     * The controller's video is the one showing, not the feed's behind the inbox tab. A host
+     * that can't be read answers no; the first progress report still counts the video.
+     */
+    private static boolean playsOnScreen(Object controller) {
+        Object host = Reflect.readField(controller, "activity");
+        if (!(host instanceof Activity)) return false;
+        return host.getClass() != feedActivity || FeedVisibility.isOnFeed((Activity) host);
+    }
+
+    /**
+     * A video started: a controller's play on screen, or its player's progress. The focus asked
+     * for since TikTok came to the front is asked for again, so the video takes the sound as
+     * TikTok meant it to. Any thread.
+     */
+    public static void onVideoPlaying(Object controller) {
+        if (!SettingsStatus.feedMuteEnabled) return;
+        if (controller != null && controller != playingController.get()) {
+            Object host = Reflect.readField(controller, "activity");
+            playingController = new WeakReference<>(controller);
+            playingScreen = new WeakReference<>(host instanceof Activity ? (Activity) host : null);
+            playingScreenClosed = false;
+        }
+        onVideoPlaying();
+    }
+
+    /** {@link #onVideoPlaying(Object)} with the controller unknown. Any thread. */
+    public static void onVideoPlaying() {
+        if (!SettingsStatus.feedMuteEnabled) return;
+        lastPlayingAt = SystemClock.uptimeMillis();
+        if (videoPlayed) return;
+        Object session;
+        Object page;
+        synchronized (OWED) {
+            if (videoPlayed) return;
+            videoPlayed = true;
+            session = owedSession.get();
+            page = owedPage.get();
+            owedSession = new WeakReference<>(null);
+            owedPage = new WeakReference<>(null);
+            if (session != null) grantedSession = new WeakReference<>(session);
+            if (page != null) grantedPage = new WeakReference<>(page);
+        }
+        Utils.runOnMainThread(() -> {
+            // Through TikTok's own requests, so a muted feed still turns them down below.
+            if (session != null) requestSessionFocus(session);
+            Context context = Utils.getContext();
+            if (page != null && context != null) requestPageFocus(page, context);
+            startLeaveCheck();
+        });
+    }
+
+    private static void forgetPlayedVideo() {
+        synchronized (OWED) {
+            videoPlayed = false;
+            owedSession = new WeakReference<>(null);
+            owedPage = new WeakReference<>(null);
+            grantedSession = new WeakReference<>(null);
+            grantedPage = new WeakReference<>(null);
+        }
+    }
+
+    /** Main thread. */
+    private static void startLeaveCheck() {
+        if (leaveCheckRunning || !videoPlayed || !Settings.FOCUS_WAITS_FOR_VIDEO.get()) return;
+        leaveCheckRunning = true;
+        Utils.runOnMainThreadDelayed(LEAVE_CHECK, LEAVE_CHECK_MS);
+    }
+
+    /** Runs only while a video holds the focus with the switch on. Main thread. */
+    private static void checkLeftTheVideo() {
+        leaveCheckRunning = false;
+        try {
+            if (!videoPlayed || !Settings.FOCUS_WAITS_FOR_VIDEO.get()) return;
+            if (leftTheVideo()) {
+                giveFocusBack();
+                return;
+            }
+            startLeaveCheck();
+        } catch (Throwable failure) {
+            HookStatus.threw(HOOK_FAMILY, "left the video", failure);
+        }
+    }
+
+    /**
+     * Nothing has played for a moment and the screen in front has no video to go back to: another
+     * tab, a chat, the creator's page. A video paused on the feed or a detail pager keeps the
+     * focus as it always has, and a LIVE room plays without the progress reports heard here.
+     * Gone from the app altogether, TikTok has given the focus up itself, and background play
+     * keeps what it holds. A player that says it's paused needs only {@link #LEAVE_PAUSED_MS},
+     * except on the Friends tab, whose own video can take longer than that to start.
+     */
+    private static boolean leftTheVideo() {
+        long quiet = SystemClock.uptimeMillis() - lastPlayingAt;
+        if (quiet < LEAVE_PAUSED_MS || inBackground()) return false;
+        Activity front = Utils.getVisibleActivity();
+        if (front == null || FeedVisibility.isDetailPager(front) || LiveStatusBar.isLiveRoom(front)) return false;
+        if (front.getClass() == feedActivity && FeedVisibility.isOnFeed(front)) return false;
+        return quiet >= LEAVE_QUIET_MS
+                || ((playerPaused() || playingScreenClosed)
+                        && !BottomTabLabels.tabSelected(BottomNavigationTabOptions.FRIENDS));
+    }
+
+    /** Whether the player that reported last has its video paused. */
+    private static boolean playerPaused() {
+        Boolean stand = pausedForTests;
+        return stand != null ? stand : Boolean.FALSE.equals(SessionPlaybackHold.currentPlaying());
+    }
+
+    /** Hands the focus back and keeps it owed, so the next video asks again. Main thread. */
+    private static void giveFocusBack() {
+        Object session;
+        Object page;
+        synchronized (OWED) {
+            videoPlayed = false;
+            session = grantedSession.get();
+            page = grantedPage.get();
+            owedSession = new WeakReference<>(session);
+            owedPage = new WeakReference<>(page);
+            grantedSession = new WeakReference<>(null);
+            grantedPage = new WeakReference<>(null);
+        }
+        if (session != null) abandonSessionFocus(session);
+        Context context = Utils.getContext();
+        if (page != null && context != null) abandonPageFocus(page, context);
+        HookStatus.bound(HOOK_FAMILY, "focus given back after a video");
+    }
+
     /** A video on the feed or a detail pager, not a story and not LIVE. */
     static boolean isFeedPlay(Object controller, Object aweme) {
         if (!(aweme instanceof Aweme)) return false;
@@ -345,7 +531,7 @@ public final class FeedMute {
         if (item.getIsTikTokStory()) return false;
         int type = item.getAwemeType();
         if (type == STORY_TYPE || type == STORY_TYPE_SHARED) return false;
-        return !new LiveFilter().getFiltered(item);
+        return !LiveFilter.isLive(item);
     }
 
     /** Story aweme types, as Ghost mode reads them. */
@@ -452,7 +638,9 @@ public final class FeedMute {
 
     /** SimAudioFocusManager's per-session request. True turns it down. Any thread. */
     public static boolean holdSessionFocus(Object helper) {
-        if (helper == null || !SettingsStatus.feedMuteEnabled || !feedInFront || !lastPlayFeed) return false;
+        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (waitForVideo(helper, false)) return true;
+        if (!feedInFront || !lastPlayFeed) return false;
         synchronized (SESSION_HELPERS) {
             SESSION_HELPERS.put(helper, Boolean.TRUE);
             lastSessionHelper = new WeakReference<>(helper);
@@ -462,12 +650,33 @@ public final class FeedMute {
 
     /** The page helper's transient request, made on each resume. True turns it down. Any thread. */
     public static boolean holdPageFocus(Object helper) {
-        if (helper == null || !SettingsStatus.feedMuteEnabled || !feedInFront || !lastPlayFeed) return false;
+        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (waitForVideo(helper, true)) return true;
+        if (!feedInFront || !lastPlayFeed) return false;
         synchronized (PAGE_HELPERS) {
             PAGE_HELPERS.put(helper, Boolean.TRUE);
             lastPageHelper = new WeakReference<>(helper);
         }
         return holdBack("page focus held back");
+    }
+
+    /** Keeps a request for when a video plays, if none has since TikTok came to the front. */
+    private static boolean waitForVideo(Object helper, boolean page) {
+        synchronized (OWED) {
+            if (videoPlayed || !Settings.FOCUS_WAITS_FOR_VIDEO.get()) {
+                // Switched off while one waited: TikTok's next request goes through as it is.
+                owedSession = new WeakReference<>(null);
+                owedPage = new WeakReference<>(null);
+                if (page) grantedPage = new WeakReference<>(helper);
+                else grantedSession = new WeakReference<>(helper);
+                return false;
+            }
+            if (page) owedPage = new WeakReference<>(helper);
+            else owedSession = new WeakReference<>(helper);
+        }
+        FOCUS_HELD.incrementAndGet();
+        HookStatus.bound(HOOK_FAMILY, page ? "page focus kept for a video" : "session focus kept for a video");
+        return true;
     }
 
     private static boolean holdBack(String what) {
@@ -477,9 +686,12 @@ public final class FeedMute {
         return true;
     }
 
-    /** The daily hold waits for TikTok's focus before resuming; while muted it never comes. */
+    /**
+     * The daily hold waits for TikTok's focus before resuming; while muted it never comes, and
+     * while it waits for a video only the hold's resume brings it.
+     */
     public static boolean isHoldingFocus() {
-        return feedInFront && lastPlayFeed && isMuted();
+        return (feedInFront && lastPlayFeed && isMuted()) || owedPage.get() != null;
     }
 
     private static List<Object> keys(WeakHashMap<Object, ?> map) {
@@ -508,6 +720,7 @@ public final class FeedMute {
             // The saved choice, like the line above: Pause reads every switch as off, which would
             // report a button the reader never turned off.
             lines.add("Mute button on the feed: " + (Settings.FEED_MUTE_BUTTON.savedValue() ? "shown" : "turned off"));
+            lines.add("Other apps play until a video starts: " + (Settings.FOCUS_WAITS_FOR_VIDEO.savedValue() ? "on" : "off"));
             // One player plays many videos, so this counts players, not videos.
             lines.add("Feed players muted since TikTok started: " + SILENCED.get());
             lines.add("Audio focus requests turned down: " + FOCUS_HELD.get());
@@ -586,8 +799,15 @@ public final class FeedMute {
         lastPlayFeed = false;
         refreshOwed = false;
         focusOwed = false;
+        forgetPlayedVideo();
+        leaveCheckRunning = false;
+        lastPlayingAt = 0L;
+        playingController = new WeakReference<>(null);
+        playingScreen = new WeakReference<>(null);
+        playingScreenClosed = false;
         feedActivity = null;
         nativeForTests = null;
+        pausedForTests = null;
         SILENCED.set(0);
         FOCUS_HELD.set(0);
     }

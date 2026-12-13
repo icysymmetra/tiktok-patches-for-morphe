@@ -1,6 +1,8 @@
 package app.morphe.patches.tiktok.misc.commenttools
 
 import app.morphe.appendFixtureInstructions
+
+import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -112,7 +114,7 @@ class CommentDislikeTouchTest {
     private fun nativeTouchInstalls(range: Boolean, likeRange: Boolean = false): MutableMethod {
         val method = MutableMethod(
             ImmutableMethod(
-                "LX/0nvj;", "LIZIZ", emptyList(), "V", AccessFlags.PUBLIC.value,
+                "LX/1J2L;", "LIZIZ", emptyList(), "V", AccessFlags.PUBLIC.value,
                 null, null, ImmutableMethodImplementation(12, emptyList(), null, null),
             ),
         )
@@ -124,14 +126,14 @@ class CommentDislikeTouchTest {
         val call = if (range) "invoke-virtual/range {v1 .. v2}" else "invoke-virtual {v2, v1}"
         method.appendFixtureInstructions(
             """
-                iget-object v$likeReceiver, p0, LX/0nvj;->LLJJ:Landroid/widget/RelativeLayout;
+                iget-object v$likeReceiver, p0, LX/1J2L;->LLJJ:Landroid/widget/RelativeLayout;
                 if-eqz v$likeReceiver, :dislike
                 new-instance v$likeListener, LY/ATListenerS437S0100000_22;
                 const/16 v0, 8
                 invoke-direct {v$likeListener, p0, v0}, LY/ATListenerS437S0100000_22;-><init>(Ljava/lang/Object;I)V
                 $likeCall, Landroid/view/View;->setOnTouchListener(Landroid/view/View${'$'}OnTouchListener;)V
                 :dislike
-                iget-object v$receiver, p0, LX/0nvj;->LLJJIJIIJIL:Landroid/widget/RelativeLayout;
+                iget-object v$receiver, p0, LX/1J2L;->LLJJIJIIJIL:Landroid/widget/RelativeLayout;
                 if-eqz v$receiver, :done
                 new-instance v$listener, LY/ATListenerS437S0100000_22;
                 const/16 v0, 9
@@ -151,7 +153,7 @@ class CommentDislikeTouchTest {
         // would put the block gesture on the like the day the two swapped places.
         val group = "LY/ATListenerS409S0100000_21;"
         for (dislikeFirst in listOf(false, true)) {
-            val method = installs("LX/0lNa;", group, "LLJJJJJIL", "LLJL", dislikeFirst)
+            val method = installs("LX/0ZKS;", group, "LLJJJJJIL", "LLJL", dislikeFirst)
             val before = method.implementation!!.instructions.toList()
             method.captureDislikeTouchListener(listeners(group))
             val after = method.implementation!!.instructions.toList()
@@ -167,7 +169,7 @@ class CommentDislikeTouchTest {
 
     @Test
     fun `no install whose listener asks about a dislike is refused rather than guessed`() {
-        val method = installs("LX/0nvj;", group, "LLJJ", "LLJJIJIIJIL", dislikeFirst = false)
+        val method = installs("LX/1J2L;", group, "LLJJ", "LLJJIJIIJIL", dislikeFirst = false)
         try {
             method.captureDislikeTouchListener(listeners(group, dislikeAsks = "isUserDigged"))
             fail("expected a refusal")

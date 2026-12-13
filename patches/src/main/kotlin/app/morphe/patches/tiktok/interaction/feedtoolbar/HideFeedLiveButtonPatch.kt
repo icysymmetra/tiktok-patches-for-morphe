@@ -6,12 +6,12 @@
  */
 package app.morphe.patches.tiktok.interaction.feedtoolbar
 
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -63,8 +63,9 @@ internal fun isToolbarEnabledCheck(method: Method): Boolean =
 val hideFeedLiveButtonPatch = bytecodePatch(
     name = "Hide feed LIVE button",
     description = "Removes the LIVE button and the side menu button from the top left of the " +
-        "feed, for a cleaner screen. Each has its own switch, and both start off. Turn them on " +
-        "in Metra settings > Interface.",
+        "feed, for a cleaner screen, and can stop a right swipe on For You from opening the side " +
+        "menu. Each has its own switch, and all start off. Turn them on in Metra settings > " +
+        "Feed screen.",
     default = true,
 ) {
     category("Feed")
@@ -82,6 +83,7 @@ val hideFeedLiveButtonPatch = bytecodePatch(
         )
 
         hookSidebarButtonOn(packageMetadata.versionName)
+        hookSidebarSwipeOn(packageMetadata.versionName)
     }
 }
 
@@ -91,7 +93,7 @@ val hideFeedLiveButtonPatch = bytecodePatch(
  * doesn't take the LIVE switch down with it. Its settings row shows only when the hook went in.
  * Takes the version so a test can stand in for a build that isn't declared.
  */
-internal fun BytecodePatchContext.hookSidebarButtonOn(versionName: String): Boolean {
+internal fun hookSidebarButtonOn(versionName: String): Boolean {
     try {
         hookSidebarButton()
     } catch (problem: Exception) {
@@ -107,7 +109,7 @@ internal fun BytecodePatchContext.hookSidebarButtonOn(versionName: String): Bool
     return true
 }
 
-private fun BytecodePatchContext.hookSidebarButton() {
+internal fun hookSidebarButton() {
     val sidebarGenerators = SidebarIconViewFingerprint.matchAllOrNull().orEmpty()
     if (sidebarGenerators.size != 1) {
         throw PatchException(
@@ -121,4 +123,9 @@ private fun BytecodePatchContext.hookSidebarButton() {
         )
     }
     sidebarEnabled.single().overrideToolbarButtonEnabled("hideFeedSidebarButtonEnabled")
+    // With TikTok's tab filter rules on (some accounts on 47.4.3), the top bar takes the button
+    // from its rules and never asks enabled(), so its view answers too.
+    SidebarIconViewFingerprint.method.hideToolbarButtonView(
+        "Hide feed LIVE button", "hideFeedSidebarButtonView",
+    )
 }

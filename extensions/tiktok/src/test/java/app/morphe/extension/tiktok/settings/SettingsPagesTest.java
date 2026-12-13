@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.os.Looper;
 import android.preference.Preference;
+import android.preference.PreferenceGroup;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.CheckedTextView;
@@ -16,6 +17,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.UiCapture;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
+import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
+import app.morphe.extension.tiktok.settings.preference.SettingsSearchEntryPreference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.LinkedHashMap;
@@ -37,20 +40,25 @@ import org.robolectric.annotation.GraphicsMode;
 @SuppressWarnings("deprecation")
 public class SettingsPagesTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
-    private static final String[] SECTIONS = {"FEED_FILTER", "FEED_NAVIGATION", "INTERFACE",
-            "COMMENTS", "DOWNLOADS", "REGION", "SHARE", "BEHAVIOR", "DIAGNOSTICS", "BACKUP"};
-    private static final String[] TITLES = {"Feed controls", "Feed navigation", "Interface",
-            "Comments and translation", "Downloads", "Region spoof", "Share sheet", "App behavior",
-            "Diagnostics", "Backup and restore"};
+    private static final String[] SECTIONS = {"FEED_FILTER", "FEED_NAVIGATION", "INTERFACE", "PLAYBACK",
+            "SCREEN_TIME", "COMMENTS", "DOWNLOADS", "SHARE", "INBOX", "PRIVACY", "REGION", "BEHAVIOR",
+            "DIAGNOSTICS", "BACKUP"};
+    private static final String[] TITLES = {"Feed filter", "Feed tabs", "Feed screen", "Playback",
+            "Screen time", "Comments", "Downloads", "Share sheet", "Inbox", "Privacy", "Region", "App",
+            "Pause and diagnostics", "Backup and restore"};
     /**
-     * The home page under search and Quick setups: each heading and the rows under it, with the
-     * two rows that leave settings, the report and Ko-fi, last.
+     * The home list under search: each group's name over its categories, About at the end of
+     * App, then Hushfeed's status and the tools, with Ko-fi last. Pause Hushfeed leads its own
+     * page now.
      */
     private static final String[] HOME_LAYOUT = {
-            "Feed controls", "Feed navigation", "Interface", "Comments and translation", "Downloads",
-            "Region spoof", "Share sheet", "App behavior",
-            "# Metra", "[status card]", "[Pause Metra]", "Diagnostics", "Backup and restore", "About Metra",
-            "Report a problem", "Support Metra"};
+            "# Privacy", "Privacy", "Region",
+            "# Content", "Feed filter", "Feed tabs", "Comments", "Inbox", "Share sheet",
+            "# Media and storage", "Playback", "Downloads",
+            "# Look", "Feed screen", "Colors and language",
+            "# App", "App", "Screen time", "Pause and diagnostics", "Backup and restore", "About Metra",
+            "[status card]", "Report a problem", "Export settings", "Import settings",
+            "If your account gets suspended", "Support"};
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
     public static class PageActivity extends Activity {
@@ -133,9 +141,9 @@ public class SettingsPagesTest {
             app.morphe.extension.tiktok.settings.preference.categories.ExtensionPreferenceCategory.class,
             app.morphe.extension.tiktok.settings.preference.categories.DebugPreferenceCategory.class,
         };
-        String[] titles = {"Feed controls", "Feed navigation", "Interface", "Comments and translation",
-            "Downloads", "App behavior", "App behavior", "Interface", "Share sheet", "Region spoof", "App behavior", "App behavior",
-            "Diagnostics"};
+        String[] titles = {"Feed filter", "Feed tabs", "Feed screen", "Comments",
+            "Downloads", "Playback", "Screen time", "Inbox", "Share sheet", "Region", "Privacy", "App",
+            "Pause and diagnostics"};
 
         // What each page builds with nothing in the bundle at all. Those rows are unconditional
         // and show whenever something else opens the page, so they are the floor to compare
@@ -426,14 +434,9 @@ public class SettingsPagesTest {
         return built.getPreferenceCount();
     }
 
-    /**
-     * Every page is a row on the home page itself, under the heading it belongs with, and
-     * Hushfeed's own rows come last with the Ko-fi row at the very end. No row opens another
-     * menu: the Hush standard allows one level below the home page (Matt, 2026-10-12), and the
-     * four groups that sat between it and Feed filter, Comments, Downloads or Region were a
-     * second one.
-     */
-    @Test public void theHomePageListsEveryPageUnderItsHeading() throws Exception {
+    /** Every category stays on the main list, followed by Hushfeed's status and actions. */
+    @Test @Config(qualifiers = "w390dp-h708dp-night-mdpi")
+    public void theHomePageListsEveryPageUnderItsHeading() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -461,7 +464,8 @@ public class SettingsPagesTest {
             assertEquals(java.util.Arrays.asList(HOME_LAYOUT), layout);
             for (var row : menuRows(home)) {
                 assertTrue(row.getTitle() + " opens a menu of more menus", row.getKey().startsWith("section_")
-                        || "hub_about".equals(row.getKey()) || row.getKey().startsWith("action_"));
+                        || "hub_about".equals(row.getKey()) || row.getKey().startsWith("action_")
+                        || "hushfeed_suspended".equals(row.getKey()));
             }
             Preference search = screen.findPreference("action_search_settings");
             assertNotNull("the home menu has no search field", search);
@@ -469,32 +473,91 @@ public class SettingsPagesTest {
             assertTrue("Search is not above the first destination",
                     preferenceIndex(screen, search) < preferenceIndex(screen, menuRows(home).get(0)));
             TextView heading = home.getView().findViewWithTag("hushfeed_page_title");
-            assertEquals("Settings", heading.getText().toString());
+            assertEquals("Metra", heading.getText().toString());
             TextView subtitle = home.getView().findViewWithTag("hushfeed_home_subtitle");
-            assertNotNull("the home introduction is missing", subtitle);
-            assertEquals("MENUS", subtitle.getText().toString());
+            assertNull("the removed promotional introduction returned", subtitle);
+            assertNull("Quick setups returned to home", home.findPreference("quick_setups"));
 
-            // The status line in the header takes the reader down to the status card, which is
-            // below the fold, without leaving the page.
-            layout(home.getView(), 480, 960);
+            // The bar carries the back arrow alone, the way every Hush package's does; the
+            // status card on the page says whether Hushfeed is on.
+            layout(home.getView(), 390, 708);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             ListView list = home.getView().findViewById(android.R.id.list);
-            int card = positionOf(list, "hushfeed_status");
-            assertTrue("the status card shows without scrolling, so this proves nothing",
-                    card > list.getLastVisiblePosition());
+            assertTrue("the status card left the home page", positionOf(list, "hushfeed_status") >= 0);
             View status = home.getView().findViewWithTag("hushfeed_compact_status");
-            assertNotNull("the compact status is missing", status);
-            assertAccessibleButton(activity, status, String.valueOf(status.getContentDescription()));
-            assertTrue("the compact status has no spoken state", status.getContentDescription().length() > 0);
-            assertTrue("the compact status ignored the press", status.performClick());
-            activity.getFragmentManager().executePendingTransactions();
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            layout(home.getView(), 480, 960);
-            assertSame("the compact status left the home page", home,
-                    activity.getFragmentManager().findFragmentById(android.R.id.content));
-            assertTrue("the compact status didn't bring the status card into view",
-                    list.getFirstVisiblePosition() <= card && card <= list.getLastVisiblePosition());
+            assertTrue("the bar still carries a status line", status == null || !status.isShown());
         }
+    }
+
+    @Test public void aCategoryPageShowsItsRowsUnderItsHeadAndTheNextPageFoldsIt() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment home = attachHome(activity);
+            ListView list = home.getView().findViewById(android.R.id.list);
+            SettingsMenuPreference playback = menuGroup(home, "section_playback");
+            SettingsMenuPreference downloads = menuGroup(home, "section_downloads");
+            assertFalse(playback.isExpanded());
+            assertFalse(downloads.isExpanded());
+            assertEquals(-1, positionOf(list, Settings.AUTO_ADVANCE.key));
+            assertEquals(-1, positionOf(list, "download_video_quality"));
+
+            openMenu(activity, home, playback.getKey());
+            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) > positionOf(list, playback.getKey()));
+            assertSame("a page's rows are not directly under its head", playback.getPreference(0),
+                    list.getItemAtPosition(positionOf(list, playback.getKey()) + 1));
+
+            View strip = home.getView().findViewWithTag("hushfeed_category_strip");
+            assertNotNull("an open page has no chips", strip);
+            assertTrue(strip.findViewWithTag(downloads.getKey()).performClick());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(downloads.isExpanded());
+            assertFalse("Playback stayed open under the Downloads page", playback.isExpanded());
+            assertEquals(-1, positionOf(list, Settings.AUTO_ADVANCE.key));
+            assertTrue(positionOf(list, "download_video_quality") > positionOf(list, downloads.getKey()));
+            assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
+            assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
+        }
+    }
+
+    /**
+     * A category's row tapped during a search opens what it shows outside one. The search folds
+     * the page it started on and goes back to it when it ends, and a tap on that page's own row
+     * used to toggle the page the search was about to put back.
+     */
+    @Test public void tappingACategoryDuringSearchOpensItsVisibleRow() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment home = attachHome(activity);
+            openMenu(activity, home, "section_playback");
+            startSearch(home);
+            assertFalse("search did not fold the open page", menuGroup(home, "section_playback").isExpanded());
+            openMenu(activity, home, "section_playback");
+            assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+
+            // Another category's row opens its page in place of the one the search started on.
+            startSearch(home);
+            openMenu(activity, home, "section_downloads");
+            assertFalse("Playback stayed open under Downloads", menuGroup(home, "section_playback").isExpanded());
+            assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+
+            // About folds open under its row on the main page, during a search as outside one.
+            collapseMenu(activity, home, "section_downloads");
+            openMenu(activity, home, "hub_about");
+            startSearch(home);
+            assertFalse("search did not fold About", menuGroup(home, "hub_about").isExpanded());
+            openMenu(activity, home, "hub_about");
+            assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+            assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
+        }
+    }
+
+    private static void startSearch(TikTokPreferenceFragment page) {
+        Preference search = page.findPreference("action_search_settings");
+        assertTrue(search instanceof SettingsSearchEntryPreference);
+        assertTrue(search.getOnPreferenceClickListener().onPreferenceClick(search));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static int preferenceIndex(
@@ -540,7 +603,7 @@ public class SettingsPagesTest {
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-night-mdpi", fontScale = 1.3f)
-    public void theCompactHomeHeaderKeepsItsActionsReadableAtLargeText() {
+    public void theHomeHeaderAndRowsStayReadableAtLargeText() {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -553,8 +616,6 @@ public class SettingsPagesTest {
             layout(home.getView(), 480, 960);
             TextView title = home.getView().findViewWithTag("hushfeed_page_title");
             assertTextFits(title);
-            View status = home.getView().findViewWithTag("hushfeed_compact_status");
-            assertAccessibleButton(activity, status, String.valueOf(status.getContentDescription()));
             assertRootRowsReadable(home.getView().findViewById(android.R.id.list));
         }
     }
@@ -576,6 +637,31 @@ public class SettingsPagesTest {
         captureQuietIndex("light");
     }
 
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void compactReferencePagesRenderInDarkTheme() throws Exception { captureReferencePages("dark"); }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-notnight-mdpi")
+    public void compactReferencePagesRenderInLightTheme() throws Exception { captureReferencePages("light"); }
+
+    private void captureReferencePages(String theme) throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment home = attachHome(activity);
+            layout(home.getView(), 390, 844);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertNull(home.findPreference("quick_setups"));
+            View header = home.getView().findViewWithTag("hushfeed_page_header");
+            assertTrue("the oversized home header returned", header.getHeight() <= 64);
+            UiCapture.save(home.getView(), "reference/" + theme + "/home.png", 390, 844);
+            TikTokPreferenceFragment playback = openMenu(activity, home, "section_playback");
+            layout(playback.getView(), 390, 844);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            UiCapture.save(playback.getView(), "reference/" + theme + "/playback.png", 390, 844);
+            collapseMenu(activity, home, "section_playback");
+        }
+    }
+
     private void captureQuietIndex(String theme) throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -584,21 +670,20 @@ public class SettingsPagesTest {
             layout(home.getView(), 390, 844);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             ListView list = home.getView().findViewById(android.R.id.list);
-            // Metra's destinations open the page. Presets stay available below the main menus.
-            int quickSetups = positionOf(list, "quick_setups");
-            assertTrue("Quick setups is missing from the home page", quickSetups >= 0);
-            assertTrue("Quick setups displaced Metra's feature menus",
-                    quickSetups > positionOf(list, "section_behavior"));
+            assertNull("Quick setups returned to home", home.findPreference("quick_setups"));
+            assertEquals("the removed preset row still occupies the list", -1, positionOf(list, "quick_setups"));
             assertTrue("the first destination no longer shows without scrolling",
                     positionOf(list, menuRows(home).get(0).getKey()) <= list.getLastVisiblePosition());
             for (var row : menuRows(home)) {
                 if (row.getKey().startsWith("section_")) {
-                    assertFalse("Metra's feature routes changed their binding mode", row.isCompact());
+                    assertTrue("the adopted category rows lost their compact layout", row.isCompact());
                 }
             }
             TextView heading = home.getView().findViewWithTag("hushfeed_page_title");
             assertTextFits(heading);
             assertRootRowsReadable(list);
+            assertTrue("the saving and sharing destinations still need a scroll on a standard phone",
+                    positionOf(list, "section_share") <= list.getLastVisiblePosition());
             UiCapture.save(home.getView(), "pages/" + theme + "/settings-quiet-index.png", 390, 844);
         }
     }
@@ -635,22 +720,26 @@ public class SettingsPagesTest {
             homeList.setSelection(0);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             TikTokPreferenceFragment about = openMenu(activity, home, "hub_about");
-            assertEquals("ABOUT", about.getArguments().getString("morphe_settings_hub"));
+            assertTrue(menuGroup(about, "hub_about").isExpanded());
             UiCapture.save(about.getView(), "pages/" + theme + "/hub-about.png");
-            assertTrue(activity.getFragmentManager().popBackStackImmediate());
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
+            collapseMenu(activity, home, "hub_about");
             for (int i = 0; i < SECTIONS.length; i++) {
                 Preference menu = home.findPreference("section_" + SECTIONS[i].toLowerCase(java.util.Locale.ROOT));
                 assertNotNull("Missing menu: " + SECTIONS[i], menu);
                 assertEquals(TITLES[i], String.valueOf(menu.getTitle()));
                 TikTokPreferenceFragment page = openMenu(activity, home, menu.getKey());
-                assertEquals(SECTIONS[i], page.getArguments().getString("morphe_settings_section"));
-                assertTrue(page.getPreferenceScreen().getPreferenceCount() > 2);
+                SettingsMenuPreference group = menuGroup(page, menu.getKey());
+                assertTrue(group.isExpanded());
+                assertTrue(group.getPreferenceCount() > 0);
+                if ("BACKUP".equals(SECTIONS[i])) {
+                    assertNull("Quick setups recovery returned to Backup", page.findPreference("action_quick_setups_home"));
+                    for (int action = 7311; action <= 7314; action++)
+                        assertNotNull("a backup action was removed", page.findPreference("settings_backup_" + action));
+                }
                 String name = "pages/" + theme + "/" + SECTIONS[i].toLowerCase(java.util.Locale.ROOT);
                 UiCapture.save(page.getView(), name + ".png");
                 ListView list = page.getView().findViewById(android.R.id.list);
-                if ("BEHAVIOR".equals(SECTIONS[i])) {
+                if ("PRIVACY".equals(SECTIONS[i])) {
                     int root = positionOf(list, Settings.HIDE_ROOT.key);
                     assertTrue("the root privacy control is missing", root > 0);
                     list.setSelectionFromTop(Math.max(0, root - 2), 70);
@@ -667,21 +756,18 @@ public class SettingsPagesTest {
                         }
                     }
                 }
-                if ("BEHAVIOR".equals(SECTIONS[i])) {
-                    // Player and privacy controls share Metra's App behavior page. Keep both
-                    // scroll targets exercised after merging the upstream pages.
+                if ("PLAYBACK".equals(SECTIONS[i])) {
+                    // Playback controls use the adopted dedicated category.
                     int player = positionOf(list, Settings.SHOW_SEEKBAR.key);
                     assertTrue("the Player controls are missing", player > 0);
                     list.setSelectionFromTop(player - 1, 70);
                     Shadows.shadowOf(Looper.getMainLooper()).idle();
                     UiCapture.save(page.getView(), name + "-sound.png");
                 }
-                list.setSelection(list.getCount() - 1);
+                list.setSelection(positionOf(list, group.getKey()) + group.getPreferenceCount());
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
                 UiCapture.save(page.getView(), name + "-end.png");
-                activity.getFragmentManager().popBackStackImmediate();
-                Shadows.shadowOf(Looper.getMainLooper()).idle();
-                assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
+                collapseMenu(activity, home, menu.getKey());
             }
         }
     }
@@ -695,7 +781,7 @@ public class SettingsPagesTest {
             Activity activity = owner.get();
             Utils.setContext(activity);
             float radius = app.morphe.extension.tiktok.settings.preference.SettingsUi
-                    .dp(activity, app.morphe.extension.tiktok.settings.preference.SettingsUi.RADIUS_SETTINGS_CARD);
+                    .dp(activity, 0);
 
             for (boolean[] ends : new boolean[][]{{true, false}, {false, true},
                     {true, true}, {false, false}}) {
@@ -703,7 +789,7 @@ public class SettingsPagesTest {
                         app.morphe.extension.tiktok.settings.preference.SettingsUi
                                 .groupRowMask(activity, ends[0], ends[1]);
                 float[] radii = mask.getCornerRadii();
-                assertNotNull("the mask went back to a plain rectangle", radii);
+                assertNotNull("the flat row mask is missing", radii);
                 float top = ends[0] ? radius : 0f;
                 float bottom = ends[1] ? radius : 0f;
                 assertEquals("the top of a first=" + ends[0] + " row", top, radii[0], 0.01f);
@@ -835,7 +921,7 @@ public class SettingsPagesTest {
             float original = configuration.fontScale;
             try {
                 configuration.fontScale = 1.0f;
-                assertEquals("the ordinary scale should match Metra's home heading", 32,
+                assertEquals("the ordinary scale should match the compact heading", 22,
                         app.morphe.extension.tiktok.settings.preference.SettingsHeaderPreference
                                 .headingSizeSp(activity));
 
@@ -946,14 +1032,29 @@ public class SettingsPagesTest {
             ListView list = page.getView().findViewById(android.R.id.list);
             int autoAdvancePosition = positionOf(list, "auto_advance");
             assertTrue(autoAdvancePosition >= 0);
-            assertTrue(list.performItemClick(list.getChildAt(autoAdvancePosition), autoAdvancePosition,
+            list.setSelection(autoAdvancePosition);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(list.performItemClick(list.getChildAt(autoAdvancePosition - list.getFirstVisiblePosition()), autoAdvancePosition,
                     list.getAdapter().getItemId(autoAdvancePosition)));
+            // Restart feedback changes the root hierarchy. Let the adapter rebuild before
+            // looking up the next row's position.
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue(Settings.AUTO_ADVANCE.get());
             int defaultSpeedPosition = positionOf(list, "default_speed");
             assertTrue(defaultSpeedPosition >= 0);
-            list.performItemClick(list.getChildAt(defaultSpeedPosition), defaultSpeedPosition,
-                    list.getAdapter().getItemId(defaultSpeedPosition));
+            list.setSelection(defaultSpeedPosition);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Preference speed = (Preference) list.getItemAtPosition(defaultSpeedPosition);
+            assertEquals("default_speed", speed.getKey());
+            assertTrue(speed instanceof android.preference.ListPreference);
+            assertTrue("the speed picker is disabled despite its enabled parent", speed.isEnabled());
+            View speedRow = list.getChildAt(defaultSpeedPosition - list.getFirstVisiblePosition());
+            assertNotNull("the speed picker was not laid out", speedRow);
+            assertTrue(list.performItemClick(speedRow, defaultSpeedPosition,
+                    list.getAdapter().getItemId(defaultSpeedPosition)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
             android.app.AlertDialog dialog = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertNotNull("the speed picker did not open its native dialog", dialog);
             assertTrue(dialog.isShowing());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             UiCapture.save(dialog.getWindow().getDecorView(), "pages/dark/speed-picker.png");
@@ -1008,7 +1109,10 @@ public class SettingsPagesTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             TikTokPreferenceFragment targetPage = (TikTokPreferenceFragment) activity.getFragmentManager()
                     .findFragmentById(android.R.id.content);
-            assertEquals("FEED_FILTER", targetPage.getArguments().getString("morphe_settings_section"));
+            assertSame(home, targetPage);
+            assertTrue(menuGroup(targetPage, "section_feed_filter").isExpanded());
+            assertTrue(targetPage.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+            assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
             ListView list = targetPage.getView().findViewById(android.R.id.list);
             int targetPosition = positionOf(list, "max_video_seconds");
             assertTrue(targetPosition >= 0);
@@ -1047,10 +1151,10 @@ public class SettingsPagesTest {
     }
 
     /**
-     * Pause keeps its stable setting key, and its search result opens the page the row is on,
-     * the home page, aimed at the row, with Back going to the results like any other result.
+     * Pause keeps its stable setting key, and locating it closes search and opens Pause and
+     * diagnostics, the page it's on, on the same list.
      */
-    @Test public void settingsSearchOpensPauseHushfeedOnTheMasterMenu() throws Exception {
+    @Test public void settingsSearchOpensPauseHushfeedOnItsPage() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -1073,26 +1177,25 @@ public class SettingsPagesTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             TikTokPreferenceFragment targetPage = (TikTokPreferenceFragment) activity.getFragmentManager()
                     .findFragmentById(android.R.id.content);
-            assertNotSame("the result left the results page up", page, targetPage);
-            assertNull(targetPage.getArguments().getString("morphe_settings_section"));
-            assertNull(targetPage.getArguments().getString("morphe_settings_hub"));
-            assertEquals(app.morphe.extension.shared.settings.BaseSettings.PAUSED.key,
-                    targetPage.getArguments().getString("morphe_settings_target_key"));
+            assertSame(home, targetPage);
+            assertTrue(targetPage.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+            assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
             ListView list = targetPage.getView().findViewById(android.R.id.list);
             assertTrue(positionOf(list, app.morphe.extension.shared.settings.BaseSettings.PAUSED.key) >= 0);
+            assertTrue("Pause and diagnostics didn't open", menuGroup(targetPage, "section_diagnostics").isExpanded());
 
-            // The page's own Back arrow, not only the system Back: on this copy of the home page
-            // it has to go to the results rather than close settings.
+            // Search has closed: Back leaves the page for the main page, and Back there leaves settings.
             list.setSelection(0);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             android.view.ViewGroup toolbar = targetPage.getView().findViewWithTag("hushfeed_toolbar");
             assertTrue(toolbar.getChildAt(0).performClick());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("Back on the page left settings", activity.isFinishing());
+            assertFalse(menuGroup(targetPage, "section_diagnostics").isExpanded());
+            assertTrue(toolbar.getChildAt(0).performClick());
             activity.getFragmentManager().executePendingTransactions();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertFalse("the Back arrow closed settings", activity.isFinishing());
-            assertTrue("Back from the row didn't go to the results", ((TikTokPreferenceFragment) activity
-                    .getFragmentManager().findFragmentById(android.R.id.content)).getArguments()
-                    .getBoolean("morphe_settings_search"));
+            assertTrue("the Back arrow returned to a stale search destination", activity.isFinishing());
         }
     }
 
@@ -1126,6 +1229,8 @@ public class SettingsPagesTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertEquals("", input.getText().toString());
             assertNotNull(findPreference(page.getPreferenceScreen(), "Tippe zum Suchen"));
+            ((ListView) page.getView().findViewById(android.R.id.list)).setSelection(0);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
             View toolbar = page.getView().findViewWithTag("hushfeed_toolbar");
             assertNotNull(toolbar);
             assertTrue(((android.view.ViewGroup) toolbar).getChildAt(0).performClick());
@@ -1179,27 +1284,15 @@ public class SettingsPagesTest {
         }
     }
 
-    @Test public void calmFeedPresetComesBeforeIndividualFeedFilters() throws Exception {
-        boolean shop = Settings.HIDE_SHOP.get();
-        CalmFeedPreset.clearForTests(org.robolectric.RuntimeEnvironment.getApplication());
-        Settings.HIDE_SHOP.save(false);
+    @Test public void theFeedFilterPageOpensOnItsFiltersWithNoPreset() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             TikTokPreferenceFragment page = attachSection(activity, "FEED_FILTER");
-            Preference preset = page.findPreference("calm_feed_preset");
-            assertNotNull("the Feed filter page has no calm starting point", preset);
-            assertEquals("Calm feed", preset.getTitle());
-            assertTrue(String.valueOf(preset.getSummary()).contains("ads"));
-
-            ListView list = page.getView().findViewById(android.R.id.list);
-            int presetPosition = positionOf(list, "calm_feed_preset");
-            int firstFilterPosition = positionOf(list, Settings.REMOVE_ADS.key);
-            assertTrue("the preset is buried below the switches",
-                    presetPosition >= 0 && presetPosition < firstFilterPosition);
-        } finally {
-            Settings.HIDE_SHOP.save(shop);
-            CalmFeedPreset.clearForTests(org.robolectric.RuntimeEnvironment.getApplication());
+            assertNull("the Calm feed preset is back on the page", page.findPreference("calm_feed_preset"));
+            assertNull("the Quick setup heading is back on the page",
+                    findPreference(page.getPreferenceScreen(), "Quick setup"));
+            assertNotNull(page.findPreference(Settings.REMOVE_ADS.key));
         }
     }
 
@@ -1234,48 +1327,6 @@ public class SettingsPagesTest {
         }
     }
 
-    @Test @Config(qualifiers = "de-rDE-w320dp-h800dp-night-mdpi", fontScale = 2f)
-    public void calmFeedPresetStacksAndKeepsAnAccessibleActionAtLargeText() throws Exception {
-        boolean shop = Settings.HIDE_SHOP.get();
-        CalmFeedPreset.clearForTests(org.robolectric.RuntimeEnvironment.getApplication());
-        Settings.HIDE_SHOP.save(false);
-        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
-            Activity activity = owner.get();
-            Utils.setContext(activity);
-            Preference preset = new app.morphe.extension.tiktok.settings.preference
-                    .CalmFeedPresetPreference(activity);
-            app.morphe.extension.tiktok.settings.preference.SettingsUi.syncDarkMode(activity);
-            View view = preset.getView(null, null);
-            android.widget.LinearLayout heading = view.findViewWithTag(
-                    "calm_feed_preset_heading");
-            assertNotNull(heading);
-            assertEquals("large text kept the status beside the title",
-                    android.widget.LinearLayout.VERTICAL, heading.getOrientation());
-            assertAccessibleButton(activity,
-                    view.findViewWithTag("calm_feed_preset_action"),
-                    "„Ruhiger Feed“ verwenden");
-            view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.AT_MOST));
-            view.layout(0, 0, 320, view.getMeasuredHeight());
-            String theme = app.morphe.extension.tiktok.settings.preference.SettingsUi.isDarkMode()
-                    ? "dark" : "light";
-            UiCapture.save(view, "audit/calm-feed-large-text-" + theme + ".png", 320, view.getMeasuredHeight());
-            TextView title = (TextView) heading.getChildAt(0);
-            assertTrue("the stacked heading measured its title at zero width", title.getWidth() > 0);
-            assertTrue("the title did not render any text", title.getLayout().getLineCount() > 0);
-            assertEquals("the heading clipped its last line", title.getText().length(),
-                    title.getLayout().getLineEnd(title.getLayout().getLineCount() - 1));
-        } finally {
-            Settings.HIDE_SHOP.save(shop);
-            CalmFeedPreset.clearForTests(org.robolectric.RuntimeEnvironment.getApplication());
-        }
-    }
-
-    @Test @Config(qualifiers = "de-rDE-w320dp-h800dp-notnight-mdpi", fontScale = 2f)
-    public void theLightCalmFeedPresetKeepsItsLargeTextHeadingAndAction() throws Exception {
-        calmFeedPresetStacksAndKeepsAnAccessibleActionAtLargeText();
-    }
-
     @Test public void localCreatorEditorFiltersAndRemovesIndividualEntries() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -1287,7 +1338,9 @@ public class SettingsPagesTest {
             ListView list = page.getView().findViewById(android.R.id.list);
             int position = positionOf(list, "local_hidden_creators");
             assertTrue(position >= 0);
-            assertTrue(list.performItemClick(list.getChildAt(position), position,
+            list.setSelection(position);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()), position,
                     list.getAdapter().getItemId(position)));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
 
@@ -1316,36 +1369,25 @@ public class SettingsPagesTest {
     }
 
     @Test @Config(qualifiers = "de-rDE-w360dp-h800dp-night-mdpi")
-    public void longGermanLabelsWrapAtLargeTextSize() throws Exception {
+    public void longGermanLabelsStayReadableAtLargeTextSize() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             var configuration = activity.getResources().getConfiguration();
             configuration.fontScale = 1.3f;
             activity.getResources().updateConfiguration(configuration, activity.getResources().getDisplayMetrics());
-            // Backup and restore: "Sichern und wiederherstellen" is the longest page title in
-            // German now that Comments is one word, so it is the one that has to wrap cleanly.
+            // A page's name is one line at its head, and a long translation ends in an ellipsis
+            // there rather than pushing the page down. The rows under it must stay whole.
             TikTokPreferenceFragment page = attachSection(activity, "BACKUP");
             layout(page.getView(), 360, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             UiCapture.save(page.getView(), "pages/dark/backup-german-large.png", 360, 800);
-            android.widget.TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
+            TextView heading = menuTitle(page, "section_backup");
             assertNotNull(heading);
             assertEquals("the page title is not in German, so this proves nothing",
                     "Sichern und wiederherstellen", heading.getText().toString());
-            assertTrue("the compact header lost its title", heading.getLineCount() > 0);
-            assertEquals(0, heading.getLayout().getEllipsisCount(heading.getLineCount() - 1));
-            assertTrue(heading.getHeight() >= heading.getLayout().getHeight());
-            String renderedTitle = heading.getText().toString();
-            for (int line = 0; line < heading.getLineCount() - 1; line++) {
-                int end = heading.getLayout().getLineEnd(line);
-                boolean atWordBoundary = end > 0 && Character.isWhitespace(renderedTitle.charAt(end - 1));
-                if (!atWordBoundary && end < renderedTitle.length()) {
-                    atWordBoundary = Character.isWhitespace(renderedTitle.charAt(end));
-                }
-                assertTrue("the title broke a word at line " + line + ": " + renderedTitle,
-                        atWordBoundary);
-            }
+            assertPageName(heading);
+            assertNoPurposeLine(page, "section_backup");
             TextView caption = findTextViewContaining(page.getView(), "Einstellungen sichern");
             assertNotNull(caption);
             assertTextFits(caption);
@@ -1372,14 +1414,12 @@ public class SettingsPagesTest {
             layout(page.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
 
-            TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
+            TextView heading = menuTitle(page, "section_comments");
             assertNotNull(heading);
             assertEquals("the page title is not in Spanish, so this proves nothing",
-                    "Comentarios y traducción", heading.getText().toString());
-            assertTextFits(heading);
-            TextView caption = findTextViewContaining(page.getView(), "Filtros, traducción");
-            assertNotNull("the page description is not in Spanish", caption);
-            assertTextFits(caption);
+                    "Comentarios", heading.getText().toString());
+            assertPageName(heading);
+            assertNoPurposeLine(page, "section_comments");
             assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
             assertTrue("no switch row was on screen, so this proves nothing",
                     assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), false) > 0);
@@ -1398,9 +1438,10 @@ public class SettingsPagesTest {
             TikTokPreferenceFragment page = attachSection(activity, "COMMENTS");
             layout(page.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            TextView caption = findTextViewContaining(page.getView(), "Filter, Übersetzung");
-            assertNotNull(caption);
-            assertTextFits(caption);
+            assertNoPurposeLine(page, "section_comments");
+            TextView title = menuTitle(page, "section_comments");
+            assertNotNull(title);
+            assertPageName(title);
             assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
             assertTrue("no switch row was on screen, so this proves nothing",
                     assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), false) > 0);
@@ -1437,9 +1478,9 @@ public class SettingsPagesTest {
                 TikTokPreferenceFragment page = attachSection(activity, section);
                 layout(page.getView(), 320, 800);
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
-                TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
+                TextView heading = menuTitle(page, "section_" + section.toLowerCase(java.util.Locale.ROOT));
                 assertNotNull(section, heading);
-                assertTextFits(heading);
+                assertPageName(heading);
                 assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
                 assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), false);
                 if ("COMMENTS".equals(section)) {
@@ -1475,9 +1516,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
             assertTrue("no switch row was on screen, so this proves nothing",
                     assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), true) > 0);
-            TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
+            TextView heading = menuTitle(page, "section_comments");
             assertNotNull(heading);
-            assertTextFits(heading);
+            assertPageName(heading);
             UiCapture.save(page.getView(), "pages/dark/rtl-large.png", 320, 800);
 
             // One page proves the row shape; the rest are where a caption written for one
@@ -1488,9 +1529,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 layout(other.getView(), 320, 800);
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
                 forceRtl(other.getView());
-                TextView title = other.getView().findViewWithTag("hushfeed_page_title");
+                TextView title = menuTitle(other, "section_" + section.toLowerCase(java.util.Locale.ROOT));
                 assertNotNull(section, title);
-                assertTextFits(title);
+                assertPageName(title);
                 assertRowsReadable(other.getView().findViewById(android.R.id.list), 48);
                 assertSwitchRowsReflowed(other.getView().findViewById(android.R.id.list), true);
             }
@@ -1523,9 +1564,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             layout(page.getView(), 320, 800);
 assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             assertBackArrowPointsTheWayTheReaderReads(page.getView());
-            TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
+            TextView heading = menuTitle(page, "section_comments");
             assertNotNull(heading);
-            assertTextFits(heading);
+            assertPageName(heading);
             assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
             assertTrue("no switch row was on screen, so this proves nothing",
                     assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), true) > 0);
@@ -1814,14 +1855,14 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
 
             View row = pinned.getView(null, null).findViewWithTag("hushfeed_restart_pending_row");
             assertNotNull("the pinned row draws no button", row);
-            assertEquals("Restart TikTok to apply this change",
+            assertEquals("Tap to apply changes",
                     ((android.widget.TextView) row).getText().toString());
             android.view.accessibility.AccessibilityNodeInfo node =
                     row.createAccessibilityNodeInfo();
             assertEquals("a screen reader would read the restart as text",
                     android.widget.Button.class.getName(), String.valueOf(node.getClassName()));
             assertTrue("the count is not what a screen reader hears",
-                    String.valueOf(node.getText()).contains("this change"));
+                    String.valueOf(row.getContentDescription()).contains("this change"));
 
             // Flipped back: the process already runs the value the store holds, so nothing
             // is owed, the row goes, and the switch says what it said before.
@@ -1848,8 +1889,10 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             home.onResume();
             View homeRow = home.findPreference(key).getView(null, null)
                     .findViewWithTag("hushfeed_restart_pending_row");
-            assertEquals("Restart TikTok to apply 2 changes",
-                    ((android.widget.TextView) homeRow).getText().toString());
+            // The button says Tap to apply changes; the count is what a screen reader hears after it.
+            assertEquals("Tap to apply changes", ((android.widget.TextView) homeRow).getText().toString());
+            assertTrue("the count is not what a screen reader hears: " + homeRow.getContentDescription(),
+                    String.valueOf(homeRow.getContentDescription()).endsWith("Restart TikTok to apply 2 changes"));
 
             assertTrue(homeRow.performClick());
             assertEquals("the press did not restart TikTok", 1, restarted.size());
@@ -1919,19 +1962,19 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 assertTrue("the page came back at its top", list.getFirstVisiblePosition() > 0);
                 assertTrue("the row the restart was pressed at is off screen",
                         position >= list.getFirstVisiblePosition() && position <= list.getLastVisiblePosition());
-                // Scrolled back up by hand, the page stays there after a page opened from it is
-                // closed: Back brings this same page back with a fresh list, and the restart's row
-                // was for coming back from the restart, not for every return after it.
+                // The restart's saved row is used once, not after later category changes.
                 list.setSelection(0);
                 layout(home.getView(), 480, 960);
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
-                openMenu(activity, home, "section_behavior");
-                assertTrue(activity.getFragmentManager().popBackStackImmediate());
+                openMenu(activity, home, "section_privacy");
+                collapseMenu(activity, home, "section_privacy");
                 assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
+                list.setSelection(0);
+                home.onResume();
                 layout(home.getView(), 480, 960);
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
                 layout(home.getView(), 480, 960);
-                assertEquals("Back from a page jumped home down to the restart's row again", 0,
+                assertEquals("changing a category jumped down to the restart's row again", 0,
                         ((ListView) home.getView().findViewById(android.R.id.list)).getFirstVisiblePosition());
                 // Still the page settings opened on: its Back arrow closes settings.
                 android.view.ViewGroup toolbar = home.getView().findViewWithTag("hushfeed_toolbar");
@@ -1988,6 +2031,11 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         activity.getFragmentManager().beginTransaction().replace(android.R.id.content, fragment).commit();
         activity.getFragmentManager().executePendingTransactions();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+        String key = "section_" + section.toLowerCase(java.util.Locale.ROOT);
+        if (fragment.findPreference(key) instanceof SettingsMenuPreference) {
+            assertTrue(menuGroup(fragment, key).isExpanded());
+            scrollToMenu(fragment, key);
+        }
         return fragment;
     }
 
@@ -2008,7 +2056,51 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 route.getOnPreferenceClickListener().onPreferenceClick(route));
         activity.getFragmentManager().executePendingTransactions();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        return (TikTokPreferenceFragment) activity.getFragmentManager().findFragmentById(android.R.id.content);
+        assertSame("category expansion replaced the main fragment", parent,
+                activity.getFragmentManager().findFragmentById(android.R.id.content));
+        assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
+        assertTrue(menuGroup(parent, key).isExpanded());
+        scrollToMenu(parent, key);
+        return parent;
+    }
+
+    private static SettingsMenuPreference menuGroup(TikTokPreferenceFragment page, String key) {
+        Preference row = page.findPreference(key);
+        assertTrue("missing category " + key, row instanceof SettingsMenuPreference);
+        return (SettingsMenuPreference) row;
+    }
+
+    private static void collapseMenu(Activity activity, TikTokPreferenceFragment page, String key) {
+        SettingsMenuPreference group = menuGroup(page, key);
+        assertTrue(group.isExpanded());
+        if (key.startsWith("section_")) {
+            // A category opens as a page: Back folds it and brings the main page back.
+            android.view.ViewGroup toolbar = page.getView().findViewWithTag("hushfeed_toolbar");
+            assertTrue(toolbar.getChildAt(0).performClick());
+        } else {
+            assertTrue(group.getOnPreferenceClickListener().onPreferenceClick(group));
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(group.isExpanded());
+        assertSame(page, activity.getFragmentManager().findFragmentById(android.R.id.content));
+        assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
+    }
+
+    private static void scrollToMenu(TikTokPreferenceFragment page, String key) {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        int position = positionOf(list, key);
+        assertTrue("category is missing from the list " + key, position >= 0);
+        list.setSelectionFromTop(position, 0);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static TextView menuTitle(TikTokPreferenceFragment page, String key) {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        View row = list.getChildAt(positionOf(list, key) - list.getFirstVisiblePosition());
+        assertNotNull("the expanded category header is outside the viewport " + key, row);
+        TextView title = row.findViewById(android.R.id.title);
+        assertNotNull("the expanded category has no title " + key, title);
+        return title;
     }
 
     /** The titles of the home page's rows, which is every page there is a way into. */
@@ -2018,11 +2110,15 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         return titles;
     }
 
-    private static Preference findPreference(android.preference.PreferenceScreen screen, String title) {
+    private static Preference findPreference(PreferenceGroup screen, String title) {
         for (int index = 0; index < screen.getPreferenceCount(); index++) {
             Preference preference = screen.getPreference(index);
             if (title.equals(String.valueOf(preference.getTitle()))) {
                 return preference;
+            }
+            if (preference instanceof PreferenceGroup) {
+                Preference child = findPreference((PreferenceGroup) preference, title);
+                if (child != null) return child;
             }
         }
         return null;
@@ -2045,6 +2141,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     }
 
     private static TextView findTextViewContaining(View view, String token) {
+        if (view.getVisibility() != View.VISIBLE) return null;
         if (view instanceof TextView && String.valueOf(((TextView) view).getText()).contains(token)) {
             return (TextView) view;
         }
@@ -2056,6 +2153,33 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             }
         }
         return null;
+    }
+
+    /**
+     * An open page's name at its head: one line, as in every Hush package, ending in an ellipsis
+     * when a long translation runs past the screen. The whole name stays in its text, which a
+     * screen reader reads, and on the page's chip under the bar.
+     */
+    private static void assertPageName(TextView name) {
+        assertNotNull(name);
+        assertNotNull(name.getLayout());
+        assertEquals("the page's name isn't one line", 1, name.getLineCount());
+        assertEquals(1, name.getMaxLines());
+        assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
+        assertTrue(name.getHeight() >= name.getCompoundPaddingTop()
+                + name.getLayout().getHeight() + name.getCompoundPaddingBottom());
+        assertTrue(name.getBottom() <= ((View) name.getParent()).getHeight());
+    }
+
+    /** An open page's head is its tile and name only: the purpose line stays on the main page. */
+    private static void assertNoPurposeLine(TikTokPreferenceFragment page, String key) {
+        View head = (View) menuTitle(page, key).getParent();
+        while (head.getParent() instanceof View && !(head.getParent() instanceof ListView)) {
+            head = (View) head.getParent();
+        }
+        TextView purpose = head.findViewById(android.R.id.summary);
+        assertTrue("the page's head kept its purpose line",
+                purpose == null || purpose.getVisibility() != View.VISIBLE);
     }
 
     private static void assertTextFits(TextView text) {
@@ -2079,6 +2203,11 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 assertTrue("row " + i + " is smaller than its touch target", row.getHeight() >= minTouch);
             }
             TextView title = row.findViewById(android.R.id.title);
+            if (item instanceof app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference
+                    && ((app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference) item).isHero()) {
+                assertPageName(title);
+                continue;
+            }
             if (title != null && title.getLayout() != null) assertTextFits(title);
             TextView summary = row.findViewById(android.R.id.summary);
             if (summary != null && summary.getLayout() != null) assertTextFits(summary);
@@ -2112,7 +2241,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             if (list.getAdapter().getItem(i) == target) position = i;
         }
         assertTrue(position >= 0);
-        assertTrue(list.performItemClick(list.getChildAt(position), position, list.getAdapter().getItemId(position)));
+        list.setSelection(position);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()), position, list.getAdapter().getItemId(position)));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertNotNull(dialog);
@@ -2149,6 +2280,13 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
      * nothing.
      */
     private static void assertBackArrowPointsTheWayTheReaderReads(View root) {
+        ListView list = root.findViewById(android.R.id.list);
+        int first = list.getFirstVisiblePosition();
+        int top = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop();
+        list.setSelection(0);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        forceRtl(root);
+        layout(root, root.getWidth(), root.getHeight());
         View toolbar = root.findViewWithTag("hushfeed_toolbar");
         assertNotNull("the page has no toolbar, so this proves nothing", toolbar);
         View back = ((android.view.ViewGroup) toolbar).getChildAt(0);
@@ -2158,6 +2296,10 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         assertNotNull("the back button carries no glyph", arrow);
         assertEquals("the arrow in the captured picture still points the other way",
                 View.LAYOUT_DIRECTION_RTL, arrow.getLayoutDirection());
+        list.setSelectionFromTop(first, top);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        forceRtl(root);
+        layout(root, root.getWidth(), root.getHeight());
     }
 
     private static void forceRtl(View view) {
@@ -2181,7 +2323,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             ListView list = page.getView().findViewById(android.R.id.list);
             int position = positionOf(list, "action_included_diagnostics");
             assertTrue("the Included diagnostics row is gone", position >= 0);
-            list.performItemClick(list.getChildAt(position), position,
+            list.setSelection(position);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()), position,
                     list.getAdapter().getItemId(position));
 
             android.app.AlertDialog dialog =
@@ -2338,6 +2482,8 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                             android.content.Context.INPUT_METHOD_SERVICE));
             assertTrue("the keyboard was not asked for", keyboard.isSoftInputVisible());
 
+            ((ListView) page.getView().findViewById(android.R.id.list)).setSelection(0);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
             View back = viewWithContentDescription(page.getView(), "Back");
             assertNotNull("the search page has no Back in its header", back);
             assertTrue(back.performClick());
@@ -2345,6 +2491,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
 
             assertFalse("Back left the keyboard up over the next page", keyboard.isSoftInputVisible());
+            assertFalse("Back left settings instead of closing inline search", activity.isFinishing());
+            assertTrue(home.findPreference("action_search_settings") instanceof SettingsSearchEntryPreference);
+            assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
             assertSame("Back did not return to the settings home", home,
                     activity.getFragmentManager().findFragmentById(android.R.id.content));
         }
@@ -2491,6 +2640,42 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         }
     }
 
+    /** #507: Latest time waits on two switches and names the one still off, the same way. */
+    @Test public void theLatestTimeRowNamesTheStreakSwitchThatIsActuallyOff() throws Exception {
+        boolean streak = SettingsStatus.autoStreakEnabled;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.autoStreakEnabled = true;
+            Settings.AUTO_STREAK.save(true);
+            Settings.AUTO_STREAK_RANDOM.save(false);
+            TikTokPreferenceFragment page = attachSection(activity, "INBOX");
+            Preference latest = findPreference(page.getPreferenceScreen(), "Latest time");
+            assertNotNull("the Latest time row is not on the page", latest);
+            assertNotNull("the Random time row is not on the page",
+                    findPreference(page.getPreferenceScreen(), "Random time each day"));
+            assertFalse(latest.isEnabled());
+            String randomOff = String.valueOf(latest.getSummary());
+            assertTrue("the row named a switch that is already on: " + randomOff,
+                    randomOff.endsWith("Turn on Random time each day first."));
+
+            Settings.AUTO_STREAK_RANDOM.save(true);
+            Settings.AUTO_STREAK.save(false);
+            refreshAvailability(page);
+            String streakOff = String.valueOf(latest.getSummary());
+            assertTrue("with Random on, the streak switch is the one named: " + streakOff,
+                    streakOff.endsWith("Turn on Keep a streak going first."));
+
+            Settings.AUTO_STREAK.save(true);
+            refreshAvailability(page);
+            assertTrue("both on and the row is still greyed", latest.isEnabled());
+        } finally {
+            Settings.AUTO_STREAK.resetToDefault();
+            Settings.AUTO_STREAK_RANDOM.resetToDefault();
+            SettingsStatus.autoStreakEnabled = streak;
+        }
+    }
+
     /** A row waiting on a text field says what to put in it, not which switch to turn on. */
     @Test public void theYtdlnisRowsSayWhatToPutInTheField() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -2516,7 +2701,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
-            android.preference.PreferenceScreen screen = attachSection(activity, "PLAYBACK").getPreferenceScreen();
+            PreferenceGroup screen = menuGroup(attachSection(activity, "PLAYBACK"), "section_playback");
             for (String title : new String[]{"Pause the video while comments are open", "Stay on the video in full screen"}) {
                 String heading = null;
                 for (int index = 0; index < screen.getPreferenceCount(); index++) {
@@ -2528,6 +2713,25 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 }
                 assertEquals(title + " sits under the wrong heading", "Staying on a video", heading);
             }
+        }
+    }
+
+    @Test public void automaticLiveRecordingDefaultsOffAndNeedsRecordLiveEnabled() throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            Settings.RECORD_LIVE.save(false);
+            Settings.AUTO_RECORD_LIVE.resetToDefault();
+            TikTokPreferenceFragment page = attachSection(activity, "PLAYBACK");
+            Preference row = findPreference(page.getPreferenceScreen(), "Automatically record LIVEs you enter");
+            assertNotNull(row);
+            assertFalse(((android.preference.SwitchPreference) row).isChecked());
+            assertFalse("the automatic option must wait for Record LIVEs you watch", row.isEnabled());
+            Settings.RECORD_LIVE.save(true);
+            assertTrue(Settings.AUTO_RECORD_LIVE.isAvailable());
+        } finally {
+            Settings.AUTO_RECORD_LIVE.resetToDefault();
+            Settings.RECORD_LIVE.resetToDefault();
         }
     }
 
@@ -2553,6 +2757,37 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         } finally {
             Settings.DEFAULT_SPEED_ENABLED.resetToDefault();
             SettingsStatus.playbackSpeedEnabled = speed;
+        }
+    }
+
+    /**
+     * #555: Double tap greys while Double tap by corner is on, since each corner has its own choice
+     * then. Its note said "Turn on Double tap by corner first." over a switch that was already on.
+     */
+    @Test public void aRowGreyedByASwitchBeingOnSaysToTurnItOff() throws Exception {
+        boolean doubleTap = SettingsStatus.doubleTapEnabled;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.doubleTapEnabled = true;
+            Settings.DOUBLE_TAP_SPLIT_ZONES.save(true);
+            TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+            Preference plain = findPreference(page.getPreferenceScreen(), "Double tap");
+            Preference corners = findPreference(page.getPreferenceScreen(), "Double tap by corner");
+            assertNotNull("the Double tap row is not on the page", plain);
+            assertNotNull("the Double tap by corner row is not on the page", corners);
+            assertFalse("Double tap stayed live with the corners on", plain.isEnabled());
+            String[] lines = String.valueOf(plain.getSummary()).split("\n");
+            assertEquals("Turn off " + corners.getTitle() + " first.", lines[lines.length - 1]);
+
+            Settings.DOUBLE_TAP_SPLIT_ZONES.save(false);
+            refreshAvailability(page);
+            assertTrue("Double tap stayed greyed with the corners off", plain.isEnabled());
+            String live = String.valueOf(plain.getSummary());
+            assertFalse("the note is still on the row: " + live, live.contains(" first."));
+        } finally {
+            Settings.DOUBLE_TAP_SPLIT_ZONES.resetToDefault();
+            SettingsStatus.doubleTapEnabled = doubleTap;
         }
     }
 
@@ -2619,7 +2854,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         }
     }
 
-    @Test public void metraThemeKeepsFlatRowsCompactHeadersAndPinkSwitchThumbs() throws Exception {
+    @Test public void metraThemeUsesReadableCategoryCardsAndDistinctSwitchStates() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -2629,28 +2864,20 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             ListView list = home.getView().findViewById(android.R.id.list);
             View menu = list.getAdapter().getView(positionOf(list, "section_feed_filter"), null, list);
             TextView title = menu.findViewById(android.R.id.title);
-            assertEquals(15.5f, title.getTextSize() / activity.getResources().getDisplayMetrics().scaledDensity, .01f);
-            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(480, 72,
-                    android.graphics.Bitmap.Config.ARGB_8888);
-            menu.getBackground().setBounds(0, 0, 480, 72);
-            menu.getBackground().draw(new android.graphics.Canvas(bitmap));
-            assertEquals("the row still draws an enclosing card at its edge",
-                    app.morphe.extension.tiktok.settings.preference.SettingsUi.background(), bitmap.getPixel(0, 10));
-            assertEquals("the flat rows lost their divider",
-                    app.morphe.extension.tiktok.settings.preference.SettingsUi.divider(), bitmap.getPixel(240, 71));
-            bitmap.recycle();
+            assertEquals(16f, title.getTextSize() / activity.getResources().getDisplayMetrics().scaledDensity, .01f);
+            assertNotNull("the category card lost its background", menu.getBackground());
 
             TikTokPreferenceFragment page = openMenu(activity, home, "section_feed_filter");
             layout(page.getView(), 480, 960);
             TextView heading = page.getView().findViewWithTag("hushfeed_page_title");
-            assertEquals(17f, heading.getTextSize() / activity.getResources().getDisplayMetrics().scaledDensity, .01f);
-            assertTrue("the section still has a separate display header", heading.getBottom() <= 56);
+            assertNotNull("the page title is missing", heading);
+            assertTextFits(heading);
 
             android.widget.Switch control = new android.widget.Switch(activity);
             app.morphe.extension.tiktok.settings.preference.SettingsUi.styleSwitch(control);
             int[] checked = {android.R.attr.state_enabled, android.R.attr.state_checked};
-            assertEquals("enabled switches lost Metra's pink thumb",
-                    app.morphe.extension.tiktok.settings.preference.SettingsUi.accent(),
+            assertEquals("the adopted switch lost its white checked thumb",
+                    android.graphics.Color.WHITE,
                     trackColour(control.getThumbDrawable(), checked));
             assertNotEquals("the switch thumb and track have the same fill",
                     trackColour(control.getThumbDrawable(), checked), trackColour(control.getTrackDrawable(), checked));
@@ -2659,7 +2886,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
 
     @Test @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
     public void lightMetraThemeKeepsTheSameLayoutAndControls() throws Exception {
-        metraThemeKeepsFlatRowsCompactHeadersAndPinkSwitchThumbs();
+        metraThemeUsesReadableCategoryCardsAndDistinctSwitchStates();
     }
 
     /** What the track paints in the state given, at its centre. */

@@ -6,34 +6,46 @@
  */
 package app.morphe.patches.tiktok.interaction.downloads
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import app.morphe.util.addInstruction
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addInstructionsWithLabels
+import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.tiktok.interaction.blockauthor.blockAuthorPatch
 import app.morphe.patches.tiktok.interaction.engagement.ProfileGridHolderBindFingerprint
 import app.morphe.patches.tiktok.interaction.engagement.profileGridCountPatch
 import app.morphe.patches.tiktok.interaction.sharesheet.SHARE_SAVE_COVER
+import app.morphe.patches.tiktok.interaction.sharesheet.SHARE_SAVE_EPISODES
+import app.morphe.patches.tiktok.interaction.sharesheet.SHARE_SAVE_SOUND
 import app.morphe.patches.tiktok.interaction.sharesheet.addOwnedShareAction
 import app.morphe.patches.tiktok.interaction.sharesheet.ownedShareActionsPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
+import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.shared.requireLocals
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
-import app.morphe.patcher.util.numberOfParameterRegisters
+import app.morphe.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val VIDEO = "Lcom/ss/android/ugc/aweme/feed/model/Video;"
@@ -149,13 +161,13 @@ private fun Method.containsString(value: String) =
 
 private object OwnProfileAvatarLongPressFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("long_press", "long_hold_head", "photo", "video").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("long_press", "long_hold_head", "photo", "video"),
     custom = { method, classDef -> method.isAvatarLongPressHandler(classDef) },
 )
 
 private object OtherProfileAvatarLongPressFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("long_press", "long_hold_head").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("long_press", "long_hold_head"),
     custom = { method, classDef ->
         method.isAvatarLongPressHandler(classDef) && !method.containsString("photo")
     },
@@ -205,7 +217,7 @@ internal fun requireStoryBindMethods(matches: Iterable<MutableMethod>): List<Mut
 }
 
 private object StartDownloadFingerprint : Fingerprint(
-    strings = listOf("download_method", "download_action").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("download_method", "download_action"),
     parameters = listOf("Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "Landroid/content/Context;", "I", "Ljava/lang/String;", "Z", "Lcom/ss/android/ugc/aweme/sharer/model/SharePackage;"),
     returnType = "V",
 )
@@ -236,8 +248,67 @@ internal fun Method.isPhotoSaveJob(classDef: ClassDef): Boolean {
 private object PhotoSaveJobFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("L", STRING, STRING, "L", AWEME, SET, "L", "Z", FUNCTION1, "I"),
+    // The job reads the post's id. The call narrows the search to classes that make it.
+    filters = listOf(methodCall(definingClass = AWEME, name = "getAid")),
     custom = { method, classDef -> method.isPhotoSaveJob(classDef) },
 )
+
+/**
+ * Hands the photo save job everything it was given, so the extension can hold it for the
+ * already-saved check and start it again unchanged (#197). The live-video flag goes over as an
+ * int, since a hook never takes a boolean.
+ */
+internal fun MutableMethod.interceptPhotoSaveJob() {
+    check(implementation != null && numberOfParameterRegisters == 10) {
+        "Advanced downloads: the photo save job no longer takes ten single-register arguments."
+    }
+    requireLocals("Advanced downloads", 1)
+    addInstructionsWithLabels(0, """
+        invoke-static/range { p0 .. p9 }, ${EXTENSION}OriginalPhotos;->startPhotoJob(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/Set;Ljava/lang/Object;ILjava/lang/Object;I)Z
+        move-result v0
+        if-eqz v0, :original
+        return-void
+    """, ExternalLabel("original", getInstruction(0)))
+}
+
+private const val OBJECT = "Ljava/lang/Object;"
+
+/**
+ * The coroutine that copies a photo save's files to the gallery. On Android 10 and later it
+ * returns the content Uris that landed (null before that), and the post it belongs to is still
+ * the job's static one when it does.
+ */
+internal fun Method.isPhotoGalleryCopy(): Boolean =
+    name == "invokeSuspend" && returnType == OBJECT &&
+        parameterTypes.map(CharSequence::toString) == listOf(OBJECT) &&
+        containsString(".copyMultiPhotoToGallery")
+
+internal object PhotoGalleryCopyFingerprint : Fingerprint(
+    name = "invokeSuspend",
+    returnType = OBJECT,
+    parameters = listOf(OBJECT),
+    filters = listOf(string(".copyMultiPhotoToGallery", StringComparisonType.CONTAINS)),
+    custom = { method, _ -> method.isPhotoGalleryCopy() },
+)
+
+/**
+ * Reports what the gallery copy hands back, right before each return. The copy itself goes over
+ * first: TikTok runs the same copy for a DM's or a share's photos, and only the job's own is
+ * handed the job's static map.
+ */
+internal fun MutableMethod.recordPhotoGalleryCopy() {
+    check(isPhotoGalleryCopy()) { "Advanced downloads: unexpected gallery copy signature or markers." }
+    findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN_OBJECT }.forEach { index ->
+        val landed = getInstruction<OneRegisterInstruction>(index).registerA
+        addInstructionsAtControlFlowLabel(
+            index,
+            """
+                invoke-static/range { p0 .. p0 }, ${EXTENSION}NativePhotoSaves;->copyEnding(Ljava/lang/Object;)V
+                invoke-static/range { v$landed .. v$landed }, ${EXTENSION}NativePhotoSaves;->copied(Ljava/lang/Object;)V
+            """,
+        )
+    }
+}
 
 private val PHOTO_VIDEO_CONVERSION_STRINGS = listOf(
     "photo_mode_save_image_as_video", "photo_mode_save_live_photo_as_video", "saveImageAsVideo start aid=",
@@ -252,7 +323,7 @@ internal fun Method.isPhotoVideoConversion(): Boolean =
 internal object PhotoVideoConversionFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(AWEME, STRING, FUNCTION1),
-    strings = PHOTO_VIDEO_CONVERSION_STRINGS.map { string(it, StringComparisonType.CONTAINS) },
+    strings = PHOTO_VIDEO_CONVERSION_STRINGS,
     custom = { method, _ -> method.isPhotoVideoConversion() },
 )
 
@@ -274,16 +345,18 @@ val advancedDownloadsPatch = bytecodePatch(
     name = "Advanced downloads",
     description = "Adds more ways to save: pick the video quality, save full-size photos, the " +
         "sound on its own or a photo post as one video, hold a profile picture or story to save " +
-        "it, save a story or a video's cover from the share sheet, and pick videos on a profile " +
-        "grid to save in one run. Video quality starts at Highest, retaining Metra's existing " +
-        "default. Configure these controls in " +
-        "Metra settings > Downloads.",
+        "it, save a story, a video's cover or a mini drama's episodes from the share sheet, put " +
+        "a save button on the video, and pick videos on a profile grid to save in one run (or " +
+        "delete your own picked posts). " +
+        "Starts off. Turn it on in " +
+        "Metra settings > Downloads. The save button's switch is in Feed screen > Buttons " +
+        "on videos.",
 ) {
     category("Downloads")
     compatibleWith(*AppCompatibilities.tiktok())
     // The grid cell's count, for the check mark on videos saved here. The native Report carrier,
-    // for the share sheet's Save cover (#146).
-    dependsOn(settingsPatch, sharedExtensionPatch, profileGridCountPatch, ownedShareActionsPatch)
+    // for the share sheet's Save cover (#146). The on-video controls, for the save button (#299).
+    dependsOn(settingsPatch, sharedExtensionPatch, profileGridCountPatch, ownedShareActionsPatch, blockAuthorPatch)
     execute {
         listOf(DownloadAddressFingerprint, CleanDownloadAddressFingerprint).forEach { fingerprint ->
             fingerprint.method.apply {
@@ -307,19 +380,16 @@ val advancedDownloadsPatch = bytecodePatch(
         }
         // A photo post's own saves, which the start above never sees on 47.0.3. The job is
         // handed the post (p4), the photos asked for (p5) and the live-video flag (p7); the
-        // extension keeps a live photo's video and anything it can't take TikTok's.
-        PhotoSaveJobFingerprint.method.apply {
-            requireLocals("Advanced downloads", 3)
-            addInstructionsWithLabels(0, """
-                move-object/from16 v0, p4
-                move-object/from16 v1, p5
-                move/from16 v2, p7
-                invoke-static { v0, v1, v2 }, ${EXTENSION}OriginalPhotos;->startPhotos(Ljava/lang/Object;Ljava/util/Set;Z)Z
-                move-result v0
-                if-eqz v0, :original
-                return-void
-            """, ExternalLabel("original", getInstruction(0)))
+        // extension keeps a live photo's video and anything it can't take TikTok's, and with
+        // the already-saved check on it checks and records those too (#197).
+        PhotoSaveJobFingerprint.method.interceptPhotoSaveJob()
+        // Only the record needs the gallery copy, so a build where it moved keeps the rest.
+        val galleryCopy = if (packageMetadata.versionName in declaredVersions()) {
+            PhotoGalleryCopyFingerprint.method
+        } else {
+            PhotoGalleryCopyFingerprint.methodOrNull
         }
+        galleryCopy?.recordPhotoGalleryCopy()
         PhotoVideoConversionFingerprint.method.interceptPhotoVideoConversion()
         ProfileUserResponseFingerprint.method.addInstruction(
             0,
@@ -365,14 +435,20 @@ val advancedDownloadsPatch = bytecodePatch(
                 )
             }
 
-        resolveStoryLongPressTimer().interceptStoryLongPress()
+        holdStoryReleaseForPicker(resolveStoryLongPressTimer().interceptStoryLongPress())
         hookStoryShareSave()
         addOwnedShareAction(SHARE_SAVE_COVER)
+        // Save sound, just the video's sound, right after Save cover in the same row (#562).
+        addOwnedShareAction(SHARE_SAVE_SOUND)
+        // Save episodes on a short drama episode's share sheet: a checklist of the drama (#444).
+        addOwnedShareAction(SHARE_SAVE_EPISODES)
         // The grid cell holder's bind, which the count hook above already found, for picking
         // several posts on a profile, Liked or Favorites grid and saving them in one run (#27).
         ProfileGridHolderBindFingerprint.method.hookGridPick { classDefByOrNull(it)?.superclass }
         // A Favorites collection folder draws its posts with a holder of its own.
         CollectionGridHolderBindFingerprint.method.hookGridPickFromField { classDefByOrNull(it)?.superclass }
+        // Export on someone's Followers and Following lists, read from the rows TikTok loaded (#549).
+        hookFollowListExport()
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableAdvancedDownloads()V")

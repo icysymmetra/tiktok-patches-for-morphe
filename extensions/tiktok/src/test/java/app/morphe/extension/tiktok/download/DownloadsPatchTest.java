@@ -38,6 +38,21 @@ public class DownloadsPatchTest {
         Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
     }
 
+    /**
+     * #605: TikTok's photo post video looked for its gallery copy in DCIM/Camera after the copy
+     * went to the video folder, so it reported a failure with the video saved.
+     */
+    @Test public void thePhotoPostVideoLooksForItsCopyInTheVideoFolder() {
+        assertEquals("/storage/emulated/0/DCIM/TikTok/",
+                DownloadsPatch.galleryVideoFolder("/storage/emulated/0/DCIM/Camera/"));
+        Settings.DOWNLOAD_VIDEO_PATH.save("Movies/Saved");
+        assertEquals("/storage/emulated/0/Movies/Saved/",
+                DownloadsPatch.galleryVideoFolder("/storage/emulated/0/DCIM/Camera/"));
+        assertEquals("a folder that isn't TikTok's camera stays", "/storage/emulated/0/Pictures/",
+                DownloadsPatch.galleryVideoFolder("/storage/emulated/0/Pictures/"));
+        assertEquals(null, DownloadsPatch.galleryVideoFolder(null));
+    }
+
     @Test public void missingNoWatermarkAddressFallsBackToTheFirstUsableVideoModel() {
         Video video = new Video();
         Address broken = new Address(Collections.emptyList());

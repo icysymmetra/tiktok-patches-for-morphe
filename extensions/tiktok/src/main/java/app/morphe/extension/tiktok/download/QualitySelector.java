@@ -9,6 +9,7 @@ package app.morphe.extension.tiktok.download;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.base.model.UrlModel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.regex.Matcher;
@@ -26,12 +27,61 @@ public final class QualitySelector {
      * had: bitRate on 46.2.3, bitRateList on 47.0.3. Reading bitRate alone found nothing on
      * 47.0.3, so every chosen quality fell back to TikTok's own save (S22, 2026-09-23).
      */
-    static Object rawGears(Object video) {
+    public static Object rawGears(Object video) {
         if (video == null) return null;
         Object raw = Reflect.invoke(video, "getRawBitRate");
         if (raw == null) raw = Reflect.readField(video, "bitRateList");
         if (raw == null) raw = Reflect.readField(video, "bitRate");
         return raw;
+    }
+
+    /**
+     * The usual height of TikTok's own file: a rendition past it is taller than a file whose
+     * height isn't listed (#240).
+     */
+    static final int TALL_ENOUGH = 720;
+
+    /**
+     * One of the video's own play addresses, shaped like a gear so the save path takes it as a
+     * pick: it has a name, a play address and a codec code, and nothing else.
+     */
+    public static final class SourceGear {
+        private final String name;
+        private final Object address;
+        private final int codec;
+
+        SourceGear(String name, Object address, int codec) {
+            this.name = name;
+            this.address = address;
+            this.codec = codec;
+        }
+
+        public String getGearName() { return name; }
+        public Object getPlayAddr() { return address; }
+        public int isBytevc1() { return codec; }
+    }
+
+    /** Name, getter, field and codec code of each play address the Video model carries besides its gears. */
+    private static final String[][] SOURCES = {
+            {"play_addr_h264", "getPlayAddrH264", "playAddrValue", "0"},
+            {"h264_play_addr", "getH264PlayAddr", "h264PlayAddrValue", "0"},
+            {"play_addr_bytevc1", "getPlayAddrBytevc1", "playAddrBytevc1Value", "1"},
+    };
+
+    /**
+     * The video's own H.264 and HEVC play addresses (H.264 and HEVC only), each
+     * wrapped as a gear. A source the video lacks has a null address, so a report can say so. The
+     * field is read before the getter: the getters tidy the model's codec fields as they answer.
+     */
+    static List<SourceGear> sources(Object video) {
+        List<SourceGear> found = new ArrayList<>();
+        if (video == null) return found;
+        for (String[] source : SOURCES) {
+            Object address = Reflect.readField(video, source[2]);
+            if (address == null) address = Reflect.invoke(video, source[1]);
+            found.add(new SourceGear(source[0], address, Integer.parseInt(source[3])));
+        }
+        return found;
     }
 
     public static UrlModel download(Object video) {
@@ -47,15 +97,31 @@ public final class QualitySelector {
 
     /** The rendition TikTok's player is to play: any codec, since TikTok decodes them all. */
     public static Object choose(List<?> gears, String mode) {
-        return choose(gears, mode, false);
+        return choose(gears, mode, null);
+    }
+
+    /**
+     * Which of the renditions other players open a saved file is made from, by the download
+     * codec setting (#400). Automatic takes H.264 over HEVC at the same height, since nearly every
+     * player opens it. HEVC first takes the HEVC one there, often the sharper file at that height
+     * (TikTok can serve its H.264 at a lower bitrate). H.264 only never saves HEVC.
+     */
+    enum FileCodec {
+        H264_FIRST, HEVC_FIRST, H264_ONLY;
+
+        static FileCodec of(String value) {
+            if ("hevc".equals(value)) return HEVC_FIRST;
+            if ("h264".equals(value)) return H264_ONLY;
+            return H264_FIRST;
+        }
     }
 
     /**
      * The rendition a saved file is made from: only one other players open ({@link #playable}),
-     * and at the same height H.264 over HEVC.
+     * and at the same height the codec the download codec setting puts first.
      */
     static Object chooseForFile(List<?> gears, String mode) {
-        return choose(gears, mode, true);
+        return choose(gears, mode, FileCodec.of(Settings.DOWNLOAD_VIDEO_CODEC.get()));
     }
 
     /**
@@ -69,7 +135,7 @@ public final class QualitySelector {
         Object chosen = chooseForFile(gears, mode);
         if (chosen == null || "lowest".equals(mode) || "medium".equals(mode)) return chosen;
         int chosenHeight = height(chosen);
-        Object tallest = choose(gears, mode, false);
+        Object tallest = choose(gears, mode, null);
         if (tallest == null || height(tallest) <= chosenHeight) return chosen;
         int own = ownHeight(video);
         int asked = "highest".equals(mode) ? 0 : Integer.parseInt(mode);
@@ -91,12 +157,14 @@ public final class QualitySelector {
         return usable(address) ? dimension(address) : 0;
     }
 
-    private static Object choose(List<?> gears, String mode, boolean forFile) {
+    /** {@code file} is null for playback, which takes any codec. */
+    private static Object choose(List<?> gears, String mode, FileCodec file) {
         if (gears == null || "auto".equals(mode)) return null;
         if ("medium".equals(mode)) {
             List<Object> usable = new ArrayList<>();
             for (Object gear : gears) {
-                if (hasUsableAddress(gear) && (!forFile || playable(gear))) usable.add(gear);
+                if (hasUsableAddress(gear) && (file == null || playable(gear))
+                        && (file != FileCodec.H264_ONLY || codec(gear) == 0)) usable.add(gear);
             }
             java.util.Collections.sort(usable, (a, b) -> {
                 int rank = Integer.compare(height(a), height(b));
@@ -112,12 +180,21 @@ public final class QualitySelector {
             case "1080": case "720": case "540": case "480": case "360": target = Integer.parseInt(mode); break;
             default: return null;
         }
+        // Each gear's height is read once: the name's pattern and the address reads ran for both
+        // sides of every comparison, three player hooks a video, on the main thread (#344).
+        boolean lowest = "lowest".equals(mode);
         Object best = null;
+        int bestHeight = 0;
         for (Object gear : gears) {
             if (!hasUsableAddress(gear)) continue;
-            if (forFile && !playable(gear)) continue;
-            if (target > 0 && height(gear) == 0) continue;
-            if (best == null || better(gear, best, target, "lowest".equals(mode), forFile)) best = gear;
+            if (file != null && !playable(gear)) continue;
+            if (file == FileCodec.H264_ONLY && codec(gear) != 0) continue;
+            int height = height(gear);
+            if (target > 0 && height == 0) continue;
+            if (best == null || better(gear, height, best, bestHeight, target, lowest, file)) {
+                best = gear;
+                bestHeight = height;
+            }
         }
         return best;
     }
@@ -143,14 +220,19 @@ public final class QualitySelector {
         return code == 0 || code == 1;
     }
 
-    private static boolean better(Object candidate, Object current, int target, boolean lowest, boolean forFile) {
-        int a = height(candidate), b = height(current);
+    private static boolean better(Object candidate, int a, Object current, int b,
+                                  int target, boolean lowest, FileCodec file) {
         if (target > 0) {
             if ((a <= target) != (b <= target)) return a <= target;
             if (a != b) return a <= target ? a > b : a < b;
         }
-        // At the same height, the file more players can open: H.264 over HEVC.
-        if (forFile && a == b && codec(candidate) != codec(current)) return codec(candidate) < codec(current);
+        // At the same height, the codec the setting puts first. A file is only ever H.264 (0) or
+        // HEVC (1) here, since ByteVC2 never gets this far.
+        if (file != null && a == b && codec(candidate) != codec(current)) {
+            return file == FileCodec.HEVC_FIRST
+                ? codec(candidate) > codec(current)
+                : codec(candidate) < codec(current);
+        }
         int compare = Integer.compare(a, b);
         if (compare == 0) compare = Long.compare(number(candidate, "getBitRate", "bitRate"), number(current, "getBitRate", "bitRate"));
         if (compare == 0) compare = Long.compare(size(candidate), size(current));
@@ -162,6 +244,11 @@ public final class QualitySelector {
         String name = Reflect.string(gear, "getGearName", "gearName");
         int height = height(gear);
         return (name == null || name.isEmpty() ? "unnamed" : name) + (height > 0 ? " " + height + "p" : "");
+    }
+
+    /** A gear's bitrate in the unit TikTok gives it, or 0 when it doesn't say. */
+    public static long bitRateOf(Object gear) {
+        return number(gear, "getBitRate", "bitRate");
     }
 
     /** A gear's size as the shorter side, from its name or its address, or 0. */
@@ -179,7 +266,7 @@ public final class QualitySelector {
     }
 
     /** An address's size as the shorter side, or the one side it gives, or 0. */
-    private static int dimension(Object address) {
+    static int dimension(Object address) {
         long width = number(address, "getWidth", "width"), height = number(address, "getHeight", "height");
         return (int) (width > 0 && height > 0 ? Math.min(width, height) : Math.max(width, height));
     }

@@ -7,8 +7,10 @@
  */
 package app.morphe.patches.tiktok.profile
 
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -69,7 +71,7 @@ internal fun Method.isProfileBackgroundGate(): Boolean =
     returnType == "Z" && parameterTypes.map(CharSequence::toString) == listOf("Z") && implementation != null
 
 /**
- * The left-aligned avatar layout check the gate asks on both branches (`X.0ClT.LIZLLL()` on
+ * The left-aligned avatar layout check the gate asks on both branches (`X.0EMU.LIZLLL()` on
  * 47.1.4): the one static no-argument boolean it calls, or null when there isn't exactly one.
  * A background drawn without that layout lands in the wrong place, so the switch stands in for
  * the allow list only and still asks this.
@@ -112,6 +114,16 @@ internal fun ClassDef.profileBackgroundAllowListRead(): Pair<Method, Int>? {
 
 private const val ALLOW_LIST_KEY = "profile_bg_in_allow_list"
 
+/**
+ * The classes with a method reading [key], found through the patcher's string index. One
+ * fingerprint per key rather than a filter taking either: patcher 1.15.1 can't index a filter
+ * with alternatives, and walked every method in the app for it (17 s against 0.4 s).
+ */
+private class ProfileBackgroundGateFingerprint(key: String) : Fingerprint(
+    strings = listOf(key),
+    custom = { _, classDef -> classDef.isProfileBackgroundGateHolder() },
+)
+
 @Suppress("unused")
 val profileBackgroundPatch = bytecodePatch(
     // A literal, not PATCH: the README and default-selection tests find patches by reading it.
@@ -124,11 +136,13 @@ val profileBackgroundPatch = bytecodePatch(
 ) {
     category("Interaction")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
-        val holders = mutableListOf<ClassDef>()
-        classDefForEach { classDef -> if (classDef.isProfileBackgroundGateHolder()) holders += classDef }
+        val holders = PROFILE_BACKGROUND_KEYS
+            .flatMap { ProfileBackgroundGateFingerprint(it).matchAllOrNull().orEmpty() }
+            .map { it.originalClassDef }
+            .distinctBy { it.type }
         val holder = holders.singleOrNull() ?: throw PatchException(
             "$PATCH: expected one class holding the profile background gate (reading " +
                 "${PROFILE_BACKGROUND_KEYS.joinToString()}, with a (boolean) -> boolean gate and a " +

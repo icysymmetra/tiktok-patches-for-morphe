@@ -5,24 +5,32 @@ import app.morphe.takes
 import app.morphe.patches.tiktok.feedfilter.COMMENT_TOP_BAR_BRIDGE_BASE
 import app.morphe.patches.tiktok.feedfilter.TAKO_COMMENT_TOP_BAR_BRIDGE
 import app.morphe.patches.tiktok.feedfilter.TAKO_COMMENT_TOP_BAR_SERVICE
+import app.morphe.patches.tiktok.feedfilter.TAKO_TOP_ICON_ASSEM
 import app.morphe.patches.tiktok.feedfilter.COLD_START_STORES
 import app.morphe.patches.tiktok.feedfilter.coldStartCall
+import app.morphe.patches.tiktok.feedfilter.coldStartHelperCalls
 import app.morphe.patches.tiktok.feedfilter.coldStartOrchestrators
 import app.morphe.patches.tiktok.feedfilter.countColdStartFeedItemListStores
 import app.morphe.patches.tiktok.feedfilter.isCommentTopBarCanShow
 import app.morphe.patches.tiktok.feedfilter.isTakoSearchEntranceInflater
 import app.morphe.patches.tiktok.feedfilter.takoSearchEntranceVariants
+import app.morphe.patches.tiktok.feedfilter.branchTarget
+import app.morphe.patches.tiktok.feedfilter.codeAddresses
 import app.morphe.patches.tiktok.interaction.copyids.BASE_SHARE_PACKAGE
 import app.morphe.patches.tiktok.interaction.copyids.BioBindFingerprint
 import app.morphe.patches.tiktok.interaction.copyids.SHARE_APPS_MARKER
 import app.morphe.patches.tiktok.interaction.copyids.SHARE_PANEL_MARKER
 import app.morphe.patches.tiktok.interaction.copyids.SIGNATURE_COMPONENT
+import app.morphe.patches.tiktok.interaction.copyids.TRANSLATED_SIGNATURE_COMPONENT
+import app.morphe.patches.tiktok.interaction.copyids.TranslatedBioBindFingerprint
 import app.morphe.patches.tiktok.interaction.copyids.bioTextField
 import app.morphe.patches.tiktok.interaction.copyids.resolveShareAppsPanel
 import app.morphe.patches.tiktok.interaction.copyids.sharePackageField
 import app.morphe.patches.tiktok.interaction.downloads.drawsCommentImageWatermark
 import app.morphe.patches.tiktok.interaction.sharesheet.ShareSnapshotFingerprint
 import app.morphe.patches.tiktok.interaction.sharesheet.resolveSharePanel
+import app.morphe.patches.tiktok.interaction.searchsuggestions.MIDDLE_PAGE_SCHEMA_KEY
+import app.morphe.patches.tiktok.interaction.searchsuggestions.isMiddlePageSchemaReader
 import app.morphe.patches.tiktok.interaction.searchsuggestions.isSearchRewardsAccessor
 import app.morphe.patches.tiktok.interaction.speed.playerManagerSpeedBoundary
 import app.morphe.patches.tiktok.misc.settings.isSettingsComposeRowsMethod
@@ -32,10 +40,18 @@ import app.morphe.patches.tiktok.interaction.exactcounts.COMPACT_COUNT_FORMATTER
 import app.morphe.patches.tiktok.interaction.exactcounts.COUNT_FORMATTERS
 import app.morphe.patches.tiktok.interaction.exactcounts.CompactCountFormatterFingerprint
 import app.morphe.patches.tiktok.interaction.exactcounts.CountFormatterFingerprint
+import app.morphe.patches.tiktok.interaction.exactcounts.LIVE_COUNT_FORMATTERS
+import app.morphe.patches.tiktok.interaction.exactcounts.LiveCountDisplayFingerprint
+import app.morphe.patches.tiktok.interaction.exactcounts.SupporterScoreTextFingerprint
+import app.morphe.patches.tiktok.interaction.exactcounts.hookCountFormatter
+import app.morphe.patches.tiktok.interaction.exactcounts.hookSupporterScoreText
 import app.morphe.patches.tiktok.interaction.exactcounts.isCountFormatter
+import app.morphe.patches.tiktok.interaction.exactcounts.isLiveCountFormatter
+import app.morphe.patches.tiktok.interaction.exactcounts.supporterScoreField
 import app.morphe.patches.tiktok.interaction.engagement.ProfileGridBindFingerprint
 import app.morphe.patches.tiktok.interaction.engagement.ProfileGridHolderBindFingerprint
 import app.morphe.patches.tiktok.interaction.engagement.gridCountSite
+import app.morphe.patches.tiktok.interaction.engagement.holderCountShows
 import app.morphe.patches.tiktok.interaction.engagement.holderCountSites
 import app.morphe.patches.tiktok.interaction.feedtoolbar.SidebarIconViewFingerprint
 import app.morphe.patches.tiktok.interaction.feedtoolbar.isToolbarEnabledCheck
@@ -64,6 +80,7 @@ import app.morphe.patches.tiktok.misc.commenttools.resolveCompactCommentHeader
 import app.morphe.patches.tiktok.misc.commenttools.resolveLikeTouchListener
 import app.morphe.patches.tiktok.interaction.videooverlays.*
 import app.morphe.patches.tiktok.interaction.quality.ForceHdrOffFingerprint
+import app.morphe.patches.tiktok.interaction.quality.adaptiveModelSetters
 import app.morphe.patches.tiktok.interaction.quality.SimVideoSetBitRateFingerprint
 import app.morphe.patches.tiktok.interaction.quality.SimVideoUrlModelSetBitRateFingerprint
 import app.morphe.patches.tiktok.interaction.quality.SIM_BIT_RATE
@@ -71,18 +88,25 @@ import app.morphe.patches.tiktok.interaction.quality.requireGearCodecField
 import app.morphe.patches.tiktok.interaction.quality.requirePlayerGearSetter
 import app.morphe.patches.tiktok.misc.comment.BIO_EDITOR_CLASSES
 import app.morphe.patches.tiktok.misc.comment.CommentInputLimitFingerprint
+import app.morphe.patches.tiktok.misc.comment.HashtagCapFingerprint
 import app.morphe.patches.tiktok.misc.comment.REPOST_NOTE_INPUTS
+import app.morphe.patches.tiktok.misc.comment.UploadRecoverViewFingerprint
 import app.morphe.patches.tiktok.misc.comment.bioLimitConstants
+import app.morphe.patches.tiktok.misc.comment.hashtagCapCalls
 import app.morphe.patches.tiktok.misc.comment.lengthFilterConstructions
 import app.morphe.patches.tiktok.misc.comment.repostNoteInputFingerprints
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -96,6 +120,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+/** The score a LIVE supporters list row carries, as the server sent it (#552). */
+private const val RANK_SCORE = "Lcom/bytedance/android/livesdk/rank/api/model/Rank;->score:J"
 
 /**
  * Instruction-level anchors the patches use on TikTok remain unique on every
@@ -137,6 +164,31 @@ class TikTokPatchAnchorsMatchFixturesTest {
     }
 
     /**
+     * Issue #610. The search page's address has one reader on every build, and its built-in
+     * address still names its sections through ab_params, which is what the Popular LIVE switch
+     * reads. The reader returns on every path, so each return carries the note.
+     */
+    @Test
+    fun `search page address reader stays unique and names its sections on every retained fixture`() {
+        for (apk in fixtures()) {
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val readers = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .flatMap { it.methods.asSequence() }
+                .filter(::isMiddlePageSchemaReader).toList()
+            assertEquals("${apk.name}: search page address readers ${readers.map { it.definingClass }}", 1, readers.size)
+            val code = readers.single().implementation!!.instructions.toList()
+            assertTrue("${apk.name}: the reader never returns the address",
+                code.any { it.opcode == Opcode.RETURN_OBJECT })
+            val strings = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? StringReference }
+                .map { it.string }
+            assertTrue("${apk.name}: the reader lost its key", MIDDLE_PAGE_SCHEMA_KEY in strings)
+            assertTrue("${apk.name}: the built-in address no longer names its sections: $strings",
+                strings.any { it.startsWith("aweme://lynxview/") && "ab_params=" in it })
+        }
+    }
+
+    /**
      * Issue #23. The Save media button finds the sticker sheet's actions by the sheet's shape:
      * exactly one set of two or more fields sharing a TextView-descended type. The type itself is
      * renamed on every build (0GSy, 1AWY, 1D84, 0CNa, 02Lg), which is what broke the old lookup.
@@ -171,10 +223,23 @@ class TikTokPatchAnchorsMatchFixturesTest {
                     }
             }
             assertEquals("${apk.name}: sticker preview row", 1, rows.size)
-            val groups = rows.single().fields
-                .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && descendsFrom(it.type, "Landroid/widget/TextView;") }
+            // 47.7.2 added a "more stickers" section: plain TuxTextView titles beside the caption and
+            // a third button, so the runtime takes the like-typed siblings under one parent. What the
+            // row keeps on every build is one TikTok subclass of TuxTextView for its buttons, and the
+            // main bind configures exactly two of them, the action pair.
+            val row = rows.single()
+            val tux = "Lcom/bytedance/tux/input/TuxTextView;"
+            val groups = row.fields
+                .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type != tux && descendsFrom(it.type, tux) }
                 .groupBy { it.type }.filterValues { it.size >= 2 }
             assertEquals("${apk.name}: like typed action fields ${groups.keys}", 1, groups.size)
+            val bind = row.methods.single { method ->
+                method.parameterTypes.map(CharSequence::toString).drop(1) == listOf("Z", "Ljava/lang/String;", "Ljava/util/Map;")
+            }
+            val bound = bind.implementation!!.instructions
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .filter { it.definingClass == row.type && it.type == groups.keys.single() }.map { it.name }.toSet()
+            assertEquals("${apk.name}: the bind's action pair", 2, bound.size)
         }
     }
 
@@ -258,6 +323,48 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 takoGate.implementation!!.instructions.any {
                     it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0
                 })
+        }
+    }
+
+    /**
+     * PR #475. The home top bar's Tako icon assem keeps one onCreate that opens with its super
+     * call, has no try block or branch onto the guard's spot, has a local for the answer, and
+     * still adds its callback to a ConcurrentLinkedDeque, the step the guard skips. onDestroy
+     * removes it again, which is a no-op for a callback that was never added.
+     */
+    @Test
+    fun `the home top bar Tako icon assem keeps a guardable onCreate on every retained fixture`() {
+        val deque = "Ljava/util/concurrent/ConcurrentLinkedDeque;"
+        val apks = fixtures()
+        for (apk in apks) {
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val assem = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .singleOrNull { it.type == TAKO_TOP_ICON_ASSEM }
+            assertNotNull("${apk.name}: no $TAKO_TOP_ICON_ASSEM", assem)
+            val creates = assem!!.methods.filter { it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+            assertEquals("${apk.name}: one onCreate()V", 1, creates.size)
+            val body = creates.single().implementation!!
+            val code = body.instructions.toList()
+            assertEquals("${apk.name}: onCreate opens with its super call", Opcode.INVOKE_SUPER, code.first().opcode)
+            assertTrue("${apk.name}: onCreate has a try block", body.tryBlocks.isEmpty())
+            assertTrue("${apk.name}: onCreate has no local for the guard", body.registerCount - 1 >= 1)
+            val offsets = code.runningFold(0) { at, it -> at + it.codeUnits }
+            val branchTargets = code.withIndex().filter { it.value is OffsetInstruction }
+                .map { offsets[it.index] + (it.value as OffsetInstruction).codeOffset }
+            assertFalse("${apk.name}: something branches onto the instruction after the super call",
+                offsets[1] in branchTargets)
+            assertTrue("${apk.name}: onCreate no longer adds its callback to the config manager's list",
+                code.any {
+                    val target = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    target != null && target.definingClass == deque && target.name == "add"
+                })
+            assertTrue("${apk.name}: onDestroy no longer removes the callback",
+                assem.methods.single { it.name == "onDestroy" && it.parameterTypes.isEmpty() }
+                    .implementation!!.instructions.any {
+                        val target = (it as? ReferenceInstruction)?.reference as? MethodReference
+                        target != null && target.definingClass == deque && target.name == "remove"
+                    })
         }
     }
 
@@ -700,10 +807,107 @@ class TikTokPatchAnchorsMatchFixturesTest {
     }
 
     /**
+     * #552: Show exact counts also hooks TikTok LIVE's own count formatters, found by the gift
+     * coin formatter's log line: six on 48.0.2, each rounding to whole K, M or B, and none taken
+     * by the feed's fingerprints. The class's 1K+ formatter, an at-least figure, stays TikTok's.
+     * The supporters list's score text is one method, and the long it formats is the one its row
+     * is built with from Rank.score.
+     */
+    @Test
+    fun `LIVE count formatters and the supporters score text resolve on every declared build`() {
+        Fixtures.forEachDeclared { apk ->
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }.toList()
+            val coin = classes.flatMap { cls -> cls.methods.filter { LiveCountDisplayFingerprint.takes(it, cls) } }
+            assertEquals("coin formatters", 1, coin.size)
+            val liveClass = classes.single { it.type == coin.single().definingClass }
+            val live = liveClass.methods.filter { it.isLiveCountFormatter() }
+            assertTrue("${live.size} LIVE count formatters", live.size in LIVE_COUNT_FORMATTERS)
+            assertTrue("the coin formatter is one of them", coin.single() in live)
+            assertTrue("the 1K+ formatter stays TikTok's",
+                liveClass.methods.any { it.isCountFormatter() && !it.isLiveCountFormatter() })
+            val feed = classes.flatMap { cls ->
+                cls.methods.filter { CountFormatterFingerprint.takes(it, cls) || CompactCountFormatterFingerprint.takes(it, cls) }
+            }
+            assertTrue("a LIVE formatter the feed's hooks take too", live.none { it in feed })
+
+            val texts = classes.flatMap { cls -> cls.methods.filter { SupporterScoreTextFingerprint.takes(it, cls) } }
+            assertEquals("supporters score texts", 1, texts.size)
+            val field = texts.single().supporterScoreField(liveClass.type)
+            assertNotNull("the score the row text formats", field)
+            val row = classes.single { it.type == field!!.definingClass }
+            // The row's constructor keeps its first long parameter in that field...
+            val init = row.methods.single { m ->
+                m.name == "<init>" && m.implementation!!.instructions.any {
+                    it.opcode == Opcode.IPUT_WIDE && ((it as ReferenceInstruction).reference as FieldReference).name == field!!.name
+                }
+            }
+            val params = init.parameterTypes.map(CharSequence::toString)
+            val firstLong = params.indexOf("J")
+            val thisRegister = init.implementation!!.registerCount -
+                (1 + params.sumOf { if (it == "J" || it == "D") 2 else 1 })
+            val scoreRegister = thisRegister + 1 + params.take(firstLong).sumOf { if (it == "J" || it == "D") 2 else 1 }
+            val stored = init.implementation!!.instructions.single {
+                it.opcode == Opcode.IPUT_WIDE && ((it as ReferenceInstruction).reference as FieldReference).name == field!!.name
+            }
+            assertEquals("the field holds the first long", scoreRegister, (stored as TwoRegisterInstruction).registerA)
+            // ...and the supporters list builds a row from Rank.score.
+            val fromRankScore = classes.any { cls ->
+                cls.methods.any { m -> m.buildsRowFrom(init, firstLong, params, RANK_SCORE) }
+            }
+            assertTrue("a row built from Rank.score", fromRankScore)
+
+            // The hooks land on the real methods: the row sits in a register past v15 on 48.0.2.
+            fun Method.code() = implementation!!.instructions.filter { it.opcode != Opcode.NOP }
+            val text = texts.single()
+            val hookedText = MutableMethod(text).apply { hookSupporterScoreText(field!!) }.code()
+            assertEquals(Opcode.MOVE_OBJECT_FROM16, hookedText[0].opcode)
+            assertEquals("the row is p3", text.implementation!!.registerCount - 1,
+                (hookedText[0] as TwoRegisterInstruction).registerB)
+            assertEquals(Opcode.IGET_WIDE, hookedText[1].opcode)
+            assertEquals(field!!.name, ((hookedText[1] as ReferenceInstruction).reference as FieldReference).name)
+            assertEquals(text.code().size + 6, hookedText.size)
+            assertEquals(text.code().first().opcode, hookedText[6].opcode)
+            live.forEach { formatter ->
+                val hooked = MutableMethod(formatter).apply { hookCountFormatter() }.code()
+                assertEquals("${formatter.name} asks first", "format",
+                    ((hooked[0] as ReferenceInstruction).reference as MethodReference).name)
+                assertEquals(formatter.code().size + 4, hooked.size)
+            }
+        }
+    }
+
+    /** Whether [this] calls [init] with the long at [firstLong] read from [source] just before. */
+    private fun Method.buildsRowFrom(init: Method, firstLong: Int, params: List<String>, source: String): Boolean {
+        val instructions = implementation?.instructions?.toList() ?: return false
+        return instructions.indices.any { at ->
+            val call = instructions[at]
+            val callee = (call as? ReferenceInstruction)?.reference as? MethodReference
+            if (call.opcode != Opcode.INVOKE_DIRECT && call.opcode != Opcode.INVOKE_DIRECT_RANGE) return@any false
+            if (callee == null || callee.definingClass != init.definingClass || callee.name != "<init>" ||
+                callee.parameterTypes.map(CharSequence::toString) != params) return@any false
+            val offset = 1 + params.take(firstLong).sumOf { if (it == "J" || it == "D") 2 else 1 }
+            val register = when (call) {
+                is RegisterRangeInstruction -> call.startRegister + offset
+                is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)[offset]
+                else -> return@any false
+            }
+            val writer = (at - 1 downTo 0).map { instructions[it] }.firstOrNull {
+                it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register
+            }
+            writer?.opcode == Opcode.IGET_WIDE &&
+                ((writer as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}:${it.type}" } == source
+        }
+    }
+
+    /**
      * Show engagement rate hooks the profile grid adapter's bind right after the cell's view count
      * is formatted, and hands the extension the text and the cell's Aweme. One bind per declared
      * build, the item in the register its statistics were asked of, and the text the one the
-     * cell's next setText writes (v1 and v12 on all three builds).
+     * cell's next setText writes (v7 and v12 on 47.9.2, v9 and v13 on 47.8.3, v8 and v13 on
+     * 48.0.2, v9 and v13 on 48.0.4). The register pin is per build; the move-result and setText checks below hold the
+     * site to the dex itself.
      */
     @Test
     fun `profile grid view count site for engagement rate resolves on every declared build`() {
@@ -715,7 +919,7 @@ class TikTokPatchAnchorsMatchFixturesTest {
             assertEquals("profile grid binds", 1, binds.size)
             val bind = binds.single()
             val site = runCatching { bind.gridCountSite() }.getOrElse { throw AssertionError(it.message, it) }
-            assertEquals("text and item registers", 1 to 12, site.textRegister to site.itemRegister)
+            assertEquals("text and item registers", 9 to 13, site.textRegister to site.itemRegister)
             val instructions = bind.implementation!!.instructions.toList()
             val result = instructions[site.insertAt - 1]
             assertEquals(Opcode.MOVE_RESULT_OBJECT, result.opcode)
@@ -750,11 +954,17 @@ class TikTokPatchAnchorsMatchFixturesTest {
             assertTrue("highest first", found.sites.zipWithNext().all { (a, b) -> a.insertAt > b.insertAt })
             val instructions = bind.implementation!!.instructions.toList()
             val thisRegister = bind.implementation!!.registerCount - bind.parameters.size - 1
-            val views = found.sites.map { site ->
+            // Hide view counts on profile grids (#449) swaps these setText calls for the extension's.
+            val shows = runCatching { bind.holderCountShows(found) }.getOrElse { throw AssertionError(it.message, it) }
+            val views = found.sites.mapIndexed { at, site ->
                 val setText = (site.insertAt until instructions.size).first {
                     val reference = (instructions[it] as? ReferenceInstruction)?.reference as? MethodReference
                     reference?.name == "setText" && reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/CharSequence;")
                 }
+                assertEquals("the count's setText", setText, shows[at])
+                // TikTok's play icon goes on the same view before the text, on every way there.
+                assertTrue("the play icon is set before the count",
+                    iconBeforeText(bind, classes, instructions, site.insertAt, setText))
                 val call = instructions[setText] as FiveRegisterInstruction
                 assertEquals("the cell's text is the formatted count", site.textRegister, call.registerD)
                 // The view is the holder's own count field, read right before the call.
@@ -771,17 +981,26 @@ class TikTokPatchAnchorsMatchFixturesTest {
     }
 
     /**
-     * Play SDR instead of HDR hooks TikTok's own HDR-off answer and both player gear setters, one
-     * method each. SdrPlayback counts hdrType 1 and 2 as HDR because SimBitRate.isHdr does.
+     * Play SDR instead of HDR hooks TikTok's own HDR-off answer, both player gear setters and the
+     * four adaptive model setters, one method each (#575). Each model setter is the only writer of
+     * the field it fills, so nothing reaches the engine past the hook. SdrPlayback counts every
+     * hdrType but 0 as HDR because TikTok's own SDR filter, the processUrl step that asks
+     * isForceHdrOff, keeps only the gears whose getHdrType is 0. The feed's adaptive model carries
+     * each entry's `hdr_type` inside `dynamic_video_list`, the keys the model filter reads.
      */
     @Test
-    fun `SDR playback hooks land on one method each and isHdr keeps its HDR types on every fixture`() {
+    fun `SDR playback hooks land on one method each and TikTok's own SDR rule keeps type 0 on every fixture`() {
         val models = "Lcom/ss/android/ugc/playerkit/simapicommon/model/"
         val expected = mapOf(
             ForceHdrOffFingerprint to "Lcom/ss/android/ugc/aweme/video/simplayer/PlayerConfigImpl;->isForceHdrOff()Z",
             SimVideoSetBitRateFingerprint to "${models}SimVideo;->setBitRate(Ljava/util/List;)V",
             SimVideoUrlModelSetBitRateFingerprint to "${models}SimVideoUrlModel;->setBitRate(Ljava/util/List;)V",
-        )
+        ) + adaptiveModelSetters.zip(listOf(
+            "${models}SimVideoUrlModel;->setDashVideoModelMap(Ljava/util/Map;)V",
+            "${models}SimVideoUrlModel;->setDashVideoModelStr(Ljava/lang/String;)V",
+            "${models}SimVideo;->setVideoModelMap(Ljava/util/Map;)V",
+            "${models}SimVideo;->setVideoModelStr(Ljava/lang/String;)V",
+        ))
         for (apk in fixtures()) {
             val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
             val classes = container.dexEntryNames.asSequence()
@@ -792,13 +1011,53 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 }
                 assertEquals("${apk.name}: $signature", listOf(signature), taken.map { it.anchorSignature() })
             }
-            val isHdr = classes.single { it.type == "${models}SimBitRate;" }
-                .methods.single { it.name == "isHdr" && it.parameterTypes.isEmpty() }
-            val instructions = isHdr.implementation!!.instructions.toList()
-            assertEquals("${apk.name}: SimBitRate.isHdr literals", listOf(1, 2, 0),
-                instructions.filterIsInstance<NarrowLiteralInstruction>().map { it.narrowLiteral })
-            assertEquals("${apk.name}: SimBitRate.isHdr reads", List(2) { "${models}SimBitRate;->getHdrType()I" },
-                instructions.filterIsInstance<ReferenceInstruction>().map { it.reference.toString() })
+            val setters = adaptiveModelSetters.map { fingerprint ->
+                classes.flatMap { classDef -> classDef.methods.filter { fingerprint.takes(it, classDef) } }.single()
+            }
+            for (setter in setters) {
+                val field = setter.implementation!!.instructions.single { it.opcode == Opcode.IPUT_OBJECT }
+                    .let { (it as ReferenceInstruction).reference as FieldReference }
+                val writers = classes.flatMap { classDef ->
+                    classDef.methods.filter { method ->
+                        method.implementation?.instructions?.any { instruction ->
+                            instruction.opcode == Opcode.IPUT_OBJECT &&
+                                ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                                    it.definingClass == field.definingClass && it.name == field.name
+                                }
+                        } == true
+                    }
+                }.map { it.anchorSignature() }
+                // SimVideo's getters build their model from the gear list once and keep it.
+                val owner = setter.definingClass
+                assertEquals("${apk.name}: writers of ${field.name} beside ${setter.name}", emptyList<String>(),
+                    writers.filter { it != setter.anchorSignature() && !it.startsWith("$owner->getVideoModel") })
+            }
+            val ownFilter = classes.flatMap { it.methods }.filter { method ->
+                method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                        reference.name == "isForceHdrOff" && reference.definingClass.endsWith("ISimPlayerConfig;")
+                    } == true
+                } == true
+            }
+            val keepsTypeZero = ownFilter.any { method ->
+                val instructions = method.implementation!!.instructions.toList()
+                instructions.indices.any { i ->
+                    ((instructions[i] as? ReferenceInstruction)?.reference as? MethodReference)
+                        ?.toString() == "${models}SimBitRate;->getHdrType()I" &&
+                        instructions.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT &&
+                        instructions.getOrNull(i + 2)?.opcode == Opcode.IF_NEZ &&
+                        (instructions[i + 1] as OneRegisterInstruction).registerA ==
+                        (instructions[i + 2] as OneRegisterInstruction).registerA
+                }
+            }
+            assertTrue("${apk.name}: TikTok's own SDR filter keeps the gears whose getHdrType is 0", keepsTypeZero)
+            val dashMap = classes.single { it.type == "Lcom/ss/android/ugc/aweme/feed/model/DashVideoModelUtil\$Companion;" }
+                .methods.single { it.name == "getDashMapFromVideo" }
+            val strings = dashMap.implementation!!.instructions.mapNotNull {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+            }.toSet()
+            assertTrue("${apk.name}: the adaptive model's keys", strings.containsAll(
+                listOf("dynamic_video", "dynamic_video_list", "hdr_type")))
         }
     }
 
@@ -929,6 +1188,45 @@ class TikTokPatchAnchorsMatchFixturesTest {
     }
 
     /**
+     * Hide subscriber-only videos (#219) asks Aweme.isSubOnlyVideo() by name, so a build that
+     * drops or renames the getter would quietly hide nothing.
+     */
+    @Test
+    fun `the subscriber-only flag resolves on every declared build`() {
+        val awemeType = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+        Fixtures.forEachDeclared { apk ->
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val aweme = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .firstOrNull { it.type == awemeType } ?: throw AssertionError("$awemeType is missing")
+            assertTrue(
+                "Aweme.isSubOnlyVideo()Z is missing",
+                aweme.methods.any { it.name == "isSubOnlyVideo" && it.parameterTypes.isEmpty() && it.returnType == "Z" },
+            )
+        }
+    }
+
+    /**
+     * A save refuses a video whose stream is encrypted for the player's DRM (#544) by asking
+     * Video.enableIntertrustDrm() by name, filled from the feed's is_drm_source. A build that
+     * drops or renames it leaves only the read after the download to catch the locked file.
+     */
+    @Test
+    fun `the DRM source flag resolves on every declared build`() {
+        val videoType = "Lcom/ss/android/ugc/aweme/feed/model/Video;"
+        Fixtures.forEachDeclared { apk ->
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val video = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .firstOrNull { it.type == videoType } ?: throw AssertionError("$videoType is missing")
+            assertTrue(
+                "Video.enableIntertrustDrm()Z is missing",
+                video.methods.any { it.name == "enableIntertrustDrm" && it.parameterTypes.isEmpty() && it.returnType == "Z" },
+            )
+        }
+    }
+
+    /**
      * Match text stickers too reads Aweme's sticker list and each sticker's type and textStruct.
      * TikTok's own translation service is what says a type 18 sticker's textStruct is its words:
      * it checks the type against 18 before it reads the string; type 5 keeps anchor JSON there.
@@ -980,8 +1278,9 @@ class TikTokPatchAnchorsMatchFixturesTest {
 
     /**
      * Remove avatar rings: the story status getter, the feed avatar's bind and the one author
-     * live check it calls, and the User.isLive reads in AvatarLiveDataAdapter, on every declared
-     * build. The bind and the check are R8 names that move each build.
+     * live check it calls, the social avatar entry's ring mode method with its screen field, and
+     * AvatarLiveDataAdapter's status method with its scene number (#351), on every declared
+     * build. The bind, the check and the entry are R8 names that move each build.
      */
     @Test
     fun `avatar ring hooks resolve on every declared build`() {
@@ -1005,18 +1304,32 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 AccessFlags.STATIC.isSet(checkMethod.accessFlags))
             assertTrue("${apk.name}: the author live check returns",
                 checkMethod.implementation!!.instructions.any { it.opcode == Opcode.RETURN })
-            val adapterReads = classes.getValue(AVATAR_LIVE_DATA_ADAPTER).methods.sumOf { method ->
-                method.implementation?.instructions?.toList()?.isLiveResults()?.size ?: 0
+            // #351: the social avatar entry's mode method and its screen, hooked at the top.
+            val entries = classes.values.filter { classDef ->
+                classDef.methods.any { SocialAvatarModeFingerprint.takes(it, classDef) }
             }
-            assertTrue("${apk.name}: AvatarLiveDataAdapter reads User.isLive", adapterReads > 0)
+            assertEquals("${apk.name}: social avatar entry", 1, entries.size)
+            val social = socialAvatarAnchors(entries.single(), classes::get)
+            assertTrue("${apk.name}: the ring mode method has two free locals for the hook",
+                social.mode.implementation!!.registerCount - 3 >= 2)
+            assertEquals("${apk.name}: the scene field lives on the entry", entries.single().type,
+                social.scene.definingClass)
+            // The LIVE adapter's status method, its config and the config's scene number.
+            val live = liveAdapterAnchors(classes.getValue(AVATAR_LIVE_DATA_ADAPTER), classes::get)
+            assertTrue("${apk.name}: the live status method answers an object the hook can null",
+                live.status.returnType.startsWith("L"))
+            assertTrue("${apk.name}: the live status method has two free locals for the hook",
+                live.status.implementation!!.registerCount - 2 >= 2)
+            assertEquals("${apk.name}: the scene number is an int", "I", live.scene.type)
         }
     }
 
     /**
      * Lift text length limits: the comment keyboard's limit getter, the length filters each
      * repost note box builds (two alternatives in the video repost and reply boxes, one in the
-     * LIVE repost note box) and the bio editor's three comparisons with 160, on every declared
-     * build. The getter and both filter classes are R8 names that move each build.
+     * LIVE repost note box), the bio editor's three comparisons with 160, the post editor's
+     * hashtag cap getter and the upload failure banner's one read of it, on every declared build.
+     * The getters and both filter classes are R8 names that move each build.
      */
     @Test
     fun `length limit hooks resolve on every declared build`() {
@@ -1045,7 +1358,20 @@ class TikTokPatchAnchorsMatchFixturesTest {
                     method.implementation?.instructions?.toList()?.bioLimitConstants()?.size ?: 0
                 }
             }
-            assertEquals("${apk.name}: bio limit comparisons", 3, bioSites)
+            assertEquals("${apk.name}: bio limit comparisons", 4, bioSites)
+
+            // #593: the post editor's hashtag cap (5 on accounts in TikTok's hashtag limit test).
+            val hashtagCaps = taken(HashtagCapFingerprint)
+            assertEquals("${apk.name}: hashtag cap getter", 1, hashtagCaps.size)
+            val hashtagCap = hashtagCaps.single()
+            assertTrue("${apk.name}: the hashtag cap getter returns",
+                hashtagCap.implementation!!.instructions.any { it.opcode == Opcode.RETURN })
+            val banners = taken(UploadRecoverViewFingerprint)
+            assertEquals("${apk.name}: upload failure banner", 1, banners.size)
+            val banner = banners.single().implementation!!.instructions.toList()
+            val reads = banner.hashtagCapCalls(hashtagCap.definingClass, hashtagCap.name)
+            assertEquals("${apk.name}: the upload failure banner's hashtag cap reads", 1, reads.size)
+            assertEquals("${apk.name}: the banner keeps the cap it reads", Opcode.MOVE_RESULT, banner[reads.single() + 1].opcode)
         }
     }
 
@@ -1119,11 +1445,20 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
                 .associateBy { it.type }
 
-            val bio = classes.getValue(SIGNATURE_COMPONENT)
-            val bioBinds = bio.methods.filter { BioBindFingerprint.takes(it, bio) }
-            assertEquals("the bio bind", 1, bioBinds.size)
-            assertTrue("the bio bind has two free registers", bioBinds.single().implementation!!.registerCount - 3 >= 2)
-            assertTrue("the bio item's one text view", bio.bioTextField() != null)
+            // Your own bio and someone else's (with translation) are two sibling items, each hooked (#247).
+            listOf(
+                SIGNATURE_COMPONENT to BioBindFingerprint,
+                TRANSLATED_SIGNATURE_COMPONENT to TranslatedBioBindFingerprint,
+            ).forEach { (type, fingerprint) ->
+                val bio = classes.getValue(type)
+                val bioBinds = bio.methods.filter { fingerprint.takes(it, bio) }
+                assertEquals("$type's bio bind", 1, bioBinds.size)
+                assertTrue("$type's bio bind has two free registers",
+                    bioBinds.single().implementation!!.registerCount - 3 >= 2)
+                val text = bioBinds.single().bioTextField()
+                assertTrue("$type's bio bind reads its own text view",
+                    text != null && bio.fields.any { it.name == text.name && it.type == text.type })
+            }
 
             val snapshots = classes.values.flatMap { classDef ->
                 classDef.methods.filter {
@@ -1166,7 +1501,8 @@ class TikTokPatchAnchorsMatchFixturesTest {
                     it.name == getter && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
                 })
             }
-            // Account facts reads these by their real names; a renamed or retyped one says Not sent.
+            // Account facts reads these by their real names; a renamed or retyped one says Unknown.
+            val honor = "Lcom/ss/android/ugc/aweme/profile/model/UserHonor;"
             val accountFields = classes.getValue(user).fields.associate { it.name to it.type }
             for ((name, type) in listOf(
                 "_createTime" to "Ljava/lang/Long;",
@@ -1178,9 +1514,16 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 "nickNameModifyTs" to "I",
                 "isSecret" to "Z",
                 "hasOpenFavorite" to "Z",
+                "awemeCount" to "I",
+                "favoritingCount" to "I",
+                "collectCount" to "I",
+                "repostCount" to "I",
+                "secUid" to "Ljava/lang/String;",
+                "userHonor" to honor,
             )) {
                 assertEquals("the account's $name", type, accountFields[name])
             }
+            assertEquals("the gifter level", 1, classes.getValue(honor).fields.count { it.name == "level" && it.type == "I" })
         }
     }
 
@@ -1350,7 +1693,17 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 }.toMap()
             val orchestrators = coldStartOrchestrators(goldenCache.single(), offlineCache.single(), calls)
             assertEquals("${apk.name}: cold-start orchestrators", 1, orchestrators.size)
-            val coldMethods = (goldenCache + offlineCache + orchestrators).distinctBy { it.anchorSignature() }
+            // And the static helpers holding a store R8 outlined out of the orchestrator.
+            val helperCalls = coldStartHelperCalls(orchestrators.single(), goldenCache.single(), offlineCache.single())
+            val helperTypes = helperCalls.map { it.definingClass }.toSet()
+            val helperCallNames = helperCalls.map { it.coldStartCall() }.toSet()
+            val helpers = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .filter { it.type in helperTypes }
+                .flatMap { it.methods.asSequence() }
+                .filter { it.coldStartCall() in helperCallNames && it.countColdStartFeedItemListStores() > 0 }
+                .toList()
+            val coldMethods = (goldenCache + offlineCache + orchestrators + helpers).distinctBy { it.anchorSignature() }
             assertEquals(
                 "${apk.name}: cold-cache FeedItemList stores",
                 COLD_START_STORES,
@@ -1391,4 +1744,44 @@ class TikTokPatchAnchorsMatchFixturesTest {
         } ?: emptyList()
 
     private fun fixtures(): List<File> = Fixtures.apks()
+
+    /**
+     * Whether every way from the count's hook at [from] to its setText at [setText] puts TikTok's
+     * play icon on the view first, so Hide view counts on profile grids finds it there to take off:
+     * the static icon setter (TuxTextView, Drawable), or a method of the holder's own class that
+     * calls it. 48.0.4 set it in line; 48.1.3 sets it in a block out of line that jumps back to
+     * the setText, or behind a switch through the holder's method that builds a new icon.
+     */
+    private fun iconBeforeText(bind: Method, classes: List<ClassDef>, instructions: List<Instruction>, from: Int, setText: Int): Boolean {
+        val iconSetter = listOf("Lcom/bytedance/tux/input/TuxTextView;", "Landroid/graphics/drawable/Drawable;")
+        fun Instruction.callsIconSetter() = opcode == Opcode.INVOKE_STATIC &&
+            ((this as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.parameterTypes?.map(CharSequence::toString) == iconSetter
+        val owner = classes.single { it.type == bind.definingClass }
+        fun setsIcon(instruction: Instruction): Boolean {
+            if (instruction.callsIconSetter()) return true
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+            if (call.definingClass != bind.definingClass) return false
+            val callee = owner.methods.singleOrNull {
+                it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+            } ?: return false
+            return callee.implementation?.instructions?.any { it.callsIconSetter() } == true
+        }
+        val ends = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
+        val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        val addresses = instructions.codeAddresses()
+        val seen = mutableSetOf<Int>()
+        val pending = ArrayDeque(listOf(from))
+        while (pending.isNotEmpty()) {
+            val at = pending.removeFirst()
+            if (!seen.add(at)) continue
+            if (at == setText) return false
+            val instruction = instructions[at]
+            if (setsIcon(instruction) || instruction.opcode in ends) continue
+            if (instruction.opcode == Opcode.PACKED_SWITCH || instruction.opcode == Opcode.SPARSE_SWITCH) return false
+            if (instruction is OffsetInstruction) pending += instructions.branchTarget(at, addresses) ?: return false
+            if (instruction.opcode !in gotos) pending += at + 1
+        }
+        return true
+    }
 }

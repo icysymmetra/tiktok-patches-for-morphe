@@ -31,6 +31,9 @@ param(
     [string]$LeaseDir = $env:HUSHFEED_DEVICE_LEASE_DIR,
     [string]$ChatIdentity = $env:HUSHFEED_CHAT_IDENTITY,
     [ValidateRange(1, 30)][int]$LeaseMinutes = 30,
+    # A lease the caller already holds on -Serial (walk-app.ps1 passes its own). The install
+    # runs under it and leaves it held, so no other task can take the phone before the walk.
+    [object]$Lease,
     [switch]$Replace,
     # Print every line the desktop CLI writes, not only errors. The privacy patches say how
     # many call sites they intercepted, and a count of zero is the finding that matters.
@@ -49,13 +52,14 @@ param(
     [string]$Apk,
     [string]$DesktopJar,
     [string]$Java,
+    [string]$Aapt2,
     [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk",
     [string]$Keystore = "$HOME\.android\sideload-release.jks",
     [string]$KeyAlias = 'sideload',
     [ValidateSet('BKS', 'JKS', 'PKCS12')][string]$KeystoreType,
     [AllowEmptyString()][string]$KeystorePassword,
     [AllowEmptyString()][string]$KeyPassword,
-    [string]$OutDir = (Join-Path $env:TEMP 'hushfeed-device')
+    [string]$OutDir = (Join-Path $env:TEMP 'metra-device')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,7 +70,7 @@ $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Resolve-Java.ps1')
 . (Join-Path $PSScriptRoot 'apk-signing.ps1')
 . (Join-Path $PSScriptRoot 'device-install.ps1')
-. (Join-Path $PSScriptRoot 'release-receipt.ps1')
+. (Join-Path $PSScriptRoot 'apk-facts.ps1')
 $Java = Resolve-Java -Explicit $Java
 $DesktopJar = Resolve-DesktopCli -Explicit $DesktopJar -Root $root -Required
 $catalogPath = Join-Path $root 'patches-list.json'
@@ -95,7 +99,7 @@ if (-not $AllowStaleBundle) {
             '(or pass -AllowStaleBundle to patch with it as it is).')
     }
 }
-$names = @($catalog.patches | ForEach-Object { $_.name } | Where-Object { $_ -notin $Exclude })
+$names = @(Get-PackagePatchNames -PatchList $catalog -PackageName $target.PackageName | Where-Object { $_ -notin $Exclude })
 foreach ($excluded in $Exclude) {
     if ($excluded -notin ($catalog.patches | ForEach-Object { $_.name })) { throw "No patch named '$excluded' to exclude." }
 }
@@ -106,8 +110,8 @@ $auditInputHash = (Get-FileHash -LiteralPath $Apk -Algorithm SHA256).Hash.ToLowe
 $auditBundleSource = (Get-BundleManifestFacts -BundlePath $bundle).source
 
 $OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
-$out = Join-Path $OutDir "hushfeed-$version-signed.apk"
-$unsigned = Join-Path $OutDir "hushfeed-$version-unsigned.apk"
+$out = Join-Path $OutDir "metra-$version-signed.apk"
+$unsigned = Join-Path $OutDir "metra-$version-unsigned.apk"
 $temp = Join-Path $OutDir 'tmp'
 $result = Join-Path $OutDir 'result.json'
 $argumentFile = Join-Path $OutDir 'morphe-patch.args'
@@ -115,6 +119,11 @@ $signingSession = $null
 $deviceLease = $null
 $outputInitialized = $false
 try {
+$Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
+$sourceApkFacts = Get-ApkManifestFacts -Apk $Apk -Aapt2 $Aapt2
+if ($sourceApkFacts.package -cne $target.PackageName -or $sourceApkFacts.versionName -cnotin @($target.PackageVersions)) {
+    throw "The source APK is $($sourceApkFacts.package) $($sourceApkFacts.versionName), not a declared target for $($target.PackageName)."
+}
 $signingSession = New-ApkSigningSession -BoundParameters $PSBoundParameters -Root $root -Sdk $Sdk `
     -Java $Java -Keystore $Keystore -KeyAlias $KeyAlias -KeystoreType $KeystoreType -OutputDirectory $OutDir
 
@@ -180,10 +189,18 @@ if ($auditBundleHash -ine (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).
     $auditInputHash -ine (Get-FileHash -LiteralPath $Apk -Algorithm SHA256).Hash) {
     throw 'The bundle or original APK changed during patching; no audit build receipt can be issued.'
 }
+$patchedApkFacts = Get-ApkManifestFacts -Apk $out -Aapt2 $Aapt2
 # This describes the APK just produced, not the checkout running the audit later.
 $auditBuildReceipt = [ordered]@{
-    schemaVersion = 1; kind = 'hushfeed-device-build'
-    apk = [ordered]@{ sha256 = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant() }
+    schemaVersion = 2; kind = 'hushfeed-device-build'
+    apk = [ordered]@{
+        package = $patchedApkFacts.package; versionName = $patchedApkFacts.versionName; versionCode = $patchedApkFacts.versionCode
+        sha256 = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    sourceApk = [ordered]@{
+        package = $sourceApkFacts.package; versionName = $sourceApkFacts.versionName; versionCode = $sourceApkFacts.versionCode
+        sha256 = $auditInputHash
+    }
     sourceApkSha256 = $auditInputHash
     bundle = [ordered]@{ sha256 = $auditBundleHash }
     source = $auditBundleSource
@@ -199,8 +216,13 @@ if (-not $Serial) { return }
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter adb.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
 if (-not $adb) { throw 'No adb found. Put it on the PATH or install the platform tools.' }
-$deviceLease = New-DeviceLease -LeaseDir $LeaseDir -Serial $Serial -Project 'hushfeed' `
-    -ChatIdentity $ChatIdentity -Purpose 'patched application install' -LeaseMinutes $LeaseMinutes
+if ($Lease) {
+    Assert-DeviceLease -Lease $Lease -Serial $Serial
+    $deviceLease = $Lease
+} else {
+    $deviceLease = New-DeviceLease -LeaseDir $LeaseDir -Serial $Serial -Project 'hushfeed' `
+        -ChatIdentity $ChatIdentity -Purpose 'patched application install' -LeaseMinutes $LeaseMinutes
+}
 if ($Replace) {
     [void](Remove-AndroidPackageIfInstalled -Adb $adb -Serial $Serial -PackageName $target.PackageName -Lease $deviceLease)
 } else {
@@ -228,7 +250,7 @@ Assert-DeviceLease -Lease $deviceLease -Serial $Serial
             if (Test-Path -LiteralPath $unsigned) { Remove-Item -LiteralPath $unsigned -Force }
         }
     } finally {
-        try { Remove-DeviceLease -Lease $deviceLease -WarnOnFailure }
+        try { if (-not $Lease) { Remove-DeviceLease -Lease $deviceLease -WarnOnFailure } }
         finally { Close-ApkSigningSession -Session $signingSession }
     }
 }

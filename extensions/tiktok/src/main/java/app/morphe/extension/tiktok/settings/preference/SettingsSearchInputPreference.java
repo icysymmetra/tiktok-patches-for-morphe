@@ -49,7 +49,8 @@ public final class SettingsSearchInputPreference extends Preference {
     public SettingsSearchInputPreference(Context context, QueryListener queryListener) {
         super(context);
         this.queryListener = queryListener;
-        setSelectable(false);
+        // ListView keeps focus and scroll anchored to its selected row during result updates.
+        setSelectable(true);
         setOrder(-800);
     }
 
@@ -61,7 +62,7 @@ public final class SettingsSearchInputPreference extends Preference {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(SettingsUi.dp(context, 64));
-        row.setPadding(SettingsUi.dp(context, 12), SettingsUi.dp(context, 8),
+        row.setPaddingRelative(SettingsUi.dp(context, 12), SettingsUi.dp(context, 8),
                 SettingsUi.dp(context, 8), SettingsUi.dp(context, 8));
         row.setAddStatesFromChildren(true);
         GradientDrawable focused = SettingsUi.borderedSurface(
@@ -91,7 +92,8 @@ public final class SettingsSearchInputPreference extends Preference {
         // typed in the announcement, so "cats" came back as the label. The hint names it.
         editText.setMinimumHeight(SettingsUi.dp(context, 48));
         editText.setPadding(0, 0, 0, 0);
-        SettingsUi.styleEditText(editText);
+        // The row above is the field's frame, so the field takes the colours and no frame.
+        SettingsUi.tintField(editText);
         editText.setBackground(null);
         // Every native search flow lands with the field focused, the keyboard up and the action
         // key searching. This one made the reader tap the box first, showed a generic action
@@ -101,6 +103,7 @@ public final class SettingsSearchInputPreference extends Preference {
         editText.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         editText.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
+            app.morphe.extension.tiktok.settings.SettingsSearchHistory.add(editText.getText().toString());
             // The results sit under the keyboard; the search key brings them into view.
             InputMethodManager manager = (InputMethodManager) view.getContext()
                     .getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -132,8 +135,8 @@ public final class SettingsSearchInputPreference extends Preference {
         clear.setTag("settings_search_clear");
         clear.setImageDrawable(new ClearDrawable(context));
         clear.setScaleType(ImageView.ScaleType.CENTER);
-        clear.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_PILL,
-                SettingsUi.roundedSurface(context, SettingsUi.RADIUS_PILL, false)));
+        clear.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_FIELD,
+                SettingsUi.roundedSurface(context, SettingsUi.RADIUS_FIELD, false)));
         clear.setContentDescription(L10n.t(context, "Clear search"));
         SettingsUi.markAsButton(clear);
         clear.setFocusable(true);
@@ -145,7 +148,11 @@ public final class SettingsSearchInputPreference extends Preference {
         clearButton = clear;
         row.addView(clear, new LinearLayout.LayoutParams(clearSize, clearSize));
         updateClearButton();
-        root.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        // The field's frame sits on the cards' 18 dp side line, as the entry it replaces did.
+        LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
+        frame.setMarginStart(SettingsUi.dp(context, 18));
+        frame.setMarginEnd(SettingsUi.dp(context, 18));
+        root.addView(row, frame);
 
         resultCount = SettingsUi.resultCount(context, "settings_search_result_count");
         resultCount.setAllCaps(true);
@@ -184,14 +191,16 @@ public final class SettingsSearchInputPreference extends Preference {
     protected void onBindView(View view) {
         super.onBindView(view);
         if (focusedOnEntry || editText == null || editText.length() > 0) return;
-        focusedOnEntry = true;
+        EditText input = editText;
         // After the list has laid the row out; a request on a view not yet in the window lands
         // nowhere, and the keyboard needs the focused view to be in the window as well.
-        editText.post(() -> {
-            editText.requestFocus();
-            InputMethodManager manager = (InputMethodManager) editText.getContext()
+        input.post(() -> {
+            if (editText != input || !input.isAttachedToWindow() || !input.isShown()
+                    || !input.requestFocus()) return;
+            focusedOnEntry = true;
+            InputMethodManager manager = (InputMethodManager) input.getContext()
                     .getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (manager != null) manager.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
+            if (manager != null) manager.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
         });
     }
 

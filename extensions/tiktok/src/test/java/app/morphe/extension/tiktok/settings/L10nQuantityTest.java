@@ -33,9 +33,11 @@ public class L10nQuantityTest {
     @Test @Config(sdk = {23, 24, 28})
     public void shippedIntegerRulesSelectEveryExpectedCategory() {
         long[] counts = {0, 1, 2, 5, 11, 21, 22, 101};
-        for (String language : new String[]{"en", "az", "de", "es", "it", "tr", "pt-BR", "ru", "id", "in"}) {
+        for (String language : new String[]{"en", "az", "bg", "de", "es", "it", "tr", "pt-BR", "ru", "ar", "id", "in"}) {
             String[] expected = language.equals("ru")
                     ? new String[]{"many", "one", "few", "many", "many", "one", "few", "one"}
+                    : language.equals("ar")
+                    ? new String[]{"zero", "one", "two", "few", "many", "many", "many", "other"}
                     : language.equals("pt-BR")
                     ? new String[]{"one", "one", "other", "other", "other", "other", "other", "other"}
                     : language.equals("id") || language.equals("in")
@@ -60,6 +62,10 @@ public class L10nQuantityTest {
         assertEquals("other", L10n.pluralCategory(Locale.forLanguageTag("pt-PT"), 0));
         assertEquals("one", L10n.pluralCategory(new Locale("ru"), 9_007_199_254_741_001L));
         assertEquals("many", L10n.pluralCategory(new Locale("ru"), Long.MAX_VALUE));
+        // Arabic reads the last two digits past 100: 103 is few, 111 many, 200 other.
+        assertEquals("few", L10n.pluralCategory(new Locale("ar"), 103));
+        assertEquals("many", L10n.pluralCategory(new Locale("ar"), 111));
+        assertEquals("other", L10n.pluralCategory(new Locale("ar"), 200));
         for (String language : L10nTranslations.LANGUAGES) {
             assertEquals("other", L10n.pluralCategory(Locale.forLanguageTag(language), Long.MIN_VALUE));
             assertEquals("other", L10n.pluralCategory(Locale.forLanguageTag(language), -1));
@@ -110,10 +116,50 @@ public class L10nQuantityTest {
         assertEquals("2 results", L10n.quantity(context, 2, "1 result", "%1$d results"));
         assertEquals("21 results", L10n.quantity(context, 21, "1 result", "%1$d results"));
         // Both forms take the same values; the one form leaves the count unused.
-        assertEquals("Reset 1 gate of 4.", L10n.quantity(context, 1,
-                "Reset 1 gate of %2$d.", "Reset %1$d gates of %2$d.", 1, 4));
-        assertEquals("Reset 3 gates of 4.", L10n.quantity(context, 3,
-                "Reset 1 gate of %2$d.", "Reset %1$d gates of %2$d.", 3, 4));
+        assertEquals("Reset 1 of 4 gates.", L10n.quantity(context, 1,
+                "Reset 1 of %2$d gates.", "Reset %1$d of %2$d gates.", 1, 4));
+        assertEquals("Reset 3 of 4 gates.", L10n.quantity(context, 3,
+                "Reset 1 of %2$d gates.", "Reset %1$d of %2$d gates.", 3, 4));
+    }
+
+    /**
+     * The Lab's change toasts are one sentence in every language. They used to end in a restart
+     * sentence, which was wrong with overrides off, and the Lab's restart row says it otherwise.
+     * A translation that keeps its old tail, or a plural row left behind, fails here.
+     */
+    @Test
+    public void theLabsChangeToastsCarryNoRestartInAnyLanguage() {
+        String[] keys = {
+                "Forced 1 gate", "Forced %1$d gates", "Forced 1 of %2$d gates", "Forced %1$d of %2$d gates",
+                "Turned off 1 gate", "Turned off %1$d gates", "Turned off 1 of %2$d gates",
+                "Turned off %1$d of %2$d gates", "Reset 1 gate", "Reset %1$d gates",
+                "Reset 1 of %2$d gates", "Reset %1$d of %2$d gates", "Lab settings put back",
+                "Preset applied", "Lab data reset with no undo", "Lab data reset", "Lab overrides reset"};
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        for (String language : L10nTranslations.LANGUAGES) {
+            Map<String, String> table = L10nTranslations.of(language);
+            for (Map.Entry<String, String> row : table.entrySet()) {
+                String key = row.getKey();
+                int bar = key.indexOf('|');
+                String base = bar < 0 ? key : key.substring(0, bar);
+                boolean lab = java.util.Arrays.asList(keys).contains(base);
+                if (!lab && base.matches(
+                        "(Forced|Turned off|Reset|Lab|Preset) [^.]*\\. Restart TikTok to (apply|use it)\\.")) {
+                    problems.add(language + " keeps the old row " + key);
+                }
+                if (!lab) continue;
+                String text = row.getValue();
+                if (text.contains("TikTok") || text.endsWith(".") || text.endsWith("。")
+                        || text.contains(". ") || text.contains("。")) {
+                    problems.add(language + " " + key + ": " + text);
+                }
+            }
+            for (String key : keys) {
+                String text = table.get(key);
+                if (text == null || text.isEmpty()) problems.add(language + " has no " + key);
+            }
+        }
+        assertEquals(String.join("\n", problems), 0, problems.size());
     }
 
     @Test @Config(sdk = {23, 24, 28}, qualifiers = "in")

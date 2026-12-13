@@ -41,6 +41,9 @@
  */
 package app.morphe.util
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.util.getMutableMethod as patcherGetMutableMethod
 import app.morphe.patcher.util.returnEarly as patcherReturnEarly
@@ -52,7 +55,6 @@ import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
@@ -63,6 +65,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcode.CONST_STRING
+import com.android.tools.smali.dexlib2.Opcode.CONST_STRING_JUMBO
 import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT
 import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT
 import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_WIDE
@@ -137,18 +140,6 @@ private fun Method.findInstructionIndexFromToString(fieldName: String) : Int {
     }
 
     return fieldSetIndex
-}
-
-/**
- * Find the method used for a toString() StringBuilder write of a given String name.
- *
- * @param fieldName The name of the field to find.  Partial matches are allowed.
- */
-context(patchContext: BytecodePatchContext)
-internal fun Method.findMethodFromToString(fieldName: String) : MutableMethod {
-    val methodUsageIndex = findInstructionIndexFromToString(fieldName)
-    return getInstruction<ReferenceInstruction>(methodUsageIndex)
-        .getReference<MethodReference>()!!.patcherGetMutableMethod()
 }
 
 /**
@@ -425,7 +416,7 @@ fun Instruction.argumentRegister(argumentIndex: Int): Int? =
  * The class and its superclasses, nearest first, as far as this context can resolve them and no
  * further than [maxDepth] steps. A cycle, which a damaged dex can carry, ends the walk.
  */
-fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
+fun superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
     val seen = mutableSetOf<String>()
     var at: String? = type
     var depth = 0
@@ -436,10 +427,10 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
 }
 
 /** Whether [type] is [target] or extends it within [maxDepth] superclasses. */
-fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
+fun extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
     superclassChain(type, maxDepth).any { it == target }
 
-fun BytecodePatchContext.traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
+fun traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
     callback(targetClass)
 
     targetClass.superclass ?: return
@@ -462,9 +453,8 @@ inline fun <reified T : Reference> Instruction.getReference() = (this as? Refere
 /**
  * @return The mutable method for this method call reference.
  */
-context(patchContext: BytecodePatchContext)
 fun MethodReference.getMutableMethod(): MutableMethod {
-    return patchContext.mutableClassDefBy(this.definingClass).methods.first { classMethod ->
+    return mutableClassDefBy(this.definingClass).methods.first { classMethod ->
         MethodUtil.methodSignaturesMatch(classMethod, this@getMutableMethod)
     }
 }
@@ -541,7 +531,7 @@ fun Method.indexOfFirstInstructionOrThrow(startIndex: Int = 0, filter: Instructi
 
 fun Method.indexOfFirstStringInstruction(str: String) =
     indexOfFirstInstruction {
-        opcode == CONST_STRING &&
+        (opcode == CONST_STRING || opcode == CONST_STRING_JUMBO) &&
                 getReference<StringReference>()?.string == str
     }
 
@@ -796,47 +786,6 @@ internal fun MutableMethod.insertLiteralOverride(literalIndex: Int, override: Bo
     )
 }
 
-/**
- * Called for _all_ methods with the given literal value.
- * Method indices are iterated from last to first.
- *
- * <p>Editing inside the walk is safe, which is worth writing down because it does not look it.
- * The indices are collected on the immutable method and applied in reverse, so an edit never
- * moves an index still to be used. And the walk itself survives the edit: classDefForEach
- * iterates PatchClasses.classMap.values(), while mutableClassDefBy only reads that map and
- * swaps a field on the wrapper it finds there. Nothing is put into the map, so there is no
- * structural change to the collection being iterated. Checked against morphe-patcher 1.12.0 by
- * disassembling PatchClasses.mutableClassByOrNull, which is a Map.get and a
- * ClassDefWrapper.getMutableClass and nothing else.
- */
-fun BytecodePatchContext.forEachLiteralValueInstruction(
-    literal: Long,
-    block: MutableMethod.(matchingIndex: Int) -> Unit,
-) {
-    val matchingIndexes = ArrayList<Int>()
-
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            method.implementation?.instructions?.let { instructions ->
-                matchingIndexes.clear()
-
-                instructions.forEachIndexed { index, instruction ->
-                    if ((instruction as? WideLiteralInstruction)?.wideLiteral == literal) {
-                        matchingIndexes.add(index)
-                    }
-                }
-
-                if (matchingIndexes.isNotEmpty()) {
-                    val mutableMethod = mutableClassDefBy(classDef).findMutableMethodOf(method)
-                    matchingIndexes.asReversed().forEach { index ->
-                        block.invoke(mutableMethod, index)
-                    }
-                }
-            }
-        }
-    }
-
-}
 
 /**
  * Additional registers effectively take the place of the pX parameters (p0, p1, p2, etc)
@@ -846,9 +795,8 @@ fun BytecodePatchContext.forEachLiteralValueInstruction(
  *
  * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
  */
-context(patchContext: BytecodePatchContext)
 fun Method.cloneMutableAndPreserveParameters() = cloneMutableAndPreserveParameters(
-    patchContext.mutableClassDefBy(definingClass)
+    mutableClassDefBy(definingClass)
 )
 
 /**
@@ -1336,7 +1284,7 @@ internal fun MutableField.removeFlags(vararg flags: AccessFlags) {
     this.accessFlags = this.accessFlags and bitField.inv()
 }
 
-internal fun BytecodePatchContext.addStaticFieldToExtension(
+internal fun addStaticFieldToExtension(
     className: String,
     methodName: String,
     fieldName: String,
@@ -1370,7 +1318,6 @@ internal fun BytecodePatchContext.addStaticFieldToExtension(
     }
 }
 
-context(patchContext: BytecodePatchContext)
 internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
     val methodName = "isPatchIncluded"
     val returnType = "Z"
@@ -1385,15 +1332,13 @@ internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
         }
     )
 
-    with(patchContext) {
-        if (fingerprint.methodOrNull == null) {
-            throw PatchException(
-                "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
-            )
-        }
-
-        fingerprint.method.returnEarly(true)
+    if (fingerprint.methodOrNull == null) {
+        throw PatchException(
+            "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
+        )
     }
+
+    fingerprint.method.returnEarly(true)
 }
 
 /**

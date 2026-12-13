@@ -44,6 +44,8 @@ public class TogglePreference extends SwitchPreference {
 
     /** The summary without the line {@link #showExtraLine} adds, so the line can go again. */
     private CharSequence plainSummary;
+    /** Whether {@link #showExtraLine} has a line under the summary now. */
+    private boolean extraLine;
 
     public TogglePreference(Context context, String title, String summary, BooleanSetting setting) {
         super(context);
@@ -87,6 +89,10 @@ public class TogglePreference extends SwitchPreference {
         if (SAYS_RESTART.matcher(summary).find()) return translated;
 
         String note = L10n.t(context, RESTART_SENTENCE);
+        // A row that fills numbers in hands over text that is already translated, so the check on
+        // the English above finds nothing: Speed menu choices asked twice in every language but
+        // English.
+        if (translated.contains(note)) return translated;
         String body = translated.trim();
         if (body.isEmpty()) return note;
         char last = body.charAt(body.length() - 1);
@@ -120,6 +126,15 @@ public class TogglePreference extends SwitchPreference {
      * when it is null. The budget's switches use it for a change that waits for the next day.
      */
     public void showExtraLine(CharSequence line) {
+        extraLine = line != null;
         super.setSummary(line == null ? plainSummary : plainSummary + "\n" + line);
+    }
+
+    /**
+     * Whether the summary says how things stand right now, not only what the switch does. A
+     * settings page keeps such a line in the row, where it's seen, instead of behind the "?".
+     */
+    boolean summaryIsStatus() {
+        return extraLine;
     }
 }

@@ -31,8 +31,11 @@ class FeedTextFixturesTest {
     @Test
     fun `all declared hosts resolve native owners and safely size before line breaking`() {
         val expected = mapOf(
-            "47.4.3" to Triple("LX/09Bg;", "LX/07Yl;", 0x7f0a206a to 0x7f0a882c),
+            "48.1.3" to Triple("LX/06rc;", "LX/0Bm4;", 0x7f0a2057 to 0x7f0a88ee),
         )
+        // The instruction after each of the factory's two calls to the builder's font input. 47.7.3
+        // had them at 86 and 276, 48.0.4 at 84 and 274. 48.0.2's LJLLLL calls 08LG.LJII at 83 and 273.
+        val sizeInputIndexes = mapOf("48.1.3" to listOf(98, 295))
         assertEquals(Fixtures.declaredVersions().toSet(), expected.keys)
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
@@ -48,22 +51,25 @@ class FeedTextFixturesTest {
             assertEquals(listOf(ids.second), resources.getValue("title"))
             assertEquals(POST_TIME_IDS.toList(), resources.getValue("tv_post_time"))
             assertEquals(2, native.sizeInputs.size)
-            assertEquals(listOf(2, 10), native.sizeInputs.map { it.builderRegister })
-            assertEquals(listOf(87, 277), native.sizeInputs.map { it.index })
-            assertEquals(29, native.layoutFactory.implementation!!.registerCount)
-            assertEquals("LIZJ", native.builderPaint.name)
-            assertEquals("LJIIJ", native.builderSize.name)
-            assertEquals("LJFF", native.builderCache.name)
+            assertEquals(listOf(1, 9), native.sizeInputs.map { it.builderRegister })
+            assertEquals(sizeInputIndexes.getValue(version), native.sizeInputs.map { it.index })
+            assertEquals(30, native.layoutFactory.implementation!!.registerCount)
+            // 48.0.4's builder named them LIZJ, LJIIJ and LJFF.
+            assertEquals("LIZ", native.builderPaint.name)
+            assertEquals("LJIIIIZZ", native.builderSize.name)
+            assertEquals("LIZLLL", native.builderCache.name)
             assertEquals(6, native.layoutCaches.size)
-            assertEquals("LJLLL", native.refreshOriginal.name)
-            assertEquals("LJLLLLLL", native.refreshTranslated.name)
-            assertEquals("Oq", native.authorBind.name)
-            assertEquals("LLLIIIL", native.authorView.name)
+            assertEquals("LJLJL", native.refreshOriginal.name)
+            assertEquals("LJLJLLL", native.refreshTranslated.name)
+            // The author binder's name moves between builds (47.7.3: lr, 47.8.3: vr, 47.9.1: Dr, 47.9.2: Jr,
+            // 47.9.3: Sr, 48.0.2: Gs, 48.0.4: Fs).
+            assertEquals("Et", native.authorBind.name)
+            assertEquals("LLJLILLLLZIIL", native.authorView.name)
             assertTrue(native.authorLoader.implementation!!.instructions.any {
                 it is NarrowLiteralInstruction && it.narrowLiteral == ids.second
             })
             // The post date beside the name: the same owner loads it, as the same kind of text view.
-            assertEquals("LLLIIL", native.dateView.name)
+            assertEquals("LLJLL", native.dateView.name)
             assertEquals(AUTHOR, native.dateView.definingClass)
             assertEquals(native.authorView.type, native.dateView.type)
             val loaderCode = native.authorLoader.implementation!!.instructions.toList()
@@ -83,7 +89,7 @@ class FeedTextFixturesTest {
             mutable.markDescriptionBuilders(native.sizeInputs)
             val after = mutable.implementation!!.instructions.toList()
             assertEquals(before.size + 4, after.size)
-            assertEquals(29, mutable.implementation!!.registerCount)
+            assertEquals(30, mutable.implementation!!.registerCount)
             assertEquals(2, after.count { it.getReference<MethodReference>()?.name == "descriptionBuilder" })
             branches.forEach { (branch, target) ->
                 val source = after.single { it === branch }
@@ -95,10 +101,20 @@ class FeedTextFixturesTest {
             val fresh = flow.instructions.indexOfFirst { it.getReference<MethodReference>()?.name == "freshDescription" }
             val branch = fresh + 2
             assertEquals(Opcode.IF_NEZ, flow.instructions[branch].opcode)
-            val fallback = flow.normal[branch].single { target ->
-                flow.instructions[target].getReference<MethodReference>()?.toString() == native.layoutFactory.toString()
-            }
-            assertEquals(listOf(3, 4, 5, 6, 7, 8), flow.instructions[fallback].namedRegisters())
+            // v2 holds the controller at entry (move-object/from16 v2, p0); v0 is still the caption there.
+            assertEquals(2, (flow.instructions[fresh] as RegisterRangeInstruction).startRegister)
+            // 48.0.2 shuffles the fallback's arguments down into v0..v6 with plain moves before the
+            // uncached call. The bypass lands on the first move, where the native empty-caption check lands.
+            val shuffle = flow.normal[branch].single { it != branch + 1 }
+            assertTrue(flow.instructions.indices.any {
+                it != branch && flow.instructions[it].opcode == Opcode.IF_EQZ && shuffle in flow.normal[it]
+            })
+            val moves = setOf(Opcode.MOVE, Opcode.MOVE_OBJECT)
+            val fallback = (shuffle until flow.instructions.size).first { flow.instructions[it].opcode !in moves }
+            assertEquals(7, fallback - shuffle)
+            assertEquals(native.layoutFactory.toString(),
+                flow.instructions[fallback].getReference<MethodReference>()?.toString())
+            assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), flow.instructions[fallback].namedRegisters())
             val author = MutableMethod(native.authorBind)
             val returns = author.implementation!!.instructions.count { it.opcode == Opcode.RETURN_VOID }
             author.bindAuthorSize()

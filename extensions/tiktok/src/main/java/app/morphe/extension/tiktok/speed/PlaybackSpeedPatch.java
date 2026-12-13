@@ -4,12 +4,16 @@
  */
 package app.morphe.extension.tiktok.speed;
 
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.tiktok.feed.SeeThroughBottomBar;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.lang.ref.WeakReference;
@@ -44,6 +48,10 @@ public final class PlaybackSpeedPatch {
     private static final Pattern STANDALONE_TWO = Pattern.compile("(?<![\\p{Nd}.,])2(?![\\p{Nd}.,])");
     /** The hold banner's labels and the text TikTok gave each, kept while the view lives. */
     private static final Map<TextView, CharSequence> BANNER_TEXT = new WeakHashMap<>();
+    /** The hold banner's parts hidden for the slide bubble, so only those are shown again. */
+    private static final Map<View, Boolean> BANNER_CLEARED = new WeakHashMap<>();
+    /** Lock prompt pills given the floating bar's edge, so only those lose it again (#587). */
+    private static final Map<GradientDrawable, Boolean> LOCK_PROMPT_EDGED = new WeakHashMap<>();
     private static volatile float loggedHoldSpeed = Float.NaN;
 
     private static volatile float rememberedSpeed = 1.0f;
@@ -164,6 +172,13 @@ public final class PlaybackSpeedPatch {
         OnScreen known = onScreen;
         if (known != null && known.controller.get() == controller && aid.equals(known.aid)) return;
         onScreen = new OnScreen(controller, aid);
+        HoldSpeedHud.onScreenVideo(aid);
+    }
+
+    /** The id of the video the progress report last named, or "" before any report. */
+    static String onScreenVideoId() {
+        OnScreen known = onScreen;
+        return known == null ? "" : known.aid;
     }
 
     /** Replaced with a call to the verified native getter of the video a PlayerController has. */
@@ -174,6 +189,25 @@ public final class PlaybackSpeedPatch {
      * selection state is brought to this speed and video, then the controller's setSpeed is called.
      */
     public static void setNativeSpeed(Object controller, float speed) { }
+
+    /** Replaced with a call to the show method of the toast TikTok's speed messages are built on. */
+    public static void showToastNative(Object toast) { }
+
+    /** What TikTok's show call does, so a test can stand in for it. */
+    public interface ToastShower {
+        void show(Object toast);
+    }
+
+    /** Set by tests only. Unpatched, as in the tests, {@link #showToastNative} does nothing. */
+    public static volatile ToastShower toastShowerForTests;
+
+    /** Takes the place of TikTok's show call for its speed messages (#248). */
+    public static void showSpeedToast(Object toast) {
+        if (Settings.HIDE_SPEED_TOASTS.get()) return;
+        ToastShower shower = toastShowerForTests;
+        if (shower != null) shower.show(toast);
+        else showToastNative(toast);
+    }
 
     private static Aweme awemeOf(Object controller) {
         NativePlayer player = nativeForTests;
@@ -408,20 +442,40 @@ public final class PlaybackSpeedPatch {
      */
     static float chosenHoldSpeed() {
         if (Setting.isPaused()) return Float.NaN;
+        // A typed speed (#357) stands over the preset row; an empty or refused one leaves it.
+        float custom = parseHoldSpeed(Settings.HOLD_SPEED_CUSTOM.get());
+        return Float.isNaN(custom) ? parseHoldSpeed(Settings.HOLD_SPEED.get()) : custom;
+    }
+
+    /**
+     * One speed the hold can play at, or NaN for an empty, unreadable or out of range value. A
+     * comma reads as the decimal point, the way many keyboards type it.
+     */
+    public static float parseHoldSpeed(String text) {
+        if (text == null || text.trim().isEmpty()) return Float.NaN;
         try {
-            float value = Float.parseFloat(Settings.HOLD_SPEED.get());
+            float value = Float.parseFloat(text.trim().replace(',', '.'));
             return isValidSpeed(value) && value >= MIN_SPEED && value <= MAX_SPEED ? value : Float.NaN;
         } catch (NumberFormatException refused) {
             return Float.NaN;
         }
     }
 
+    /** Both hold speed rows together: a speed slid to lasts until either changes. */
+    static String holdSpeedRows() {
+        return Settings.HOLD_SPEED.get() + "|" + Settings.HOLD_SPEED_CUSTOM.get();
+    }
+
     /**
      * The speed the hold gesture plays at and its pull-down lock keeps (upstream #52). TikTok
      * writes it as a literal 2x in the gesture, in its banner's "already at that speed" check
-     * and in the lock's telemetry; each of those literals comes through here.
+     * and in the lock's telemetry; each of those literals comes through here. A speed slid to
+     * (#248) stands over the row's, so the lock keeps what the bubble showed and the next hold
+     * plays at it too.
      */
     public static float holdSpeed(float nativeSpeed) {
+        float slid = HoldSpeedHud.slidSpeed();
+        if (!Float.isNaN(slid)) return slid;
         float chosen = chosenHoldSpeed();
         if (Float.isNaN(chosen)) return nativeSpeed;
         if (Float.compare(chosen, nativeSpeed) != 0 && Float.compare(chosen, loggedHoldSpeed) != 0) {
@@ -438,10 +492,12 @@ public final class PlaybackSpeedPatch {
      * TikTok's own words for the hold carry its fixed number: "Speed: 2x", "Pull down to lock
      * 2x speed", "Locked at 2× speed". With another hold speed chosen, the one standalone 2 in
      * such a text becomes that speed, whatever the language puts around it. A text with no 2 in
-     * it ("Back to normal speed") or with more than one is left as TikTok wrote it.
+     * it ("Back to normal speed") or with more than one is left as TikTok wrote it. A speed slid
+     * to names itself, so "Locked at 2.5× speed" follows the slide.
      */
     public static String holdSpeedText(String text) {
-        return rewordSpeedNumber(text, chosenHoldSpeed());
+        float slid = HoldSpeedHud.slidSpeed();
+        return rewordSpeedNumber(text, Float.isNaN(slid) ? chosenHoldSpeed() : slid);
     }
 
     /**
@@ -492,9 +548,22 @@ public final class PlaybackSpeedPatch {
     /**
      * The banner TikTok shows during a hold when the lock is off, a label it builds once with
      * "Speed: 2x" in it. It is shown and hidden from here, and each time the label is set from
-     * the text TikTok gave it, so a changed row or a pause shows up at the next hold.
+     * the text TikTok gave it, so a changed row or a pause shows up at the next hold. With Slide
+     * to change the hold speed on, the bubble says the speed instead, so the banner's parts are
+     * hidden. The banner itself can't be: TikTok fades its alpha in and sets it visible right after
+     * this runs.
      */
     public static void holdSpeedBanner(ViewGroup banner) {
+        boolean clear = HoldSpeedHud.enabled();
+        for (int i = 0; i < banner.getChildCount(); i++) {
+            View part = banner.getChildAt(i);
+            if (clear && part.getVisibility() == View.VISIBLE) {
+                part.setVisibility(View.INVISIBLE);
+                BANNER_CLEARED.put(part, Boolean.TRUE);
+            } else if (!clear && BANNER_CLEARED.remove(part) != null) {
+                part.setVisibility(View.VISIBLE);
+            }
+        }
         for (int i = 0; i < banner.getChildCount(); i++) {
             if (!(banner.getChildAt(i) instanceof TextView)) continue;
             TextView label = (TextView) banner.getChildAt(i);
@@ -505,6 +574,91 @@ public final class PlaybackSpeedPatch {
             }
             String wanted = holdSpeedText(String.valueOf(original));
             if (!TextUtils.equals(wanted, label.getText())) label.setText(wanted);
+        }
+    }
+
+    /**
+     * The pill TikTok shows over a hold when the lock is on, telling you to pull down and that
+     * letting go there locks. With Slide to change the hold speed on, the bubble's padlock says
+     * that, so the pill is hidden as its show method ends. Nothing after that method sets it
+     * visible, and its background is its own, so it goes whole rather than part by part.
+     * Otherwise, with See-through lock prompt on, its pill gets the floating bar's thin edge
+     * (#587); the edge stays through TikTok's recoloring and goes again once the switch is off.
+     */
+    public static void holdLockBanner(View banner) {
+        try {
+            if (banner == null) return;
+            if (HoldSpeedHud.enabled()) {
+                banner.setVisibility(View.INVISIBLE);
+                return;
+            }
+            if (!(banner.getBackground() instanceof GradientDrawable)) return;
+            GradientDrawable pill = (GradientDrawable) banner.getBackground();
+            if (seeThroughLockPrompt()) {
+                float density = banner.getResources().getDisplayMetrics().density;
+                pill.setStroke(Math.max(1, Math.round(density)), SeeThroughBottomBar.PILL_EDGE_COLOR);
+                LOCK_PROMPT_EDGED.put(pill, Boolean.TRUE);
+            } else if (LOCK_PROMPT_EDGED.remove(pill) != null) {
+                pill.setStroke(0, Color.TRANSPARENT);
+            }
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not restyle the hold lock banner", ex);
+        }
+    }
+
+    /**
+     * The lock prompt's fill, which TikTok picks for its two states from the theme: a pale
+     * see-through white while the prompt asks for the pull down, solid white once letting go
+     * locks. With See-through lock prompt on, any see-through pick is the floating bar's dark
+     * see-through pill (#587); a solid one stays TikTok's, so the moment letting go locks still
+     * stands out. TikTok fades between the two from these same picks.
+     */
+    public static int holdLockPromptColor(int color) {
+        try {
+            return Color.alpha(color) < 0xFF && seeThroughLockPrompt() ? SeeThroughBottomBar.PILL_COLOR : color;
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not pick the lock prompt's color", ex);
+            return color;
+        }
+    }
+
+    private static boolean seeThroughLockPrompt() {
+        return !Setting.isPaused() && Settings.SEE_THROUGH_LOCK_PROMPT.get();
+    }
+
+    /**
+     * The speed undoing the pull-down lock goes back to, TikTok's "Back to normal speed". With Use
+     * a default playback speed on, normal is the default, so the video goes back to it, not 1x
+     * (#248). TikTok's toast still says normal speed.
+     */
+    public static float holdUnlockSpeed(float nativeSpeed) {
+        try {
+            if (Setting.isPaused() || !Settings.DEFAULT_SPEED_ENABLED.get()) return nativeSpeed;
+            float value = Float.parseFloat(Settings.DEFAULT_SPEED.get());
+            return isValidSpeed(value) && value >= MIN_SPEED && value <= MAX_SPEED ? value : nativeSpeed;
+        } catch (RuntimeException unreadable) {
+            return nativeSpeed;
+        }
+    }
+
+    /**
+     * The speed the hold gesture keeps as the one the video played at before it (#485). Its
+     * release goes back to it after a plain hold, and compares it with the hold speed to tell a
+     * locked video, where a pull lets go of the lock. TikTok reads it from its own speed state,
+     * which answers 1x for any video but the one it names, and the first frame of a preloaded
+     * neighbour moves that name on. So on a video this patch carried a speed to (a remembered
+     * lock, the default speed, a drag) TikTok said 1x, and a pull on a carried lock locked it
+     * again instead of letting go. Where TikTok says 1x and the video on screen plays at another
+     * speed, that speed stands; any other answer is TikTok's own for this video.
+     */
+    public static float holdKeptSpeed(float nativeSpeed) {
+        if (Float.compare(nativeSpeed, 1.0f) != 0 || Setting.isPaused()) return nativeSpeed;
+        try {
+            float playing = liveStartSpeed();
+            return isValidSpeed(playing) ? playing : nativeSpeed;
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not read the speed of the video on screen for the hold", ex);
+            return nativeSpeed;
         }
     }
 

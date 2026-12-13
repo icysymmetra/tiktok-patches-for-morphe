@@ -1,5 +1,6 @@
 package app.morphe.extension.tiktok.download;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -7,14 +8,18 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
+import android.preference.Preference;
 import android.preference.PreferenceActivity;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
 import app.morphe.extension.tiktok.settings.preference.categories.DownloadsPreferenceCategory;
+import app.morphe.extension.tiktok.settings.preference.categories.InterfacePreferenceCategory;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -176,6 +181,78 @@ public class ExternalDownloaderTest {
         }
     }
 
+    /** Hold saves with (#570): a hold on TikTok's save button and every other save each go where they were set. */
+    @Test public void holdSavesWithSendsTheHoldAndTheOtherSavesWhereEachWasSet() {
+        try (var controller = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            var activity = controller.get();
+            Utils.setContext(activity);
+            Shared video = new Shared("https://www.tiktok.com/@dancer/video/7712345");
+            Settings.EXTERNAL_DOWNLOADER_PACKAGE.save("com.dv.adm");
+            SettingsStatus.longPressEnabled = true;
+            SettingsStatus.advancedDownloadsEnabled = true;
+            Settings.HOLD_SAVE_TO_DOWNLOAD.save(true);
+
+            // Same as Download, the default: both send the link, as before.
+            assertEquals("same", Settings.HOLD_SAVE_WITH.defaultValue);
+            assertTrue(ExternalDownloader.handOff(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            assertTrue(ExternalDownloader.handOffHold(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+
+            // Hushfeed: the hold saves here and Download still sends the link.
+            Settings.HOLD_SAVE_WITH.save("hushfeed");
+            assertFalse(ExternalDownloader.handOffHold(video, activity));
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            assertTrue(ExternalDownloader.handOff(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+
+            // Your other app: only the hold sends the link, and every other save stays here.
+            Settings.HOLD_SAVE_WITH.save("app");
+            assertTrue(ExternalDownloader.handOffHold(video, activity));
+            Intent sent = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull(sent);
+            assertEquals("com.dv.adm", sent.getPackage());
+            assertFalse(ExternalDownloader.handOff(video, activity));
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            // The hold reaches the save through OriginalPhotos, which asks the hold's way.
+            OriginalPhotos.startFromHold(video, activity);
+            Intent held = Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull("the hold went through Download's check", held);
+            assertEquals("com.dv.adm", held.getPackage());
+
+            // With no hold to keep the app for, Download has it again.
+            Settings.HOLD_SAVE_TO_DOWNLOAD.save(false);
+            assertTrue("the hold switch is off", ExternalDownloader.handOff(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            Settings.HOLD_SAVE_TO_DOWNLOAD.save(true);
+            SettingsStatus.longPressEnabled = false;
+            assertTrue("a build without Long-press controls has no hold", ExternalDownloader.handOff(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            SettingsStatus.longPressEnabled = true;
+
+            // A value this build doesn't know reads as Same as Download.
+            Settings.HOLD_SAVE_WITH.save("later");
+            assertEquals("same", ExternalDownloader.holdChoice());
+            assertTrue(ExternalDownloader.handOff(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            assertTrue(ExternalDownloader.handOffHold(video, activity));
+            assertNotNull(Shadows.shadowOf(activity).getNextStartedActivity());
+
+            // With no app named, neither one sends anything, whatever the hold is set to.
+            Settings.EXTERNAL_DOWNLOADER_PACKAGE.save("");
+            Settings.HOLD_SAVE_WITH.save("app");
+            assertFalse(ExternalDownloader.handOffHold(video, activity));
+            assertFalse(ExternalDownloader.handOff(video, activity));
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+        } finally {
+            Settings.EXTERNAL_DOWNLOADER_PACKAGE.save("");
+            Settings.HOLD_SAVE_WITH.resetToDefault();
+            Settings.HOLD_SAVE_TO_DOWNLOAD.resetToDefault();
+            SettingsStatus.longPressEnabled = false;
+            SettingsStatus.advancedDownloadsEnabled = false;
+        }
+    }
+
     @Test public void ytdlnisReceivesDocumentedAudioVideoAndBackgroundExtras() {
         try (var controller = Robolectric.buildActivity(android.app.Activity.class).setup()) {
             var activity = controller.get();
@@ -256,6 +333,45 @@ public class ExternalDownloaderTest {
             assertNotNull(screen.findPreference("ytdlnis_download_type"));
             assertNotNull(screen.findPreference("ytdlnis_background"));
         } finally {
+            SettingsStatus.advancedDownloadsEnabled = false;
+        }
+    }
+
+    /** Hold saves with is the row right under the hold switch, and only where the hold exists (#570). */
+    @Test public void holdSavesWithSitsRightUnderTheHoldSwitch() {
+        try (var controller = Robolectric.buildActivity(TestActivity.class).setup()) {
+            var activity = controller.get();
+            Utils.setContext(activity);
+            SettingsStatus.longPressEnabled = true;
+            SettingsStatus.advancedDownloadsEnabled = true;
+            PreferenceScreen screen = activity.getPreferenceManager().createPreferenceScreen(activity);
+            new InterfacePreferenceCategory(activity, screen);
+
+            Preference hold = screen.findPreference(Settings.HOLD_SAVE_TO_DOWNLOAD.key);
+            Preference row = screen.findPreference(Settings.HOLD_SAVE_WITH.key);
+            assertNotNull(hold);
+            assertTrue(row instanceof ChoicePreference);
+            assertArrayEquals(new String[]{"same", "hushfeed", "app"}, ((ChoicePreference) row).getEntryValues());
+            PreferenceGroup group = hold.getParent();
+            assertNotNull(group);
+            int at = -1;
+            for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == hold) at = i;
+            assertTrue(at >= 0 && at + 1 < group.getPreferenceCount());
+            assertEquals(row, group.getPreference(at + 1));
+
+            // Greyed out with the hold switch off, like the hold itself.
+            Settings.HOLD_SAVE_TO_DOWNLOAD.save(false);
+            assertFalse(Settings.HOLD_SAVE_WITH.isAvailable());
+            Settings.HOLD_SAVE_TO_DOWNLOAD.save(true);
+            assertTrue(Settings.HOLD_SAVE_WITH.isAvailable());
+
+            SettingsStatus.advancedDownloadsEnabled = false;
+            PreferenceScreen without = activity.getPreferenceManager().createPreferenceScreen(activity);
+            new InterfacePreferenceCategory(activity, without);
+            assertNull(without.findPreference(Settings.HOLD_SAVE_WITH.key));
+        } finally {
+            Settings.HOLD_SAVE_TO_DOWNLOAD.resetToDefault();
+            SettingsStatus.longPressEnabled = false;
             SettingsStatus.advancedDownloadsEnabled = false;
         }
     }

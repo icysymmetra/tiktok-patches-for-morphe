@@ -4,21 +4,35 @@
  */
 package app.morphe.patches.tiktok.misc.navigation
 
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.misc.absettings.APP_AB_TYPED_OBJECT
+import app.morphe.patches.tiktok.misc.absettings.appAbClass
+import app.morphe.patches.tiktok.misc.absettings.methodsOfShape
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.theme.declaredVersions
+import app.morphe.patches.tiktok.shared.callThroughLocals
+import app.morphe.patches.tiktok.shared.objectIn
 import app.morphe.patches.tiktok.shared.requireLocals
+import app.morphe.patches.tiktok.shared.valueIn
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.patcher.util.getReference
+import app.morphe.util.classesCalling
+import app.morphe.util.classesCallingMethods
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -33,7 +47,11 @@ private const val TAB_BADGES_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/na
 private const val FEED_REFRESH_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/FeedRefresh;"
 private const val FEED_LOCK_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/wellbeing/FeedLock;"
 private const val START_PAGE_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/StartPage;"
+private const val BACK_EXIT_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/BackExit;"
 private const val FEED_BUTTONS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/FeedButtons;"
+private const val PROFILE_TAB_WATCH_HISTORY_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/ProfileTabWatchHistory;"
+private const val BOTTOM_TAB_ICONS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/BottomTabIcons;"
+private const val DISCOVER_TAB_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/navigation/DiscoverTab;"
 
 /** A method reference the way smali writes it after the invoke's registers. */
 private fun com.android.tools.smali.dexlib2.iface.reference.MethodReference.smali(): String =
@@ -56,6 +74,61 @@ private object TopTabLayoutConstructorFingerprint : app.morphe.patcher.Fingerpri
     returnType = "V",
     custom = { method, _ -> isTopTabLayoutConstructor(method) },
 )
+
+/**
+ * TikTok's Back on the start page's terms (#360). The tab Back starts on goes to the start page;
+ * on the tab the app opens on, the start page puts the app in the background and answers the
+ * guide check yes, so TikTok's handler ends there; from another tab, its "HOME" becomes that tab.
+ */
+internal fun MutableMethod.answerBackWithStartPage() {
+    val back = backPress()
+        ?: throw PatchException("Feed tab navigation: TikTok's Back no longer names its tab and switches to Home where it did.")
+    // Latest first, so the earlier indexes still point where they did.
+    addInstructions(
+        back.homeAt,
+        """
+            invoke-static/range {v${back.home} .. v${back.home}}, $START_PAGE_CLASS_DESCRIPTOR->backTab(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v${back.home}
+        """,
+    )
+    addInstructions(
+        back.handledAt,
+        """
+            invoke-static/range {v${back.handled} .. v${back.handled}}, $START_PAGE_CLASS_DESCRIPTOR->leaveOnBack(I)I
+            move-result v${back.handled}
+        """,
+    )
+    addInstruction(
+        back.namedAt,
+        "invoke-static/range {v${back.tag} .. v${back.tag}}, $START_PAGE_CLASS_DESCRIPTOR->backPressedOn(Ljava/lang/String;)V",
+    )
+}
+
+/**
+ * Exit with one Back (#489) in TikTok's press-twice-to-quit check: every Back reads as one past
+ * the gap, so the check never quits on its own, and its "Tap again to exit" toast is skipped the
+ * way TikTok skips it for a finishing activity. The start page then leaves from Home. BackExit
+ * hands both answers back untouched while the switch is off.
+ */
+internal fun MutableMethod.leaveOnFirstBack() {
+    val back = backAgain()
+        ?: throw PatchException("Feed tab navigation: TikTok's press-twice-to-quit check no longer reads where it did.")
+    // Latest first, so the earlier indexes still point where they did.
+    addInstructions(
+        back.toastAt,
+        """
+            invoke-static/range {v${back.finishing} .. v${back.finishing}}, $BACK_EXIT_CLASS_DESCRIPTOR->skipAgainToast(I)I
+            move-result v${back.finishing}
+        """,
+    )
+    addInstructions(
+        back.firstBackAt,
+        """
+            invoke-static/range {v${back.compared} .. v${back.compared}}, $BACK_EXIT_CLASS_DESCRIPTOR->pastTheGap(I)I
+            move-result v${back.compared}
+        """,
+    )
+}
 
 /** Each answer of the LIVE button's bottom tab check goes through [EXTENSION_CLASS_DESCRIPTOR] on its way out. */
 internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.answerLiveBottomTab() {
@@ -112,7 +185,7 @@ internal fun com.android.tools.smali.dexlib2.iface.Method.liveTopTabModeRead(): 
     var first = -1
     var last = -1
     for ((index, instruction) in instructions.withIndex()) {
-        if (instruction.opcode != Opcode.CONST_STRING) continue
+        if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) continue
         val mode = instruction.getReference<StringReference>()?.string
         if (mode !in LIVE_TOP_TAB_MODES) continue
         val constant = (instruction as OneRegisterInstruction).registerA
@@ -151,12 +224,74 @@ internal fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.write
     return (opcode.setsRegister() && target == register) || (opcode.setsWideRegister() && target + 1 == register)
 }
 
+/**
+ * Every value the typed getter returns passes the extension with its key, which hands back the
+ * bottom bar layout with Discover in it when the switch is on and anything else untouched. The
+ * key (p1) and the value are only read, right before the return.
+ */
+internal fun MutableMethod.offerDiscoverTab() {
+    val implementation = implementation
+        ?: throw PatchException("Feed tab navigation: the typed App AB object getter has no implementation.")
+    implementation.instructions.withIndex()
+        .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+        .map { (index, instruction) -> index to (instruction as OneRegisterInstruction).registerA }
+        .asReversed()
+        .forEach { (index, register) ->
+            val call = callThroughLocals(
+                "Feed tab navigation",
+                "invoke-static",
+                "$DISCOVER_TAB_CLASS_DESCRIPTOR->apply(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;",
+                objectIn("p1"),
+                objectIn("v$register"),
+            )
+            addInstructionsAtControlFlowLabel(index, "$call\nmove-result-object v$register")
+        }
+}
+
+/** Every `return` of a boolean or int method passes through [target], which hands back the answer. */
+internal fun MutableMethod.answerThrough(target: String) {
+    val implementation = implementation
+        ?: throw PatchException("Feed tab navigation: $name has no implementation.")
+    implementation.instructions.withIndex()
+        .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN }
+        .map { (index, instruction) -> index to (instruction as OneRegisterInstruction).registerA }
+        .asReversed()
+        .forEach { (index, register) ->
+            val call = callThroughLocals(
+                "Feed tab navigation",
+                "invoke-static",
+                target,
+                valueIn("v$register"),
+            )
+            addInstructionsAtControlFlowLabel(index, "$call\nmove-result v$register")
+        }
+}
+
+/** A picked icon set answers before TikTok reads its experiment; no pick leaves the read alone. */
+internal fun MutableMethod.offerBottomTabIcons() {
+    requireLocals("Feed tab navigation", 1)
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {}, $BOTTOM_TAB_ICONS_CLASS_DESCRIPTOR->version()I
+            move-result v0
+            if-ltz v0, :tiktok
+            invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+            move-result-object v0
+            return-object v0
+        """,
+        ExternalLabel("tiktok", getInstruction(0)),
+    )
+}
+
 @Suppress("unused")
 val feedTabNavigationPatch = bytecodePatch(
     name = "Feed tab navigation",
-    description = "Lets you hide feed and bottom tabs you don't use, rename the bottom tabs, " +
-        "choose the tab TikTok opens on and stop For You reloading when you tap Home. Starts off, " +
-        "except holding Home to open Metra settings. Find it in Metra settings > Feed navigation.",
+    description = "Lets you hide feed and bottom tabs you don't use, put Discover or Community in the " +
+        "bottom bar and Friends in the top tabs, rename the bottom tabs, pick the bottom bar's icons and height, " +
+        "choose the tab TikTok opens on, stop For You reloading when you tap Home and hold " +
+        "Profile to open your Watch history. Starts off, " +
+        "except holding Home to open Metra settings. Find it in Metra settings > Feed tabs.",
     default = true,
 ) {
     category("Settings")
@@ -175,6 +310,36 @@ val feedTabNavigationPatch = bytecodePatch(
         } catch (problem: PatchException) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[Feed tab navigation] Left out the bottom tab names on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // The bottom bar's layout is a gate TikTok parses into a class (`tab_fcp_config_v2`, #98),
+        // so the Discover tab rides on the App AB class's typed object getter. Same rule as above.
+        val typedAbGetters = try {
+            appAbClass().methodsOfShape(APP_AB_TYPED_OBJECT, "Feed tab navigation typed App AB object getter")
+        } catch (problem: PatchException) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Feed tab navigation] Left out the Discover tab on ${packageMetadata.versionName}: ${problem.message}")
+            emptyList()
+        }
+        // The bottom bar's size, read in several places that all have to agree. Same rule as above.
+        val barHeightSites = try {
+            val sites = bottomBarHeightSites({ classDefByOrNull(it) }) { targets ->
+                val types = if (targets.all { "->" in it }) classesCallingMethods(targets) else classesCalling(targets)
+                types.mapNotNull { classDefByOrNull(it) }
+            }
+            sites to barCellConstructor(classDefBy(TabCountDotVisibilityFingerprint.method.definingClass))
+        } catch (problem: PatchException) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Feed tab navigation] Left out the bottom bar height on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // Exit with one Back (#489) answers TikTok's press-twice-to-quit check. Same rule as
+        // above: BackAgainAnchorsTest holds it on a declared build.
+        val backAgain = try {
+            BackAgainFingerprint.method
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Feed tab navigation] Left out Exit with one Back on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
 
@@ -251,11 +416,7 @@ val feedTabNavigationPatch = bytecodePatch(
         // every show of either passes through the tab icon's own setter, so the visibility is
         // answered there, and a repeated native update cannot bring a hidden badge back.
         val countSetter = TabCountDotVisibilityFingerprint.method
-        val dotSetter = TabDotVisibilityFingerprint.method
-        check(countSetter.definingClass == dotSetter.definingClass) {
-            "Feed tab navigation: the badge setters sit on ${countSetter.definingClass} and " +
-                "${dotSetter.definingClass}, not on one tab icon."
-        }
+        val dotSetter = TabDotVisibilityFingerprint.match(classDefBy(countSetter.definingClass)).method
         val icon = mutableClassDefBy(countSetter.definingClass)
         check(icon.methods.any { it.name == "getCountDotView" } && icon.methods.any { it.name == "getRedDotVIew" }) {
             "Feed tab navigation: ${icon.type} has no badge views, so it is not the tab icon."
@@ -269,6 +430,24 @@ val feedTabNavigationPatch = bytecodePatch(
                 """,
             )
         }
+        // #558: the kinds of notification picked under Inbox leave the red count, the dot and the
+        // bubble. The tab badge show hands its three numbers through the extension with TikTok's
+        // own counts by notice group, and each of the bubble's slots its count where its four
+        // paths meet. Both sites are found before the bubble's early return moves its indexes;
+        // on a build where either is missing, neither is hooked and the row stays hidden.
+        val badgeShow = InboxTabBadgeShowFingerprint.methodOrNull
+        val badgeSite = badgeShow?.tabBadgeSite()
+        val countMaps = badgeSite?.let { classDefByOrNull(it.manager) }?.let(::noticeCountMaps)
+        val slotSite = InboxNoticeBubbleFingerprint.method.bubbleSlotSite()
+        if (badgeShow != null && badgeSite != null && countMaps != null && slotSite != null) {
+            badgeShow.addInstructions(badgeSite.insertAt, badgeSite.smali(countMaps))
+            InboxNoticeBubbleFingerprint.method.addInstructionsAtControlFlowLabel(slotSite.index, slotSite.smali())
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableBadgeKinds()V",
+            )
+        }
+
         // The bubble over Inbox counting new likes, followers and who's LIVE, which TikTok floats
         // up when it opens (#170). It goes with the badges: its show returns before it starts.
         InboxNoticeBubbleFingerprint.method.apply {
@@ -295,6 +474,53 @@ val feedTabNavigationPatch = bytecodePatch(
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableBottomTabLabels()V",
+            )
+        }
+
+        val iconVersion = if (packageMetadata.versionName in declaredVersions()) {
+            BottomTabIconVersionFingerprint.method
+        } else {
+            BottomTabIconVersionFingerprint.methodOrNull
+        }
+        iconVersion?.let { getter ->
+            getter.offerBottomTabIcons()
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableBottomTabIcons()V",
+            )
+        }
+
+        barHeightSites?.let { (sites, cellConstructor) ->
+            sites.hooksByMethod().forEach { (site, hooks) ->
+                mutableClassDefBy(site.first).findMutableMethodOf(site.second).addBottomBarHooks(hooks)
+            }
+            mutableClassDefBy(sites.navHeight.owner).findMutableMethodOf(sites.navHeight.method)
+                .adjustNavHeight(sites.navHeight)
+            // TikTok pins each tab's icon to its top and name to its bottom, which meet on a
+            // shorter bar unless both shrink with it, and drift apart on a taller one.
+            icon.methods.mutableCopyOf(cellConstructor).holdBarCellContent()
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableBottomBarHeight()V",
+            )
+        }
+
+        if (typedAbGetters.isNotEmpty()) {
+            typedAbGetters.forEach { it.offerDiscoverTab() }
+            // The layout only offers the tabs. Each Friends tab also asks a check of its own (#98).
+            val declared = packageMetadata.versionName in declaredVersions()
+            listOf(
+                FriendsOnTopFingerprint to "friendsOnTop(Z)Z",
+                FriendsTopIndexFingerprint to "friendsTopIndex(I)I",
+                FriendsBottomTabEnableFingerprint to "friendsInBottomBar(Z)Z",
+                SavedTabsFingerprint to "useSavedTabs(Z)Z",
+            ).forEach { (fingerprint, answer) ->
+                val method = if (declared) fingerprint.method else fingerprint.methodOrNull
+                method?.answerThrough("$DISCOVER_TAB_CLASS_DESCRIPTOR->$answer")
+            }
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableDiscoverTab()V",
             )
         }
 
@@ -431,6 +657,20 @@ val feedTabNavigationPatch = bytecodePatch(
             )
         }
 
+        // Back from a bottom tab: TikTok sends it to For You, which a start page away from the
+        // feed is there to keep out of sight. It goes to the start tab instead, and leaves the app
+        // from there.
+        BackPressFingerprint.method.answerBackWithStartPage()
+        // TikTok asks its press-twice-to-quit check before that handler, so with Exit with one
+        // Back on, the first Back on Home reaches the start page instead of a toast.
+        if (backAgain != null) {
+            backAgain.leaveOnFirstBack()
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableExitWithOneBack()V",
+            )
+        }
+
         // TikTok's feed button row (play and pause, previous, next) shows only while a screen reader
         // with touch exploration runs. Its check answers yes first when the switch is on.
         FeedButtonsGateFingerprint.method.apply {
@@ -454,5 +694,39 @@ val feedTabNavigationPatch = bytecodePatch(
             0,
             "invoke-static {p1}, $FEED_BUTTONS_CLASS_DESCRIPTOR->buttonShown(Landroid/view/View;)V",
         )
+
+        // Where holding Profile is TikTok's account switcher, its listener stays on the tab and its
+        // handler asks first, so Long-press Profile for Watch history never has to take that
+        // listener and give it back (#341). On a build where the handler moved, holding Profile
+        // stays the switcher there; a declared build fails instead (ProfileTabSwitcherAnchorsTest).
+        val switcher = if (packageMetadata.versionName in declaredVersions()) {
+            ProfileTabSwitcherFingerprint.method
+        } else {
+            ProfileTabSwitcherFingerprint.methodOrNull
+        }
+        switcher?.apply {
+            requireLocals("Feed tab navigation", 1)
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range {p1 .. p1}, $PROFILE_TAB_WATCH_HISTORY_CLASS_DESCRIPTOR->takesSwitcherPress(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :switcher
+                    return-void
+                """,
+                ExternalLabel("switcher", getInstruction(0)),
+            )
+        } ?: println("[Feed tab navigation] Left holding Profile to TikTok's account switcher on ${packageMetadata.versionName}")
+
+        // Long-press Profile to switch accounts: TikTok's own switcher hold, wherever its
+        // experiment left the hold off (#388). The read answers yes, so the tab gets TikTok's
+        // listener and the handler above shows the sheet.
+        val gesture = if (packageMetadata.versionName in declaredVersions()) {
+            SwitchAccountGestureFingerprint.method
+        } else {
+            SwitchAccountGestureFingerprint.methodOrNull
+        }
+        gesture?.answerThrough("$PROFILE_TAB_WATCH_HISTORY_CLASS_DESCRIPTOR->switcherGesture(Z)Z")
+            ?: println("[Feed tab navigation] Left TikTok's Profile switcher hold to its experiment on ${packageMetadata.versionName}")
     }
 }

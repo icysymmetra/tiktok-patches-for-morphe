@@ -19,13 +19,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import app.morphe.extension.shared.settings.HushfeedPause;
-import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
-
 @SuppressWarnings("deprecation")
 public final class SettingsHeaderPreference extends Preference {
     /** The product name, which reads the same in every language and is not translated. */
-    private static final String BRAND_MARK = "METRA PATCHES";
+    private static final String BRAND_MARK = "Metra";
 
     private enum Kind {
         MASTER,
@@ -37,23 +34,15 @@ public final class SettingsHeaderPreference extends Preference {
     private final String heading;
     private final String detail;
     private final Runnable backAction;
-    private Runnable statusAction;
-    private TextView statusView;
+    private TextView titleView;
 
+    /**
+     * The main page's bar. It carries the back arrow alone, as every Hush package's does
+     * (HushGram's SettingsDialog): whether Hushfeed is on, paused or owed a restart stays in sight
+     * on the page itself, in its status card and the green button while a restart is owed.
+     */
     public static SettingsHeaderPreference master(Context context, Runnable backAction) {
-        return master(context, backAction, null);
-    }
-
-    public static SettingsHeaderPreference master(Context context, Runnable backAction, Runnable statusAction) {
-        SettingsHeaderPreference preference = new SettingsHeaderPreference(
-                context,
-                Kind.MASTER,
-                "Settings",
-                null,
-                backAction
-        );
-        preference.statusAction = statusAction;
-        return preference;
+        return new SettingsHeaderPreference(context, Kind.MASTER, BRAND_MARK, null, backAction);
     }
 
     public static SettingsHeaderPreference section(Context context, String title, Runnable backAction) {
@@ -92,71 +81,34 @@ public final class SettingsHeaderPreference extends Preference {
     }
 
     private View createMasterHeader() {
-        Context context = getContext();
-        LinearLayout header = createHeader(context, heading, backAction, true);
-        LinearLayout titleRow = header.findViewWithTag("metra_home_title_row");
-        statusView = SettingsUi.text(context, "", SettingsUi.TEXT_CAPTION,
-                SettingsUi.textSecondary(), 0);
-        statusView.setTag("hushfeed_compact_status");
-        statusView.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        statusView.setMinimumHeight(SettingsUi.dp(context, 48));
-        statusView.setMinimumWidth(SettingsUi.dp(context, 48));
-        statusView.setPaddingRelative(SettingsUi.dp(context, 8), 0, SettingsUi.dp(context, 8), 0);
-        if (statusAction != null) {
-            SettingsUi.markAsButton(statusView);
-            statusView.setFocusable(true);
-            statusView.setBackground(SettingsUi.pressAndFocusOver(context,
-                    SettingsUi.RADIUS_CONTROL, new android.graphics.drawable.ColorDrawable(
-                            SettingsUi.background())));
-            statusView.setOnClickListener(view -> statusAction.run());
-        }
-        titleRow.addView(statusView, new LinearLayout.LayoutParams(-2, -2));
-        TextView subtitle = SettingsUi.text(context, L10n.t(context, "MENUS"),
-                12.5f, SettingsUi.textDisabled(), 1);
-        subtitle.setTag("hushfeed_home_subtitle");
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
-        subtitleParams.setMarginStart(SettingsUi.dp(context, 14));
-        subtitleParams.topMargin = SettingsUi.dp(context, 18);
-        header.addView(subtitle, subtitleParams);
-        refreshStatus();
+        LinearLayout header = createHeader(getContext(), heading, backAction, true);
+        titleView = header.findViewWithTag("hushfeed_page_title");
         return header;
-    }
-
-    /** Keeps the compact state truthful after returning from a page with restart-gated settings. */
-    public void refreshStatus() {
-        if (statusView == null) return;
-        boolean pending = !AbstractPreferenceFragment.restartPending.isEmpty();
-        boolean paused = HushfeedPause.isPaused();
-        String label = L10n.t(getContext(), pending ? "Restart pending" : paused ? "Paused" : "Active");
-        statusView.setText(label);
-        statusView.setTextColor(pending ? SettingsUi.accent() : SettingsUi.textSecondary());
-        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
-        dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        dot.setColor(paused && !pending ? SettingsUi.textSecondary() : SettingsUi.accent());
-        int dotSize = SettingsUi.dp(getContext(), 6);
-        dot.setBounds(0, 0, dotSize, dotSize);
-        statusView.setCompoundDrawablesRelative(dot, null, null, null);
-        statusView.setCompoundDrawablePadding(SettingsUi.dp(getContext(), 6));
-        String description = pending ? label
-                : L10n.t(getContext(), paused ? "Metra is paused" : "Metra is active");
-        // The press scrolls this page down to the status card, so there's no other page to name.
-        statusView.setContentDescription(description);
     }
 
     @Override
     protected void onBindView(View view) {
         super.onBindView(view);
-        if (kind == Kind.MASTER) {
-            statusView = view.findViewWithTag("hushfeed_compact_status");
-            refreshStatus();
-        }
+        if (kind == Kind.MASTER) titleView = view.findViewWithTag("hushfeed_page_title");
+    }
+
+    /**
+     * The bar's title: [searchTitle] while a search is typed, else the page's name, which it
+     * leaves off while the header below shows that name. Hidden rather than gone, so the bar keeps
+     * its height and the rows don't jump.
+     */
+    public void showTitle(CharSequence searchTitle, boolean headerNameShown) {
+        if (titleView == null) return;
+        CharSequence text = searchTitle != null ? searchTitle : heading;
+        if (!android.text.TextUtils.equals(titleView.getText(), text)) titleView.setText(text);
+        int visibility = searchTitle == null && headerNameShown ? View.INVISIBLE : View.VISIBLE;
+        if (titleView.getVisibility() != visibility) titleView.setVisibility(visibility);
     }
 
     private View createSectionHeader() { return createHeader(getContext(), heading, backAction); }
 
     /**
-     * Metra's section toolbar. The arrow retains a 48 dp touch target and visible keyboard
-     * focus, while its resting appearance is the original bare back arrow.
+     * Shared compact toolbar for settings and the Lab. Back retains its whole 48 dp target.
      */
     public static LinearLayout createHeader(Context context, String title, Runnable onBack) {
         return createHeader(context, title, onBack, false);
@@ -166,16 +118,14 @@ public final class SettingsHeaderPreference extends Preference {
         LinearLayout header = new LinearLayout(context);
         header.setTag("hushfeed_page_header");
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPaddingRelative(SettingsUi.dp(context, 8), SettingsUi.dp(context, compact ? 18 : 0),
-                SettingsUi.dp(context, compact ? 22 : 16), SettingsUi.dp(context, compact ? 10 : 0));
+        header.setPaddingRelative(0, SettingsUi.dp(context, 4), 0, SettingsUi.dp(context, 4));
         header.setBackgroundColor(SettingsUi.background());
         LinearLayout toolbar = new LinearLayout(context);
         toolbar.setTag("hushfeed_toolbar");
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setMinimumHeight(SettingsUi.dp(context, 56));
+        toolbar.setPaddingRelative(0, 0, SettingsUi.dp(context, 16), 0);
         ImageView back = new ImageView(context);
         back.setContentDescription(L10n.t(context, "Back"));
-        // An ImageView with a click listener is read as an image; this says it is a button.
         SettingsUi.markAsButton(back);
         back.setImageDrawable(new BackDrawable(context));
         back.setOnClickListener(view -> { if (onBack != null) onBack.run(); });
@@ -185,51 +135,33 @@ public final class SettingsHeaderPreference extends Preference {
                         SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL)});
         back.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_CONTROL, backSurface));
         toolbar.addView(back, new LinearLayout.LayoutParams(SettingsUi.dp(context, 48), SettingsUi.dp(context, 48)));
-        TextView heading = SettingsUi.text(context, title,
-                compact ? headingSizeSp(context, title) : 17, SettingsUi.textPrimary(), 1);
+        TextView heading = SettingsUi.text(context, title, headingSizeSp(context, title),
+                SettingsUi.textPrimary(), 1);
         heading.setTag("hushfeed_page_title");
+        heading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         heading.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         SettingsUi.markHeading(heading);
-        if (compact) {
-            TextView brand = SettingsUi.text(context, BRAND_MARK, 12.5f, SettingsUi.accent(), 1);
-            LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(0, -2, 1);
-            toolbar.addView(brand, brandParams);
-        } else {
-            toolbar.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+        ShimmerTitle.wear(heading);
+        boolean stacked = !compact && context.getResources().getConfiguration().fontScale >= 1.3f;
+        if (!stacked) {
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
+            titleParams.setMarginStart(SettingsUi.dp(context, 12));
+            toolbar.addView(heading, titleParams);
         }
-        View support = SupportUi.createPill(context);
-        boolean stackSupport = context.getResources().getConfiguration().fontScale >= 1.3f
-                || context.getResources().getConfiguration().screenWidthDp < 360;
-        if (!stackSupport) toolbar.addView(support, new LinearLayout.LayoutParams(-2, -2));
         header.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-        if (stackSupport) {
-            LinearLayout.LayoutParams supportParams = new LinearLayout.LayoutParams(-2, -2);
-            supportParams.gravity = Gravity.END;
-            header.addView(support, supportParams);
-        }
-        if (compact) {
-            LinearLayout titleRow = new LinearLayout(context);
-            titleRow.setTag("metra_home_title_row");
-            titleRow.setGravity(Gravity.CENTER_VERTICAL);
-            titleRow.setOrientation(context.getResources().getConfiguration().fontScale >= 1.3f
-                    ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams titleParams = titleRow.getOrientation() == LinearLayout.VERTICAL
-                    ? new LinearLayout.LayoutParams(-1, -2)
-                    : new LinearLayout.LayoutParams(0, -2, 1);
-            titleRow.addView(heading, titleParams);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.setMarginStart(SettingsUi.dp(context, 14));
-            rowParams.topMargin = SettingsUi.dp(context, 2);
-            header.addView(titleRow, rowParams);
+        if (stacked) {
+            heading.setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 16), 0);
+            header.addView(heading, new LinearLayout.LayoutParams(-1, -2));
         }
         return header;
     }
 
     private View createCaption() {
         Context context = getContext();
-        TextView caption = SettingsUi.text(context, detail, 13.5f, SettingsUi.textSecondary(), 0);
-        caption.setPadding(SettingsUi.dp(context, 22), SettingsUi.dp(context, 12),
-                SettingsUi.dp(context, 22), SettingsUi.dp(context, 8));
+        TextView caption = SettingsUi.text(context, detail, SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), 0);
+        caption.setLineSpacing(SettingsUi.dp(context, 1), 1f);
+        caption.setPadding(SettingsUi.dp(context, 16), SettingsUi.dp(context, 2),
+                SettingsUi.dp(context, 16), SettingsUi.dp(context, 12));
         caption.setBackgroundColor(SettingsUi.background());
         return caption;
     }
@@ -237,13 +169,13 @@ public final class SettingsHeaderPreference extends Preference {
     /**
      * How large the page title may be at the reader's text scale.
      *
-     * <p>Metra's 32sp home title grows through the first large-text preset, then adapts to keep
+     * <p>The compact title grows through the first large-text preset, then adapts to keep
      * the page below it within reach. The 20sp floor keeps it readable at larger text scales.
      */
     public static int headingSizeSp(Context context) {
         float scale = context.getResources().getConfiguration().fontScale;
-        if (scale <= 1.3f) return 32;
-        return Math.max(20, Math.round(32 * 1.3f / scale));
+        if (scale <= 1.3f) return 22;
+        return Math.max(20, Math.round(22 * 1.3f / scale));
     }
 
     /**
@@ -251,7 +183,7 @@ public final class SettingsHeaderPreference extends Preference {
      * Android otherwise breaks an unhyphenated word at an arbitrary character, which made the
      * German "wiederherstellen" end with a two-line fragment even though a modestly smaller
      * display heading could keep the word intact. Body text and the system font scale are left
-     * untouched; only this oversized display title adapts, with 20sp as its floor.
+     * untouched; only this page title adapts, with 20sp as its floor.
      */
     static int headingSizeSp(Context context, String title) {
         int preferred = headingSizeSp(context);

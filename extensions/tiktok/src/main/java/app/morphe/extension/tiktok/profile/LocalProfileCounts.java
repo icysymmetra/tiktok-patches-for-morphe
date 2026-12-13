@@ -4,6 +4,8 @@
  */
 package app.morphe.extension.tiktok.profile;
 
+import android.widget.TextView;
+
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
@@ -15,12 +17,17 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Display arguments only. No native account, relation data or network model is changed. */
 @SuppressWarnings("unused")
@@ -52,9 +59,10 @@ public final class LocalProfileCounts {
 
     public enum SaveResult { SAVED, ACCOUNT_CHANGED, INVALID_VALUE, FAILED }
 
+    /** Whether the count bridge asks at all: for your own counts, or for Local edits on other profiles. */
     public static boolean enabled() {
-        return SettingsStatus.followStatusEnabled && Settings.LOCAL_PROFILE_COUNTS.get()
-                && validUid(SignedInUser.id());
+        return SettingsStatus.followStatusEnabled && (Settings.LOCAL_PROFILE_COUNTS.get()
+                && validUid(SignedInUser.id()) || LocalOtherProfiles.enabled());
     }
 
     private static final class Parsed {
@@ -67,12 +75,17 @@ public final class LocalProfileCounts {
         }
     }
 
-    /** Asked before native formatting, using the UID of the profile being bound. */
+    /**
+     * Asked before native formatting, using the UID of the profile being bound. Someone else's
+     * profile gets what Local edits on other profiles keeps for it (#549).
+     */
     @Nullable public static Number override(String viewedUid, String component) {
-        if (!SettingsStatus.followStatusEnabled || !Settings.LOCAL_PROFILE_COUNTS.get()) return null;
+        if (!SettingsStatus.followStatusEnabled) return null;
         String own = SignedInUser.id();
         Metric metric = Metric.from(component);
-        if (!validUid(own) || !own.equals(viewedUid) || metric == null) return null;
+        if (metric == null) return null;
+        if (!validUid(own) || !own.equals(viewedUid)) return LocalOtherProfiles.count(viewedUid, metric);
+        if (!Settings.LOCAL_PROFILE_COUNTS.get()) return null;
         try {
             Map<Metric, Number> account = parsed().accounts.get(own);
             Number value = account == null ? null : account.get(metric);
@@ -87,6 +100,108 @@ public final class LocalProfileCounts {
             String viewedUid, String component) {
         return expected != null && expected.equals(override(viewedUid, component)) && localText != null
                 ? localText : nativeText;
+    }
+
+    /** The method the patch adds to each class whose count binds it takes over. */
+    static final String BRIDGE = "hushfeedLocalProfileCount";
+
+    /** What a count view was last bound from, so it can go through its bridge again (#600). */
+    private static final class Bound {
+        /** Weak, since the header that owns the view holds the view: a strong one keeps both. */
+        final WeakReference<Object> owner;
+        final int style;
+        @Nullable final Number number;
+        @Nullable final String empty;
+        /** The older layout's count as TikTok formatted it, null for the newer layout. */
+        @Nullable final CharSequence text;
+
+        Bound(Object owner, int style, @Nullable Number number, @Nullable String empty, @Nullable CharSequence text) {
+            this.owner = new WeakReference<>(owner);
+            this.style = style;
+            this.number = number;
+            this.empty = empty;
+            this.text = text;
+        }
+    }
+
+    private static final Map<TextView, Bound> BOUND = new WeakHashMap<>();
+
+    /**
+     * From the newer layout's count bridge, as it hands back the text TikTok sets on {@code view}:
+     * the bridge's owner and TikTok's own arguments for it. Never throws.
+     */
+    public static void boundCount(Object owner, int style, Number number, String empty, TextView view) {
+        // The word under the count sizes the profile's video count in the header label (#519).
+        FollowStatus.statBound(view);
+        remember(owner, view, new Bound(owner, style, number, empty, null));
+    }
+
+    /** From the older layout's count bridge, after it set the count TikTok formatted as {@code text}. Never throws. */
+    public static void boundOlderCount(Object owner, TextView view, CharSequence text) {
+        FollowStatus.statBound(view);
+        remember(owner, view, new Bound(owner, 0, null, null, text));
+    }
+
+    private static void remember(@Nullable Object owner, @Nullable TextView view, Bound bound) {
+        try {
+            if (owner == null || view == null || !LocalOtherProfiles.enabled()) return;
+            synchronized (BOUND) {
+                BOUND.put(view, bound);
+            }
+        } catch (Throwable error) {
+            Logger.printDebug(() -> "Local profile counts: could not keep a count's bind: " + error);
+        }
+    }
+
+    /**
+     * Runs each count on screen through its bridge again, so an edit just saved or put back in
+     * the profile editor shows right away instead of on the next open (#600). Main thread. Never
+     * throws.
+     */
+    static void rebind() {
+        List<TextView> views = new ArrayList<>();
+        List<Bound> binds = new ArrayList<>();
+        synchronized (BOUND) {
+            for (Map.Entry<TextView, Bound> entry : BOUND.entrySet()) {
+                TextView view = entry.getKey();
+                if (view == null) continue;
+                views.add(view);
+                binds.add(entry.getValue());
+            }
+        }
+        for (int index = 0; index < views.size(); index++) {
+            TextView view = views.get(index);
+            Bound bound = binds.get(index);
+            Object owner = bound.owner.get();
+            if (owner == null || !view.isAttachedToWindow()) continue;
+            try {
+                if (bound.text != null) {
+                    bridge(owner.getClass(), TextView.class, CharSequence.class).invoke(owner, view, bound.text);
+                } else {
+                    Object text = bridge(owner.getClass(), int.class, Number.class, String.class, TextView.class)
+                            .invoke(owner, bound.style, bound.number, bound.empty, view);
+                    if (text instanceof CharSequence) view.setText((CharSequence) text);
+                }
+            } catch (Throwable error) {
+                Logger.printException(() -> "Local profile counts: could not show a saved count", error);
+            }
+        }
+    }
+
+    /** The bridge the patch added to {@code type} or a class above it. */
+    private static Method bridge(Class<?> type, Class<?>... parameters) throws NoSuchMethodException {
+        for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+            Method found;
+            try {
+                found = at.getDeclaredMethod(BRIDGE, parameters);
+            } catch (NoSuchMethodException notHere) {
+                // Declared on the class the patch found, which a bound owner may extend.
+                continue;
+            }
+            found.setAccessible(true);
+            return found;
+        }
+        throw new NoSuchMethodException(type.getName() + "." + BRIDGE);
     }
 
     /** An empty editor field means native. A saved zero is an explicit zero. */
@@ -199,7 +314,7 @@ public final class LocalProfileCounts {
         return new Parsed(text, Collections.unmodifiableMap(accounts));
     }
 
-    @Nullable private static Number parseValue(Metric metric, @Nullable String text) {
+    @Nullable static Number parseValue(Metric metric, @Nullable String text) {
         if (text == null) throw new IllegalArgumentException("Missing count field");
         text = text.trim();
         if (text.isEmpty()) return null;
@@ -212,7 +327,7 @@ public final class LocalProfileCounts {
         return Integer.valueOf((int) value);
     }
 
-    private static boolean validUid(@Nullable String uid) {
+    static boolean validUid(@Nullable String uid) {
         if (uid == null || uid.isEmpty() || uid.equals("0") || uid.length() > 128) return false;
         for (int index = 0; index < uid.length(); index++) {
             if (Character.isWhitespace(uid.charAt(index)) || Character.isISOControl(uid.charAt(index))) return false;

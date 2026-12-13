@@ -26,6 +26,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.InputStream;
@@ -48,8 +49,10 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticEvent;
 import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
+import app.morphe.extension.shared.diagnostics.ExitTraces;
 import app.morphe.extension.shared.diagnostics.BuildDetails;
 import app.morphe.extension.shared.diagnostics.RecoveryCapture;
+import app.morphe.extension.shared.diagnostics.OtherBundles;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfeedPause;
 
@@ -87,6 +90,10 @@ public final class LogBufferManager {
     private static final int BUFFER_MAX_SIZE = 10_000;
     private static final int CLIPBOARD_MAX_CHARS = 60_000;
     private static final int CRASH_MAX_BYTES = 64_000;
+    /** Characters of exit traces in one report: one full trace and most of a second. */
+    static final int EXIT_TRACE_MAX_CHARS = 12_000;
+    /** The line that ends the traces when they reach {@link #EXIT_TRACE_MAX_CHARS}. */
+    private static final String TRACE_CUT = "\n  trace: cut here, the section is at its size cap";
     private static final String CRASH_FILE = "morphe_java_crash_report_v1.txt";
     private static final String NPTH_CRASH_FILE = "morphe_npth_crash_report_v1.txt";
 
@@ -95,6 +102,8 @@ public final class LogBufferManager {
     private static final Object CRASH_FILE_LOCK = new Object();
     private static final Object CLEAR_UNDO_LOCK = new Object();
     private static final AtomicBoolean FILE_EXPORT_RUNNING = new AtomicBoolean();
+    /** One quick copy at a time: a second tap while one builds would race it to the clipboard. */
+    private static final AtomicBoolean COPY_RUNNING = new AtomicBoolean();
     private static ClearSnapshot lastClear;
 
     /** Everything the clear row removes, kept in memory until its next tap. */
@@ -176,25 +185,54 @@ public final class LogBufferManager {
     }
 
     public static void exportToClipboard() {
-        try {
-            String exportText = buildExportText();
-            if (exportText.isEmpty()) {
-                Utils.showToastShort(say(nothingToExportMessage, "No matching diagnostics found."));
-                return;
+        // Built on a thread of its own: the report reads the saved crashes and the traces
+        // Android kept with the last exits, a few MB each, and the tap shouldn't wait for that.
+        // The copy itself goes back to the main thread. A tap while a copy is still being built
+        // is dropped; the first one's toast follows.
+        if (!COPY_RUNNING.compareAndSet(false, true)) return;
+        boolean started = Utils.runOnOwnThread("morphe-diagnostic-copy", () -> {
+            try {
+                String built = buildExportText(CLIPBOARD_MAX_CHARS);
+                if (built.isEmpty()) {
+                    Utils.showToastShort(say(nothingToExportMessage, "No matching diagnostics found."));
+                    return;
+                }
+                // Only when the sections around the events are over the limit on their own.
+                if (built.length() > CLIPBOARD_MAX_CHARS) {
+                    String head = "MORPHE DIAGNOSTIC REPORT\n"
+                            + "clipboard_note: older content omitted; use Save full report for everything\n\n";
+                    // The head counts toward the limit too.
+                    built = head + built.substring(built.length() - (CLIPBOARD_MAX_CHARS - head.length()));
+                }
+                String exportText = built;
+                Utils.runOnMainThread(() -> {
+                    try {
+                        Utils.setClipboard(exportText);
+                        Utils.showToastShort(say(copiedMessage, "Diagnostic report copied to the clipboard."));
+                    } catch (Throwable ex) {
+                        copyFailed(ex);
+                    }
+                });
+            } catch (Throwable ex) {
+                // An OutOfMemoryError while the report is built ends here too, with a toast
+                // instead of a silent thread death.
+                copyFailed(ex);
+            } finally {
+                // Built copies land on the main thread in the order they were built.
+                COPY_RUNNING.set(false);
             }
-            if (exportText.length() > CLIPBOARD_MAX_CHARS) {
-                exportText = "MORPHE DIAGNOSTIC REPORT\n"
-                        + "clipboard_note: older content omitted; use Save full report for everything\n\n"
-                        + exportText.substring(exportText.length() - CLIPBOARD_MAX_CHARS);
-            }
-            Utils.setClipboard(exportText);
-            Utils.showToastShort(say(copiedMessage, "Diagnostic report copied to the clipboard."));
-        } catch (Exception ex) {
-            // The exception's own text stays in the log. It can carry a path or a signed URL,
-            // and a reader on a phone cannot act on it from a toast.
-            Utils.showToastLong(say(exportFailedMessage, "The diagnostic report couldn't be saved. Try again."));
-            Logger.printException(() -> "Failed to export diagnostics", ex);
+        });
+        if (!started) {
+            COPY_RUNNING.set(false);
+            Utils.showToastLong(say(couldNotStartMessage, "Couldn't start the report export. Try again shortly."));
         }
+    }
+
+    private static void copyFailed(Throwable ex) {
+        // The exception's own text stays in the log. It can carry a path or a signed URL,
+        // and a reader on a phone cannot act on it from a toast.
+        Utils.showToastLong(say(exportFailedMessage, "The diagnostic report couldn't be saved. Try again."));
+        Logger.printException(() -> "Failed to export diagnostics", ex);
     }
 
     public static void exportToFile() {
@@ -427,6 +465,14 @@ public final class LogBufferManager {
         List<String> lines();
     }
 
+    /**
+     * A section that counts TikTok's servers by name. Its lines keep a server's bare name through
+     * {@link app.morphe.extension.shared.diagnostics.DiagnosticRedactor#redactKeepingServerNames},
+     * which is the fact it is there to give, and lose everything else the redactor takes out.
+     */
+    public interface ServerNamingSection extends ReportSection {
+    }
+
     private static final List<ReportSection> REPORT_SECTIONS = new CopyOnWriteArrayList<>();
 
     /** Adds a section after Hook status; a section registered twice is kept once. */
@@ -439,7 +485,21 @@ public final class LogBufferManager {
         REPORT_SECTIONS.clear();
     }
 
+    /** Whether the reader's choice in "Included diagnostics" puts this category in a report. */
+    static boolean includes(app.morphe.extension.shared.diagnostics.DiagnosticCategory category) {
+        Set<String> selected = LogExportFilterPreference.parse(BaseSettings.DEBUG_LOG_FILTERS.get());
+        return selected.isEmpty() || selected.contains("all") || selected.contains(category.value);
+    }
+
     public static String buildExportText() {
+        return buildExportText(Integer.MAX_VALUE);
+    }
+
+    /**
+     * The report, with the oldest selected events dropped when it would run past {@code limit}.
+     * The events are the one section that grows without bound, so every other section stays whole.
+     */
+    static String buildExportText(int limit) {
         Set<String> selected = LogExportFilterPreference.parse(BaseSettings.DEBUG_LOG_FILTERS.get());
         boolean includeAll = selected.isEmpty() || selected.contains("all");
         String crash = DiagnosticRedactor.redact(readCrashReport(Utils.getContext()));
@@ -447,9 +507,13 @@ public final class LogBufferManager {
 
         List<DiagnosticEvent> snapshot = new ArrayList<>(logBuffer);
         StringBuilder events = new StringBuilder();
+        // Where each event begins. An exception event carries its stack trace on the lines
+        // below it, so a line break is not always the start of the next event.
+        List<Integer> eventStarts = new ArrayList<>();
         for (DiagnosticEvent event : snapshot) {
             if (!includeAll && !selected.contains(event.category.value)) continue;
             if (events.length() > 0) events.append('\n');
+            eventStarts.add(events.length());
             events.append(DiagnosticRedactor.redact(event.format()));
         }
 
@@ -526,8 +590,10 @@ public final class LogBufferManager {
                 }
                 if (lines == null || lines.isEmpty()) continue;
                 report.append("\n[").append(section.title()).append("]\n");
+                boolean namesServers = section instanceof ServerNamingSection;
                 for (String line : lines) {
-                    report.append(DiagnosticRedactor.redact(line)).append('\n');
+                    report.append(namesServers ? DiagnosticRedactor.redactKeepingServerNames(line)
+                            : DiagnosticRedactor.redact(line)).append('\n');
                 }
             }
         }
@@ -541,14 +607,29 @@ public final class LogBufferManager {
         // Deliberately not part of worthReporting above. Every process has a last exit, most of
         // them ordinary, so counting it would mean no report was ever empty and "No matching
         // Morphe diagnostics found" would never be said again.
-        String lastExit = lastExitLine(includeAll, selected);
-        if (!lastExit.isEmpty()) {
-            report.append("\n[LAST EXIT]\n").append(lastExit).append('\n');
+        String lastExits = lastExitLines(includeAll, selected);
+        if (!lastExits.isEmpty()) {
+            report.append("\n[LAST EXITS]\n").append(lastExits).append('\n');
         }
+        int sectionStart = -1;
+        int eventsStart = -1;
         if (events.length() > 0) {
+            sectionStart = report.length();
             report.append("\n\n[SELECTED EVENTS]\n")
-                    .append("category | timestamp | thread | source | level | message\n")
-                    .append(events);
+                    .append("category | timestamp | thread | source | level | message\n");
+            eventsStart = report.length();
+            report.append(events);
+        }
+        // The same filter as the hook table, and out of worthReporting for the same reason as the
+        // last exits: "none" is the answer on almost every phone, and it is still the answer a
+        // reader needs. After the events, so that when the sections around them are too long for
+        // the quick copy on their own, its tail cut still keeps this one.
+        if (includeAll || selected.contains(
+                app.morphe.extension.shared.diagnostics.DiagnosticCategory.PATCH_ERRORS.value)) {
+            report.append("\n[").append(OtherBundles.TITLE).append("]\n");
+            for (String line : OtherBundles.lines(crash)) {
+                report.append(DiagnosticRedactor.redact(line)).append('\n');
+            }
         }
         // Immutable facts ride along only after the existing no-matching decision.
         report.append("\n[BUILD DETAILS]\n").append(BuildDetails.section(Utils.getBuildMetadata()));
@@ -564,6 +645,30 @@ public final class LogBufferManager {
             report.append("\n\n[SCREEN LAYOUT]\n");
             for (String line : layout) {
                 report.append(DiagnosticRedactor.redact(line)).append('\n');
+            }
+        }
+        if (report.length() > limit && eventsStart >= 0) {
+            String note = "clipboard_note: older events omitted; use Save full report for everything\n";
+            int over = report.length() - limit + note.length();
+            // Whole events only, so the oldest event kept is never cut in half.
+            int from = -1;
+            for (int start : eventStarts) {
+                if (start >= over) {
+                    from = start;
+                    break;
+                }
+            }
+            if (from >= 0) {
+                report.replace(eventsStart, eventsStart + events.length(), note + events.substring(from));
+            } else {
+                // Not one event fits. Kept, the section's header and the note put the report over
+                // a limit the sections around it fit, and the quick copy then cut off its first
+                // lines. A shorter line takes the section's place when it fits, and nothing does
+                // when even that would push the report over.
+                String gone = "\nclipboard_note: events omitted; use Save full report for everything\n";
+                int sectionEnd = eventsStart + events.length();
+                boolean noteFits = report.length() - (sectionEnd - sectionStart) + gone.length() <= limit;
+                report.replace(sectionStart, sectionEnd, noteFits ? gone : "");
             }
         }
         return report.toString();
@@ -596,10 +701,15 @@ public final class LogBufferManager {
      * a description like "MemoryLimiter:AnonSwap", and an ANR or a low-memory kill leaves nothing
      * behind either. One line turns an unexplained restart into something a maintainer can act on.
      *
+     * <p>The last five, newest first, one line each: a single exit can't show a pattern, such as
+     * a memory kill every time a LIVE opens. An ANR, or a native crash from Android 12 on, also
+     * gets the stack Android kept with it ({@link ExitTraces}), within
+     * {@link #EXIT_TRACE_MAX_CHARS} for the whole section.
+     *
      * <p>Read only from API 30, where the history exists at all. It follows the same filter as
      * the hook table, because it is the same kind of evidence.
      */
-    private static String lastExitLine(boolean includeAll, Set<String> selected) {
+    private static String lastExitLines(boolean includeAll, Set<String> selected) {
         if (Build.VERSION.SDK_INT < 30) return "";
         if (!includeAll && !selected.contains(
                 app.morphe.extension.shared.diagnostics.DiagnosticCategory.PATCH_ERRORS.value)) {
@@ -615,27 +725,64 @@ public final class LogBufferManager {
             // routinely a background helper the system reaped, which says nothing about why the
             // app went away, so the main process is picked out by name.
             String packageName = context.getPackageName();
+            // 0 asks for every record: helpers can fill a short list before five of the main
+            // process's own exits are in it.
             List<ApplicationExitInfo> history =
-                    manager.getHistoricalProcessExitReasons(packageName, 0, 16);
+                    manager.getHistoricalProcessExitReasons(packageName, 0, 0);
             if (history == null || history.isEmpty()) return "";
-            ApplicationExitInfo exit = null;
+            List<ApplicationExitInfo> exits = new ArrayList<>();
             for (ApplicationExitInfo candidate : history) {
-                if (packageName.equals(candidate.getProcessName())) {
-                    exit = candidate;
-                    break;
+                if (packageName.equals(candidate.getProcessName())) exits.add(candidate);
+            }
+            Collections.sort(exits, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+            StringBuilder lines = new StringBuilder();
+            int traceChars = 0;
+            boolean traceCapped = false;
+            for (ApplicationExitInfo exit : exits.subList(0, Math.min(5, exits.size()))) {
+                if (lines.length() > 0) lines.append('\n');
+                StringBuilder header = new StringBuilder("at: ").append(utcOf(exit.getTimestamp()))
+                        .append(", reason: ").append(exitReasonName(exit.getReason()))
+                        .append(", status: ").append(exit.getStatus())
+                        .append(", importance: ").append(exit.getImportance());
+                String description = exit.getDescription();
+                if (description != null && !description.isEmpty()) {
+                    header.append(", description: ").append(description.replace('\n', ' '));
+                }
+                // Each line is redacted as it goes in, so the trace budget counts what's shown:
+                // redaction can lengthen a line ("ab::cd" becomes "[address omitted]").
+                lines.append(DiagnosticRedactor.redact(header.toString()));
+                // A freeze or a native crash leaves no Java exception, so the stack Android kept
+                // with the record is the only one there is. Indented under its exit, within one
+                // budget for the whole section.
+                boolean anr = exit.getReason() == ApplicationExitInfo.REASON_ANR;
+                boolean nativeCrash = exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        && Build.VERSION.SDK_INT >= 31;
+                if (traceCapped || !(anr || nativeCrash)) continue;
+                List<String> trace;
+                try (InputStream stream = exit.getTraceInputStream()) {
+                    if (stream == null) {
+                        trace = Collections.singletonList("trace: none kept");
+                    } else {
+                        trace = anr ? ExitTraces.anr(stream, exit.getPid()) : ExitTraces.nativeCrash(stream);
+                    }
+                } catch (Throwable unreadable) {
+                    trace = Collections.singletonList(
+                            "trace: unreadable (" + unreadable.getClass().getSimpleName() + ")");
+                }
+                for (String traceLine : trace) {
+                    String shown = "\n  " + DiagnosticRedactor.redact(traceLine);
+                    // Room is kept for the cut line, so the section never passes the cap.
+                    if (traceChars + shown.length() + TRACE_CUT.length() > EXIT_TRACE_MAX_CHARS) {
+                        lines.append(TRACE_CUT);
+                        traceChars += TRACE_CUT.length();
+                        traceCapped = true;
+                        break;
+                    }
+                    lines.append(shown);
+                    traceChars += shown.length();
                 }
             }
-            if (exit == null) return "";
-            StringBuilder line = new StringBuilder();
-            line.append("reason: ").append(exitReasonName(exit.getReason()))
-                    .append("\nstatus: ").append(exit.getStatus())
-                    .append("\nimportance: ").append(exit.getImportance())
-                    .append("\nat: ").append(utcOf(exit.getTimestamp()));
-            String description = exit.getDescription();
-            if (description != null && !description.isEmpty()) {
-                line.append("\ndescription: ").append(description);
-            }
-            return DiagnosticRedactor.redact(line.toString());
+            return lines.toString();
         } catch (Throwable unavailable) {
             // A build that cannot answer this is not a build that should fail to export.
             return "";
@@ -660,6 +807,9 @@ public final class LogBufferManager {
             case 14: return "FREEZER";
             case 15: return "PACKAGE_STATE_CHANGE";
             case 16: return "PACKAGE_UPDATED";
+            // Android 17: the memory limiter's kill, and an exit the system flagged as abnormal.
+            case 17: return "MEMORY_LIMITER";
+            case 18: return "ANOMALY";
             case 0: return "UNKNOWN";
             default: return "REASON " + reason;
         }

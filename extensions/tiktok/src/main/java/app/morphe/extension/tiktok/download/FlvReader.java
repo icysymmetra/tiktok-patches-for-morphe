@@ -33,6 +33,7 @@ final class FlvReader {
         void onVideo(byte[] annexB, long presentationUs, boolean keyFrame) throws IOException;
 
         void onAudio(byte[] aac, long presentationUs) throws IOException;
+        default void onVideoEnd(long presentationUs)throws IOException { }
     }
 
     /** Raised for a stream this reader can't turn into an MP4, such as enhanced FLV video. */
@@ -58,9 +59,18 @@ final class FlvReader {
     private int codec = -1;
     private int nalLengthSize = 4;
     private long firstMillis = Long.MIN_VALUE;
+    /** Video tags are skipped unread, so a video format the reader can't save doesn't matter. */
+    private boolean soundOnly;
 
-    private FlvReader(boolean hevc) {
-        this.hevc = hevc;
+    private FlvReader(boolean hevc,boolean relativeOrigin) {
+        this.hevc = hevc;if(relativeOrigin)firstMillis=0;
+    }
+
+    /** Reads the sound of {@code input} alone, for LIVE name alerts (#424). Video is skipped. */
+    static void readSound(InputStream input, Listener listener) throws IOException {
+        FlvReader reader = new FlvReader(true, true);
+        reader.soundOnly = true;
+        reader.run(new DataInputStream(input), listener);
     }
 
     /** Reads all of {@code input}. */
@@ -70,7 +80,11 @@ final class FlvReader {
 
     /** Reads all of {@code input}; HEVC video is refused when {@code hevc} is false. */
     static void read(InputStream input, Listener listener, boolean hevc) throws IOException {
-        new FlvReader(hevc).run(new DataInputStream(input), listener);
+        read(input,listener,hevc,false);
+    }
+
+    static void read(InputStream input,Listener listener,boolean hevc,boolean relativeOrigin)throws IOException {
+        new FlvReader(hevc,relativeOrigin).run(new DataInputStream(input),listener);
     }
 
     private void run(DataInputStream in, Listener listener) throws IOException {
@@ -91,6 +105,10 @@ final class FlvReader {
             long timestamp = ((tagHeader[8] & 0xFF) << 16) | ((tagHeader[9] & 0xFF) << 8) | (tagHeader[10] & 0xFF)
                     | ((long) (tagHeader[11] & 0xFF) << 24);
             if (size < 0 || size > MAX_TAG_BYTES) throw new IOException("FLV tag size " + size + " is not believable");
+            if (soundOnly && type != TAG_AUDIO) {
+                skipFully(in, size);
+                continue;
+            }
             byte[] body = new byte[size];
             if (!readFully(in, body, size)) return;
             if (type == TAG_VIDEO) video(body, timestamp, listener);
@@ -125,7 +143,7 @@ final class FlvReader {
             if (annexB.length == 0) return;
             long pts = Math.max(0, timestamp + composition);
             listener.onVideo(annexB, micros(pts), frameType == 1);
-        }
+        } else if(packet==2)listener.onVideoEnd(micros(timestamp));
     }
 
     private void config(byte[] body, Listener listener) throws IOException {

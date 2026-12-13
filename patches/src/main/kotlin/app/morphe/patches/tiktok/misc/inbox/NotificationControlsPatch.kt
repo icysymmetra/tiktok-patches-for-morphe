@@ -7,14 +7,19 @@
 package app.morphe.patches.tiktok.misc.inbox
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.optimizer.InitPushTaskFingerprint
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.patches.tiktok.privacy.invokeSitesOf
 import app.morphe.patches.tiktok.privacy.replaceSites
 import app.morphe.patches.tiktok.shared.guardAtEntry
@@ -53,34 +58,68 @@ internal val WAKE_LOCK_CALLS = mapOf(
  * kept its name; the method did not, so it is found by the call it makes. Nothing else on
  * MessageShowHandler calls notify, and its parameters are checked below before the message
  * is read out of p1. Block suggested video notifications reroutes that call through its filter,
- * and either patch can run first, so the rerouted call counts too.
+ * and either patch can run first, so the rerouted call counts too. Since TikTok 47.9.3 it answers
+ * whether it posted (LJIJJLI there), and false is its own answer when there's no notification.
  */
 internal object PushNotifyFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/awemepushlib/manager/MessageShowHandler;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "V",
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<MethodReference>()?.postsNotification() == true
-        } == true
-    },
+    returnType = "Z",
+    filters = listOf(
+        anyInstruction(
+            methodCall(
+                name = "notify",
+                definingClass = "Landroid/app/NotificationManager;",
+            ),
+            methodCall(
+                name = "notify",
+                definingClass = "Lapp/morphe/extension/tiktok/inbox/SuggestedVideoPushBlock;",
+            ),
+        ),
+    ),
 )
 
 /**
- * Whether a conversation offers the streak button, and whether it carries the streak
- * reminder message. Both names survived on several copies of the same Kotlin model, so
- * every one of them is taken.
+ * TikTok's answer to whether a scene shows the streak button: the chat page, the share panel,
+ * the Friends tab, stories and the two in-app message alerts each ask it with their own scene,
+ * and the chat list asks it for the reminder flag its cells carry. It is the only reader of the
+ * server's `enableStreakBtn`, so that read finds it. This replaced a guard on the cell model's
+ * `getHasStreakReminderInlineMsg`, which nothing calls on 47.5.3 or 47.6.3.
  */
-private object ShowStreakButtonFingerprint : Fingerprint(
-    name = "getShowStreakButton",
+internal object StreakButtonFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/im/streak/impl/StreakService;",
     returnType = "Z",
-    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lcom/ss/android/ugc/aweme/im/common/experiment/DMStreakConfig;",
+            name = "enableStreakBtn",
+        ),
+    ),
 )
 
-private object StreakReminderFingerprint : Fingerprint(
-    name = "getHasStreakReminderInlineMsg",
+/**
+ * StreakInnerPushHelper's insertRemindInAppPush: the streak alert that slides in over the app.
+ * It logs its own name, which no other method holds.
+ */
+internal object StreakInAppPushFingerprint : Fingerprint(
     returnType = "Z",
-    parameters = emptyList(),
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/Map;"),
+    strings = listOf("StreakInnerPushHelper start to insertRemindInAppPush, convId="),
+)
+
+/**
+ * The streak helper's one void method taking a conversation id that reads the server's
+ * `enableInlineMsg`: it queues the streak message TikTok inserts into the chat.
+ */
+internal object StreakInlineMessageFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lcom/ss/android/ugc/aweme/im/common/experiment/DMStreakConfig;",
+            name = "enableInlineMsg",
+        ),
+    ),
 )
 
 @Suppress("unused")
@@ -92,9 +131,9 @@ val notificationControlsPatch = bytecodePatch(
 ) {
     category("Inbox")
     // The notify filter carries the drawer half of Turn off push notifications.
-    dependsOn(settingsPatch, sharedExtensionPatch, notificationFilterPatch)
+    dependsOn(settingsPatch, sharedExtensionPatch, notificationFilterPatch, pushDeliveryDiagnosticsPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         PushNotifyFingerprint.method.apply {
@@ -110,33 +149,52 @@ val notificationControlsPatch = bytecodePatch(
             ) {
                 "Notification controls: the push handler no longer takes the message in p1."
             }
+            // A dropped push reports nothing posted.
             guardAtEntry(
-                "getShowStreakButton",
+                "Notification controls",
                 "invoke-static/range { p1 .. p1 }, $EXTENSION->shouldDropPush(Ljava/lang/Object;)Z",
-                "return-void",
+                """
+                    const/4 v0, 0x0
+                    return v0
+                """,
             )
         }
 
-        for (fingerprint in listOf(ShowStreakButtonFingerprint, StreakReminderFingerprint)) {
-            val matches = fingerprint.matchAll().filter { it.method.implementation != null }
-            check(matches.isNotEmpty()) {
-                "Notification controls: no match for ${fingerprint.javaClass.simpleName} to take over."
-            }
-            matches.forEach { match ->
-                // A Kotlin getter this small can be compiled with only its own receiver, and
-                // then v0 is that receiver rather than a spare.
-                check(match.method.implementation!!.registerCount > 1) {
-                    "Notification controls: ${match.method.definingClass}->${match.method.name} has no free local register."
-                }
-                match.method.guardAtEntry(
-                    "getShowStreakButton",
-                    "invoke-static {}, $EXTENSION->hideMessageStreaks()Z",
-                    """
-                        const/4 v0, 0x0
-                        return v0
-                    """,
-                )
-            }
+        StreakButtonFingerprint.method.guardAtEntry(
+            "Notification controls",
+            "invoke-static {}, $EXTENSION->hideMessageStreaks()Z",
+            """
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        StreakInAppPushFingerprint.method.guardAtEntry(
+            "Notification controls",
+            "invoke-static {}, $EXTENSION->hideStreakPopups()Z",
+            """
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+        StreakInlineMessageFingerprint.method.guardAtEntry(
+            "Notification controls",
+            "invoke-static {}, $EXTENSION->hideStreakPopups()Z",
+            "return-void",
+        )
+        DmCommonBannerUpdateFingerprint.method.dismissStreakBanners("Notification controls")
+
+        // Swipe alerts away sideways (#577): required where InAppAlertSwipeAnchorsTest holds the
+        // banner frame, left out with a note on any other build so the rest still applies.
+        try {
+            resolveAlertSwipe(
+                "Notification controls",
+                InAppAlertInterceptFingerprint.method,
+                InAppAlertTouchFingerprint.method,
+            )
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Notification controls] Left out the sideways alert swipe on ${packageMetadata.versionName}: ${problem.message}")
         }
 
         // Turn off push notifications. TikTok's push setup is one startup task, so a guard at its

@@ -4,19 +4,21 @@
  */
 package app.morphe.patches.tiktok.misc.inbox
 
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructionsWithLabels
-import app.morphe.patcher.util.getReference
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.getReference
+import app.morphe.util.releaseResourceTable
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -25,6 +27,7 @@ import org.w3c.dom.Element
 
 private const val AUTO_STREAK = "Lapp/morphe/extension/tiktok/inbox/AutoStreak;"
 private const val MESSENGER = "Lapp/morphe/extension/tiktok/inbox/StreakMessenger;"
+private const val GROUP_CHATS = "Lapp/morphe/extension/tiktok/inbox/GroupChats;"
 private const val RECEIVER = "app.morphe.extension.tiktok.inbox.AutoStreakReceiver"
 internal const val QUICK_REPLY_RECEIVER = "Lcom/ss/android/ugc/aweme/im/sdk/notification/PushQuickActionReceiver;"
 internal const val IM_CORE_PROXY = "Lcom/bytedance/ies/im/core/api/proxy/IIMCoreProxyService;"
@@ -35,7 +38,23 @@ internal const val IM_CORE_PROXY = "Lcom/bytedance/ies/im/core/api/proxy/IIMCore
  */
 internal object QuickReplySendFingerprint : Fingerprint(
     definingClass = QUICK_REPLY_RECEIVER,
-    strings = listOf("conv_id", "reply_text").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("conv_id", "reply_text"),
+)
+
+/**
+ * The IM core's conversation model: the setter TikTok calls with a chat's core info (its name
+ * among them) as the chat is loaded. The class is obfuscated but keeps its members' names, so it
+ * is found by those: the chat id, the core info and the group test.
+ */
+internal object ConversationCoreInfoSetterFingerprint : Fingerprint(
+    name = "setCoreInfo",
+    returnType = "V",
+    custom = { method, classDef ->
+        method.parameterTypes.size == 1 && method.parameterTypes[0].startsWith("L") &&
+            classDef.methods.any { it.name == "isGroupChat" && it.returnType == "Z" && it.parameterTypes.isEmpty() } &&
+            classDef.methods.any { it.name == "getConversationId" && it.returnType == "Ljava/lang/String;" } &&
+            classDef.methods.any { it.name == "getCoreInfo" && it.parameterTypes.isEmpty() }
+    },
 )
 
 /**
@@ -98,7 +117,7 @@ private fun Element.child(tag: String, attributes: Map<String, String>): Element
  * The alarm's receiver, declared switched off so it starts nothing until the streak is turned
  * on, and the permissions an alarm needs to come on time and to survive a reboot.
  */
-private val autoStreakManifestPatch = resourcePatch {
+private val autoStreakManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { xml ->
             val manifest = xml.documentElement
@@ -134,6 +153,7 @@ private val autoStreakManifestPatch = resourcePatch {
                 "android.intent.action.TIMEZONE_CHANGED",
             ).forEach { action -> filter.child("action", mapOf("android:name" to action)) }
         }
+        releaseResourceTable()
     }
 }
 
@@ -142,12 +162,12 @@ val autoStreakPatch = bytecodePatch(
     name = "Keep a streak going",
     description = "Sends a daily message you choose to people you pick, at a time you set, so " +
         "your message streaks keep going on days you don't open TikTok. Starts off. Turn it on in " +
-        "Metra settings > Interface.",
+        "Metra settings > Inbox.",
 ) {
     category("Inbox")
     dependsOn(settingsPatch, sharedExtensionPatch, autoStreakManifestPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         val lookup = readyLookupIn(QuickReplySendFingerprint.method).getOrElse {
@@ -191,5 +211,19 @@ val autoStreakPatch = bytecodePatch(
             0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableAutoStreak()V",
         )
+
+        // Every group chat TikTok loads is noted by name and id, so a group can be messaged. After
+        // the setter's store, on its only return.
+        ConversationCoreInfoSetterFingerprint.method.let { setter ->
+            val returns = setter.implementation!!.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }.toList()
+            if (returns.size != 1) {
+                throw PatchException("Keep a streak going: the chat setter has ${returns.size} returns, not one.")
+            }
+            setter.addInstructionsAtControlFlowLabel(
+                returns.single(),
+                "invoke-static { p0 }, $GROUP_CHATS->seen(Ljava/lang/Object;)V",
+            )
+        }
     }
 }

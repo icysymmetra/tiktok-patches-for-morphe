@@ -37,7 +37,7 @@
       "@semantic-release/exec",
       {
         "generateNotesCmd": "node scripts/changelog-for-release.js ${nextRelease.version}",
-        "prepareCmd": "./gradlew :patches:generatePatchesList --no-daemon"
+        "prepareCmd": "./gradlew :patches:buildAndroid --no-daemon"
       }
     ],
     [
@@ -57,7 +57,7 @@
       {
         "assets": [
           {
-            "path": "patches/build/libs/patches-!(*sources*|*javadoc*).mpp?(.asc)"
+            "path": "patches/build/release/patches-!(*sources*|*javadoc*).mpp?(.asc)"
           }
         ],
         "successComment": false

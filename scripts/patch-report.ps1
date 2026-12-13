@@ -3,12 +3,9 @@
     The checks that say whether a morphe-desktop run actually patched anything.
 
 .DESCRIPTION
-    Dot-sourced by verify-all-patches.ps1, patch-for-device.ps1, measure-patch-heap.ps1 and
-    time-patches.ps1. The first three ask the same question of the same CLI, and two used to
-    carry their own copy of these functions. The copies drifted: the verification script learned
-    on 2026-09-08 that morphe-desktop 1.15.0 omits the top-level success field when it is true,
-    and the heap script did not, so every successful run it measured came back invalid. One copy
-    is why that cannot happen again. The last reads the CLI's progress lines and GC log instead.
+    Dot-sourced by verify-all-patches.ps1, patch-for-device.ps1 and time-patches.ps1. The first
+    two ask the same question of the same CLI, and morphe-desktop 1.15.0 and later omit the
+    top-level success field when it is true. The last reads the CLI's progress lines and GC log.
 
     The CLI writes its result file from a finally block, so a file exists even after a failed
     compile or save. Nothing here treats the file's existence as the answer.
@@ -157,8 +154,11 @@ function Test-PatchingReport {
     # read PatchingResult before relying on this. The step check below is the independent one,
     # and it is what catches the case these scripts exist for, a result file written from a
     # finally block after a failed compile, because the step that failed reports success false.
+    # morphe-desktop 1.19.0, the first CLI on patcher 2.0, writes the step list as stepResults and
+    # always writes success; 1.18.1 and older called the list patchingSteps.
     $success = $Report.PSObject.Properties['success']
-    $steps = @($Report.patchingSteps)
+    $stepList = if ($null -ne $Report.PSObject.Properties['stepResults']) { $Report.stepResults } else { $Report.patchingSteps }
+    $steps = @($stepList | Where-Object { $null -ne $_ })
     $stepsOk = $steps.Count -gt 0 -and @($steps | Where-Object {
         $property = $_.PSObject.Properties['success']
         $null -eq $property -or -not (Test-TrueBoolean $property.Value)

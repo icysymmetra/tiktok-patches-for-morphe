@@ -4,14 +4,20 @@
  */
 package app.morphe.patches.tiktok.interaction.offlinevideos
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
+import app.morphe.util.cloneMutable
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.patches.tiktok.shared.requireLocals
@@ -31,6 +37,8 @@ private const val PATCH_NAME = "Custom offline videos limit"
 
 private const val CUSTOM_OFFLINE_VIDEOS_HELPER =
     "Lapp/morphe/extension/tiktok/offline/CustomOfflineVideosLimitPatch;"
+
+private const val WATCHED_DELETE_EXTENSION = "Lapp/morphe/extension/tiktok/offline/OfflineWatchedDelete;"
 
 /** The option enum's constructor: the name, the ordinal, the limit, the minutes and the size. */
 private val OPTION_CONSTRUCTOR = listOf("Ljava/lang/String;", "I", "I", "I", "I")
@@ -58,7 +66,7 @@ val customOfflineVideosLimitPatch = bytecodePatch(
     category("Feed")
     dependsOn(settingsPatch, sharedExtensionPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         // Everything the writes below need is found and checked before the first of them, because
@@ -109,7 +117,7 @@ val customOfflineVideosLimitPatch = bytecodePatch(
         // The download limit choices: an enum found by the constants it declares, whose custom
         // entry is built with the limit, the minutes and the size the extension overrides.
         val options = OfflineModeOptionEnumFingerprint.method
-        // The enum's own type, off the match. It was written here as LX/0mE9;, which is the
+        // The enum's own type, off the match. It was written here as LX/1Fn6;, which is the
         // 46.2.3 name and nothing else.
         val optionEnum = options.definingClass
         val customEnumFieldWriteIndex = options.indexOfFirstInstructionOrThrow {
@@ -164,6 +172,65 @@ val customOfflineVideosLimitPatch = bytecodePatch(
             null
         }
 
+        // Delete watched offline videos runs TikTok's own low-storage clean-up at every start,
+        // without the server switch, the storage check and the window that keep it from running.
+        // The extension makes the clean-up's two calls itself and reads its played-offline flag,
+        // and the settings row counts what is left through the query beside the watched one.
+        // Required on a declared build, where OfflineWatchedDeleteAnchorsTest holds it, and left
+        // out with a note on any other.
+        val watchedDelete = try {
+            val cleanup = OfflineWatchedDeleteFingerprint.method
+            val calls = watchedDeleteCalls(cleanup, PATCH_NAME)
+            val query = UnwatchedOfflineCountQueryFingerprint.method
+            val queryTypes = setOf(query.definingClass) +
+                classDefByOrNull(query.definingClass)?.interfaces.orEmpty()
+            val holder = classDefByOrNull(calls.watched.definingClass)
+                ?: throw PatchException("$PATCH_NAME: ${calls.watched.definingClass} is not in the app.")
+            Triple(cleanup, calls, unwatchedCountGetter(holder, query, queryTypes, PATCH_NAME))
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Delete watched offline videos on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+
+        // TikTok's offline update task loads every unwatched video only to count them, and with
+        // thousands saved that fills the heap and the app dies of OutOfMemoryError (#482). Those
+        // two asks get the count from the database instead. Required on a declared build, where
+        // OfflineUnwatchedCountAnchorsTest holds it, and left out with a note on any other.
+        val unwatchedCount = try {
+            val task = OfflineUpdateTaskFingerprint.method
+            task to unwatchedCountSites(
+                task,
+                SavedOfflineCountQueryFingerprint.method,
+                WatchedOfflineCountQueryFingerprint.method,
+                { type -> classDefByOrNull(type) },
+                PATCH_NAME,
+            )
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out counting unwatched offline videos on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+
+        // Best quality for Offline videos (#563). TikTok trims each video it saves to the last gear
+        // of its list, usually the lightest, in the download and again in each of the offline
+        // page's reads. All seven go through the extension or none do, since a page read left on
+        // TikTok's trim asks for a gear that was never saved. Required on a declared build, where
+        // OfflineVideoQualityAnchorsTest holds it, and left out with a note on any other.
+        val gearTrims = try {
+            val page = classDefByOrNull(OFFLINE_LIST_VM)
+                ?: throw PatchException("$PATCH_NAME: $OFFLINE_LIST_VM is not in the app.")
+            offlineGearTrims(
+                OfflineCacheVideosFingerprint.method,
+                page.methods.toList() + OfflineHeadStashFingerprint.method,
+                PATCH_NAME,
+            )
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Best quality for Offline videos on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+
         settingsStatus.addInstruction(
             0,
             "invoke-static {}, " +
@@ -203,8 +270,77 @@ val customOfflineVideosLimitPatch = bytecodePatch(
                     "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableKeepOfflineVideos()V",
             )
         }
+
+        watchedDelete?.let { (cleanup, calls, countGetter) ->
+            // The extension's four private stubs become the calls themselves. Each one returns
+            // before its own body, which only answers a test's fake.
+            val extension = mutableClassDefBy(WATCHED_DELETE_EXTENSION)
+            fun fill(stub: MutableMethod, smali: String) = extension.fillStub(stub, smali)
+            fill(
+                extension.methods.single { it.name == "watchedAids" },
+                """
+                    invoke-static {}, ${smaliOf(calls.watched)}
+                    move-result-object v0
+                    return-object v0
+                """,
+            )
+            fill(
+                extension.methods.single { it.name == "deleteNow" },
+                """
+                    invoke-static {p0}, ${smaliOf(calls.delete)}
+                    return-void
+                """,
+            )
+            fill(
+                extension.methods.single { it.name == "unwatchedCount" },
+                """
+                    invoke-static {}, ${smaliOf(countGetter)}
+                    move-result-object v0
+                    return-object v0
+                """,
+            )
+            fill(
+                extension.methods.single { it.name == "consumedThisSession" },
+                """
+                    sget-boolean v0, ${calls.consumed.definingClass}->${calls.consumed.name}:${calls.consumed.type}
+                    return v0
+                """,
+            )
+
+            // At the front, which takes no register and splits nothing. The step is a suspend
+            // function and comes back through here when it resumes; the extension runs once.
+            cleanup.addInstruction(0, "invoke-static {}, $WATCHED_DELETE_EXTENSION->onBootCleanup()V")
+            settingsStatus.addInstruction(
+                0,
+                "invoke-static {}, " +
+                    "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableOfflineWatchedDelete()V",
+            )
+        }
+
+        unwatchedCount?.let { (task, found) -> countUnwatchedOfflineVideos(task, found) }
+
+        gearTrims?.let { found ->
+            retargetOfflineGearTrims(found)
+            settingsStatus.addInstruction(
+                0,
+                "invoke-static {}, " +
+                    "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableOfflineBestQuality()V",
+            )
+        }
     }
 }
+
+/** Swaps an extension stub for a copy that runs [smali] first, which returns before the stub's own body. */
+internal fun MutableClass.fillStub(stub: MutableMethod, smali: String) {
+    val filled = stub.cloneMutable(additionalRegisters = 1)
+    methods.remove(stub)
+    methods.add(filled)
+    filled.addInstructions(0, smali)
+}
+
+/** A method as smali names it in a call. */
+private fun smaliOf(method: MethodReference) =
+    "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
 
 /** The list in [register], handed to the extension to have the custom limit added to it. */
 private fun wrapOptions(register: Int) =

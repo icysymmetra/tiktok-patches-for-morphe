@@ -4,16 +4,17 @@
  */
 package app.morphe.patches.tiktok.profile
 
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -77,7 +78,12 @@ internal fun ClassDef.itemViewField(): Field? = fields.singleOrNull {
 @Suppress("unused")
 val showFollowStatusPatch = bytecodePatch(
     name = "Show follow status",
-    description = "Shows on a profile whether that person follows you back, and marks accounts in your follow lists that don't. On by default. Turn it off in Metra settings > App behavior. Optional local counts and appearance controls apply to your own profile.",
+    description = "Shows on a profile whether that person follows you back, and marks " +
+        "accounts in your follow lists that don't. On by default. Turn it off in Metra " +
+        "settings > App. Separate switches add the month an account was made and what changed " +
+        "on a profile since your last visit. Optional local " +
+        "counts and appearance controls apply to your own profile, and local edits to " +
+        "other people's profiles show only on this phone.",
     default = true,
 ) {
     category("Interaction")
@@ -126,5 +132,6 @@ val showFollowStatusPatch = bytecodePatch(
         }
         hookLocalProfileCounts()
         hookLocalProfileAppearance()
+        hookLocalOtherProfiles(commonInfo)
     }
 }

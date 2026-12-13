@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.tiktok.misc.translation
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
@@ -72,7 +72,7 @@ internal fun Method.dmEditorStore(): DmInputStore {
         val field = instruction.getReference<FieldReference>()
         val registers = instruction as? TwoRegisterInstruction
         if (instruction.opcode == Opcode.IPUT_OBJECT && registers != null && field?.definingClass == DM_INPUT &&
-            field.name == "LLJJIII" && field.type == EDITOR && registers.registerA != registers.registerB)
+            field.name == "LLJJIJIIJIL" && field.type == EDITOR && registers.registerA != registers.registerB)
             DmInputStore(index, registers.registerB, registers.registerA) else null
     }.orEmpty()
     return stores.singleOrNull() ?: throw PatchException("$DM: found ${stores.size} cached editor assignments")
@@ -83,25 +83,25 @@ internal fun findDmPreviewTargets(classOf: (String) -> ClassDef?): DmPreviewTarg
     fun owner(type: String) = classOf(type) ?: throw PatchException("$DM: missing $type")
     val input = owner(DM_INPUT)
     if (DM_ABILITY !in input.interfaces) throw PatchException("$DM: changed native input ability owner")
-    input.field("LLJJIII", EDITOR)
-    input.abi("s21", EDITOR, emptyList())
+    input.field("LLJJIJIIJIL", EDITOR)
+    input.abi("r82", EDITOR, emptyList())
     val assem = owner(DM_ASSEM)
-    assem.field("LLJLLL", "LX/0Ez7;")
+    assem.field("LLJJIJIL", "LX/031v;")
     val created = assem.abi("onViewCreated", "V", listOf(VIEW))
     val store = created.dmEditorStore()
     if (created.implementation!!.instructions.withIndex().any { (index, instruction) ->
         instruction.opcode == Opcode.RETURN_VOID && index <= store.index
     }) throw PatchException("$DM: editor assignment no longer precedes every ready return")
     val composer = owner(DM_COMPOSER)
-    composer.field("LLJJJ", DM_ABILITY)
-    composer.field("LLJJJJLIIL", DM_SESSION)
-    val parameters = listOf(DM_ABILITY, "LX/0YPh;", "LX/0dOJ;", "LX/0YPj;", DM_SESSION,
-        "LX/0YDk;", "LX/0Xmi;", "LX/0Y0p;", "Lcom/ss/android/ugc/aweme/im/customize/api/ui/wallpaper/IChatWallpaperAbility;")
+    composer.field("LL", DM_ABILITY)
+    composer.field("LLJJJ", DM_SESSION)
+    val parameters = listOf(DM_ABILITY, "LX/0Q2P;", "LX/0Q2F;", "LX/0Hod;", DM_SESSION,
+        "LX/0Q7n;", "LX/0Q1T;", "LX/0Q9S;", "Lcom/ss/android/ugc/aweme/im/customize/api/ui/wallpaper/IChatWallpaperAbility;")
     val constructor = composer.abi("<init>", "V", parameters)
     val code = constructor.implementation ?: throw PatchException("$DM: no composer constructor body")
     if (code.registerCount > 16) throw PatchException("$DM: composer parameters no longer fit the reviewed invoke")
     val receiver = code.registerCount - parameters.size - 1
-    for ((name, fieldType, parameter) in listOf(Triple("LLJJJ", DM_ABILITY, 1), Triple("LLJJJJLIIL", DM_SESSION, 5))) {
+    for ((name, fieldType, parameter) in listOf(Triple("LL", DM_ABILITY, 1), Triple("LLJJJ", DM_SESSION, 5))) {
         val assignments = code.instructions.filter { it.opcode == Opcode.IPUT_OBJECT &&
             it.getReference<FieldReference>()?.let { field -> field.definingClass == DM_COMPOSER && field.name == name && field.type == fieldType } == true }
         val assignment = assignments.singleOrNull() as? TwoRegisterInstruction
@@ -112,7 +112,7 @@ internal fun findDmPreviewTargets(classOf: (String) -> ClassDef?): DmPreviewTarg
     val session = owner(DM_SESSION)
     listOf("isSingleChat", "isPreviewMode", "isReportPage").forEach { session.abi(it, "Z", emptyList()) }
     session.abi("getConversationId", STRING, emptyList())
-    val single = owner("LX/0dli;")
+    val single = owner("LX/0PfV;")
     if (single.superclass != DM_SESSION) throw PatchException("$DM: changed single-peer session")
     single.abi("getSingleChatFromUserId", STRING, emptyList())
     validateNativeDmTranslation(classOf)
@@ -124,25 +124,27 @@ internal fun findDmPreviewTargets(classOf: (String) -> ClassDef?): DmPreviewTarg
 /** Both previews use this adapter, even when the other preview's UI owners are unavailable. */
 internal fun validateNativeDmTranslation(classOf: (String) -> ClassDef?) {
     fun owner(type: String) = classOf(type) ?: throw PatchException("Translate comments (DM transport): missing $type")
-    val service = owner("LX/0CHK;")
+    val service = owner("LX/0FdC;")
     service.field("LIZIZ", service.type, true)
     service.abi("LJIIZILJ", "Z", emptyList())
-    val language = owner("LX/03j7;")
+    val language = owner("LX/07wb;")
     language.field("LIZIZ", language.type, true)
-    language.abi("LLILLIZIL", STRING, emptyList())
-    language.abi("LLFII", "[Ljava/lang/String;", emptyList())
-    owner("LX/1O0d;").abi("LIZ", "LX/1O0f;", emptyList(), true)
-    val api = owner("LX/1O0f;")
+    // The target language and the do-not-translate list (48.0.2's LJJLIIIJJIZ and LJJJJZ).
+    language.abi("LJJLIIIJLJLI", STRING, emptyList())
+    language.abi("LJJJLIIL", "[Ljava/lang/String;", emptyList())
+    owner("LX/0HOX;").abi("LIZ", "LX/0HR9;", emptyList(), true)
+    val api = owner("LX/0HR9;")
     if (!AccessFlags.INTERFACE.isSet(api.accessFlags)) throw PatchException("$DM: changed native request interface")
-    api.abi("LJ", "LX/02tl;", listOf(STRING, STRING, STRING))
-    owner("LX/02tl;").abi("LIZ", "V", listOf("LX/02tm;"))
-    val observer = owner("LX/02tm;")
+    // The DM translation request (47.9.3's LJ; 48.0.2's LJ is another request with a fourth int).
+    api.abi("LIZLLL", "LX/03Ip;", listOf(STRING, STRING, STRING))
+    owner("LX/03Ip;").abi("LIZJ", "V", listOf("LX/03Hx;"))
+    val observer = owner("LX/03Hx;")
     if (!AccessFlags.INTERFACE.isSet(observer.accessFlags)) throw PatchException("$DM: changed native observer")
-    observer.abi("onSubscribe", "V", listOf("LX/02ty;"))
+    observer.abi("onSubscribe", "V", listOf("LX/03Cw;"))
     observer.abi("onNext", "V", listOf(OBJECT))
     observer.abi("onError", "V", listOf("Ljava/lang/Throwable;"))
     observer.abi("onComplete", "V", emptyList())
-    val disposable = owner("LX/02ty;")
+    val disposable = owner("LX/03Cw;")
     if (!AccessFlags.INTERFACE.isSet(disposable.accessFlags)) throw PatchException("$DM: changed native cancellation")
     disposable.abi("dispose", "V", emptyList())
     disposable.abi("isDisposed", "Z", emptyList())
@@ -174,7 +176,7 @@ internal fun MutableMethod.captureDmComposer() {
 internal fun MutableMethod.retireDmComposer() = addInstructions(0,
     "invoke-static/range {p0 .. p0}, $DM_PREVIEW->composerCleared($OBJECT)V")
 
-internal fun BytecodePatchContext.hookDmTranslationPreview(targets: DmPreviewTargets) {
+internal fun hookDmTranslationPreview(targets: DmPreviewTargets) {
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
     mutable(targets.viewCreated).captureDmEditor(targets.editorStore)
     mutable(targets.constructor).captureDmComposer()

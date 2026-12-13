@@ -49,6 +49,27 @@ public final class ShareUrlSanitizer {
     }
 
     /**
+     * TikTok Lite's share link builders ask here first (#588). Each adds the tracking and has
+     * TikTok's server make the link short before handing it back, so whenever the switch or a
+     * swapped in website changes the link, the rewritten one comes back in place of all that.
+     * Null leaves the builder to make TikTok's own short link, which is what a failure does too,
+     * and Copy the full link for short links then waits for it.
+     */
+    public static String rewriteLiteShareUrl(String url) {
+        try {
+            if (BaseSettings.SANITIZE_SHARING_LINKS.get() || !domain(Settings.CUSTOM_SHARE_DOMAIN.get()).isEmpty()) {
+                return rewriteShareUrl(url);
+            }
+            if (ShortLinkExpander.wantsShortened(url)) ShortLinkExpander.laterShortened();
+            return null;
+        } catch (Throwable ex) {
+            HookStatus.threw("share links", "rewrite", ex);
+            Logger.printException(() -> LOG_PREFIX + " Could not rewrite a TikTok Lite share link", ex);
+            return null;
+        }
+    }
+
+    /**
      * Swaps a TikTok host for the one in the settings, keeping the scheme, the path and anything
      * after it. A front end like this is what makes a link show a preview where TikTok's own does
      * not; nothing is sent anywhere by this, the link simply names a different host.

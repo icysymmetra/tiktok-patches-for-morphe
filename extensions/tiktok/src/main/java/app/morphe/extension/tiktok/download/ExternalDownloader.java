@@ -17,6 +17,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.share.ShareUrlSanitizer;
 
 /**
@@ -30,17 +31,55 @@ public final class ExternalDownloader {
     private static final String YTDLNIS_TYPE_EXTRA = "TYPE";
     private static final String YTDLNIS_BACKGROUND_EXTRA = "BACKGROUND";
 
+    /** What a hold on TikTok's save button saves with (#570), as {@link Settings#HOLD_SAVE_WITH} holds it. */
+    static final String HOLD_SAME = "same";
+    static final String HOLD_HERE = "hushfeed";
+    static final String HOLD_APP = "app";
+
     private ExternalDownloader() {}
 
-    /** True when the link went to another app, so nothing here should save anything. */
+    /**
+     * True when the link went to another app, so nothing here should save anything. Every save
+     * but a hold on TikTok's save button asks here, and while the app is kept for that hold
+     * they all save here (#570).
+     */
     public static boolean handOff(Object aweme, Context context) {
+        if (keptForHold()) return false;
+        return send(aweme, context);
+    }
+
+    /**
+     * A hold on TikTok's save button (#570). It sends the link only when the hold's choice lets
+     * it: Same as Download and the other app do, Hushfeed keeps the save here.
+     */
+    public static boolean handOffHold(Object aweme, Context context) {
+        if (HOLD_HERE.equals(holdChoice())) return false;
+        return send(aweme, context);
+    }
+
+    /** The hold's choice, with anything this build doesn't know read as Same as Download. */
+    static String holdChoice() {
+        String value = Settings.HOLD_SAVE_WITH.get();
+        return HOLD_HERE.equals(value) || HOLD_APP.equals(value) ? value : HOLD_SAME;
+    }
+
+    /**
+     * Whether the other app takes only the hold on TikTok's save button. That needs the hold
+     * itself, which only Long-press controls gives, so without it Download keeps the app.
+     */
+    static boolean keptForHold() {
+        return SettingsStatus.longPressEnabled && SettingsStatus.advancedDownloadsEnabled
+                && Settings.HOLD_SAVE_TO_DOWNLOAD.get() && HOLD_APP.equals(holdChoice());
+    }
+
+    private static boolean send(Object aweme, Context context) {
         String target = packageName();
         if (target.isEmpty() || aweme == null || context == null) return false;
 
         String url = shareUrl(aweme);
         if (url == null) {
             Utils.showToastShort(L10n.t(
-                    "This video has no link to send, so TikTok's own save runs instead"));
+                    "No link to send, so TikTok saves it instead"));
             return false;
         }
 
@@ -62,7 +101,7 @@ public final class ExternalDownloader {
             String label = appLabel(context, target);
             Utils.showToastShort(label != null
                     ? L10n.f("%1$s isn't installed or doesn't take links", label)
-                    : L10n.t("The downloader app you chose isn't installed. Check Send links to another app under Downloads."));
+                    : L10n.t("Your downloader app isn't installed. Check Downloads."));
             return false;
         } catch (RuntimeException exception) {
             Logger.printException(() -> "Could not hand the link to " + target, exception);

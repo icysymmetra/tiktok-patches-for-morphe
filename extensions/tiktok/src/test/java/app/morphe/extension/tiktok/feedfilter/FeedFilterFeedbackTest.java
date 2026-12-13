@@ -11,6 +11,7 @@ import android.content.Intent;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
+import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.settings.TikTokActivityHook;
 
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -28,6 +30,7 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28)
 public class FeedFilterFeedbackTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private static final long START = 1_700_000_000_000L;
     /**
      * The two routes that run the content filters and so can reach the notice. The profile

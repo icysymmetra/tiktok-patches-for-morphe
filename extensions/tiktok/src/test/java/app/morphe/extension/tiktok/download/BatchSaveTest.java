@@ -7,6 +7,8 @@ package app.morphe.extension.tiktok.download;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -232,13 +234,107 @@ public class BatchSaveTest {
         assertTrue("a silent video was offered as a complete one", BatchSave.source(video, "highest", false).video.isEmpty());
     }
 
+    /** A drama episode as its episode list hands over one the account hasn't unlocked: no video. */
+    public static final class LockedEpisode {
+        public final String aid = "batch-locked-14";
+        public final DramaEpisodesTest.Paid mPaidContentInfo = new DramaEpisodesTest.Paid(7431100L, "Night Shift");
+    }
+
+    /**
+     * #463, #527: a drama episode with no video stops with its reason. TikTok is never asked for
+     * the episode some other way, since the whole of a locked one is what TikTok sells.
+     */
+    @Test public void aLockedDramaEpisodeIsNeverFetchedAnotherWay() {
+        List<String> asked = new ArrayList<>();
+        DramaEpisodes.sourceForTests = (path, query) -> {
+            asked.add(path);
+            return "{\"status_code\":0,\"aweme_detail\":{\"aweme_id\":\"batch-locked-14\",\"video\":"
+                    + "{\"play_addr\":{\"url_list\":[\"https://example.com/whole.mp4\"]}}}}";
+        };
+        DramaEpisodes.readerForTests = json -> null;
+        try {
+            IOException stopped = assertThrows(IOException.class,
+                    () -> BatchSave.saveOne(context, new LockedEpisode(), new MediaFileWriter.Saved[]{null}));
+            assertEquals("This video isn't available as a complete file", stopped.getMessage());
+            assertTrue("TikTok was asked for the locked episode: " + asked, asked.isEmpty());
+        } finally {
+            DramaEpisodes.sourceForTests = null;
+            DramaEpisodes.readerForTests = null;
+        }
+    }
+
+    private static AdvancedDownloadsTest.PhotoPost photoPost(String id, AdvancedDownloadsTest.Photo... photos) {
+        return new AdvancedDownloadsTest.PhotoPost(id, List.of(photos));
+    }
+
+    /**
+     * #430: One video gathers the picked photo posts into one item where the first of them was
+     * picked. Videos and a post with a live photo stay one per post, around it.
+     */
+    @Test public void joiningPutsThePhotoPostsInOneItemWhereTheFirstWasPicked() throws Exception {
+        Object a = "video-a", b = "video-b";
+        Object one = photoPost("join-1", new AdvancedDownloadsTest.Photo("https://example.com/join/1"));
+        Object two = photoPost("join-2", new AdvancedDownloadsTest.Photo("https://example.com/join/2"));
+        Object live = photoPost("join-live", new AdvancedDownloadsTest.Photo("https://example.com/join/live").live());
+        List<Object> items = BatchSave.joined(List.of(a, one, live, b, two));
+        assertEquals(4, items.size());
+        assertEquals(a, items.get(0));
+        assertTrue("the photo posts weren't joined", items.get(1) instanceof BatchSave.Joined);
+        assertEquals(List.of(one, two), ((BatchSave.Joined) items.get(1)).posts);
+        assertEquals("a live photo went into the video", live, items.get(2));
+        assertEquals(b, items.get(3));
+
+        List<Object> lone = List.of(a, one, b);
+        assertSame("one photo post was joined with nothing", lone, BatchSave.joined(lone));
+
+        CountDownLatch done = new CountDownLatch(4);
+        List<Object> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        BatchSave.saverForTests = (app, post, last) -> {
+            seen.add(post);
+            done.countDown();
+            return BatchSave.Result.SAVED;
+        };
+        assertTrue(BatchSave.start(context, new ArrayList<>(List.of(a, one, live, b, two)), true));
+        assertTrue("the run never saved its items", done.await(10, TimeUnit.SECONDS));
+        SaveRecordsFixtures.drain();
+        assertEquals(4, seen.size());
+        assertTrue(seen.get(1) instanceof BatchSave.Joined);
+        assertEquals("Saved 4 videos", said());
+    }
+
+    /** #430: the joined video is made once, named as its first post's, and isn't any post's saved video. */
+    @Test public void theJoinedVideoIsMadeOnceAndNamedAfterItsFirstPost() throws Exception {
+        SettingsStatus.advancedDownloadsEnabled = true;
+        Settings.DOWNLOAD_PHOTOS_AS_VIDEO.save(true);
+        Settings.CHECK_SAVED_VIDEOS.save(true);
+        List<String> made = new ArrayList<>();
+        SlideshowVideo.makerForTests = (name, seconds, sounds, clips) -> {
+            made.add(name);
+            java.io.File file = new java.io.File(context.getCacheDir(), "joined-photo-video.mp4");
+            java.nio.file.Files.write(file.toPath(), new byte[]{1, 2, 3, 4});
+            return new MediaFileWriter.Saved(name, null, file);
+        };
+        Object first = photoPost("joined-first", new AdvancedDownloadsTest.Photo("https://example.com/joined/1"));
+        Object second = photoPost("joined-second", new AdvancedDownloadsTest.Photo("https://example.com/joined/2"),
+                new AdvancedDownloadsTest.Photo("https://example.com/joined/3"));
+        MediaFileWriter.Saved[] last = {null};
+
+        assertEquals(BatchSave.Result.SAVED,
+                BatchSave.saveOne(context, new BatchSave.Joined(List.of(first, second)), last));
+        assertEquals(List.of(DownloadFilenameFormatter.formatSelectedVideoName(first)), made);
+        assertNotNull(last[0]);
+        assertFalse("the joined video was taken as the first post's own",
+                SavedVideoArchiveAccess.isRecorded(context, "joined-first"));
+        assertFalse(SavedVideoArchiveAccess.isRecorded(context, "joined-second"));
+    }
+
     /** #197: with Save photo posts as a video on, a picked photo post comes out as that video. */
     @Test public void aPickedPhotoPostIsSavedAsAVideoWhenThatSwitchIsOn() throws Exception {
         SettingsStatus.advancedDownloadsEnabled = true;
         Settings.DOWNLOAD_PHOTOS_AS_VIDEO.save(true);
         Settings.CHECK_SAVED_VIDEOS.save(true);
         List<String> made = new ArrayList<>();
-        SlideshowVideo.makerForTests = name -> {
+        SlideshowVideo.makerForTests = (name, seconds, sounds, clips) -> {
             made.add(name);
             java.io.File file = new java.io.File(context.getCacheDir(), "batch-photo-video.mp4");
             java.nio.file.Files.write(file.toPath(), new byte[]{1, 2, 3, 4});

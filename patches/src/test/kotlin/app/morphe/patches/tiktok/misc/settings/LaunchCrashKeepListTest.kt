@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.tiktok.misc.settings
 
+import app.morphe.appendFixtureInstructions
+
 import app.morphe.Fixtures
 import app.morphe.takes
-import app.morphe.appendFixtureInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.getReference

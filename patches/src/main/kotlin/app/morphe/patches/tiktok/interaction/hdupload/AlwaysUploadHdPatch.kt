@@ -4,12 +4,13 @@
  */
 package app.morphe.patches.tiktok.interaction.hdupload
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.string
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -72,7 +73,7 @@ internal fun hdChoiceReads(method: Method): List<Int> {
         val keyLoad = (index - 1 downTo maxOf(0, index - KEY_LOOKBACK))
             .firstOrNull { (instructions[it] as? OneRegisterInstruction)?.registerA == keyRegister }
             ?.let { instructions[it] }
-        val loadsKey = keyLoad?.opcode == Opcode.CONST_STRING &&
+        val loadsKey = (keyLoad?.opcode == Opcode.CONST_STRING || keyLoad?.opcode == Opcode.CONST_STRING_JUMBO) &&
             keyLoad?.getReference<StringReference>()?.string == HD_CHOICE_KEY
         val result = instructions.getOrNull(index + 1)
         if (loadsKey && result?.opcode == Opcode.MOVE_RESULT) index + 1 else null
@@ -88,7 +89,7 @@ val alwaysUploadHdPatch = bytecodePatch(
 ) {
     category("Interaction")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         // Everything is found and checked before the first write: the patcher doesn't take a

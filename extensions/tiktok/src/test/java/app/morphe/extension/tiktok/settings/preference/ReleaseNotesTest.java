@@ -124,20 +124,35 @@ public class ReleaseNotesTest {
     }
 
     @Test
-    public void bundledTextMatchesCuratedPublishedSummariesAndLeavesDraftsOut() throws Exception {
-        Path cursor = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        while (cursor != null && !Files.exists(cursor.resolve("CHANGELOG.md"))) {
-            cursor = cursor.getParent();
-        }
-        assertTrue("repository changelog missing", cursor != null);
-        String summaries = new String(Files.readAllBytes(cursor.resolve("extensions/tiktok/src/main/l10n/notes/en.txt")),
-                StandardCharsets.UTF_8)
-                .replace("\r\n", "\n");
-        java.util.regex.Matcher heading = java.util.regex.Pattern.compile("(?m)^## \\d+\\.\\d+\\.\\d+ ").matcher(summaries);
-        assertTrue("release headings missing", heading.find());
-        assertEquals("run tools/gen-release-notes.py after summary edits",
-                summaries.substring(heading.start()).trim() + "\n", ReleaseNotesData.TEXT);
+    public void bundledTextLeavesDraftsOut() {
+        assertTrue(ReleaseNotesData.TEXT.startsWith("## "));
         assertFalse(ReleaseNotesData.TEXT.contains("## Unreleased"));
+    }
+
+    /** Every release's notes in nine tables made the class 798 KB, about 14% of the bundle's extension. */
+    @Test
+    public void theBundledNotesStayUnder150KB() throws Exception {
+        try (var input = ReleaseNotesData.class.getResourceAsStream("ReleaseNotesData.class")) {
+            int size = input.readAllBytes().length;
+            assertTrue("ReleaseNotesData.class is " + size + " bytes", size < 150_000);
+        }
+    }
+
+    /** The release versions {@code notes} has headings for, none when it's null. */
+    private static java.util.Set<String> versions(String notes) {
+        java.util.Set<String> versions = new java.util.TreeSet<>();
+        if (notes == null) return versions;
+        java.util.regex.Matcher heading = java.util.regex.Pattern.compile("(?m)^## (\\d+\\.\\d+\\.\\d+) ").matcher(notes);
+        while (heading.find()) versions.add(heading.group(1));
+        return versions;
+    }
+
+    /** The newest release the bundle carries, which a release build always has notes for. */
+    private static String newestBundled() {
+        java.util.regex.Matcher heading = java.util.regex.Pattern.compile("^## (\\d+\\.\\d+\\.\\d+) ")
+                .matcher(ReleaseNotesData.TEXT);
+        assertTrue("the bundled notes have no release", heading.find());
+        return heading.group(1);
     }
 
     @Test
@@ -204,18 +219,11 @@ public class ReleaseNotesTest {
         return out;
     }
 
-    /** The changelog's scope label is for Morphe Manager; the dialog shows a plain bullet. */
-    @Test
-    public void bulletsDropTheChangelogScopeLabel() {
-        String shown = ReleaseNotes.text("## 0.60.0 (date)\n\n* **TikTok:** Comments send again.\n", "0.60.0", null);
-        assertEquals("Metra 0.60.0 (date)\n\n• Comments send again.", shown);
-    }
-
     /** A setting name in backticks reads as code on GitHub; the dialog showed the backticks. */
     @Test
     public void settingNamesLoseTheirBackticks() {
         String shown = ReleaseNotes.text(
-                "## 0.60.0 (date)\n\n* **TikTok:** Turn `Hide series` back on.\n", "0.60.0", null);
+                "## 0.60.0 (date)\n\n* Turn `Hide series` back on.\n", "0.60.0", null);
         assertEquals("Metra 0.60.0 (date)\n\n• Turn Hide series back on.", shown);
     }
 
@@ -236,21 +244,29 @@ public class ReleaseNotesTest {
     /** English, and a language with no table, read English everywhere: no label needed. */
     @Test
     public void anEnglishPhoneGetsTheNotesAlone() {
-        assertEquals(1, dialogTexts().size());
+        assertEquals(1, dialogTexts("0.68.0", null, ENGLISH, null).size());
     }
 
     @Test @Config(manifest = Config.NONE, sdk = 28, qualifiers = "ja")
     public void aPhoneWithNoTableGetsTheNotesAlone() {
-        assertEquals(1, dialogTexts().size());
+        assertEquals(1, dialogTexts("0.68.0", null, ENGLISH, null).size());
     }
 
+    /**
+     * Two releases with only the newer one translated. The bundle keeps just the newest
+     * releases, which are all translated, so the label tests bring their own.
+     */
+    private static final String ENGLISH =
+            "## 0.68.0 (date)\n\n* Newer.\n\n## 0.67.0 (date)\n\n* Older.\n";
+    private static final String GERMAN = "## 0.68.0 (date)\n\n* Neuer.\n";
+
     private static void assertEnglishLabel(String label) {
-        java.util.List<android.widget.TextView> texts = dialogTexts();
+        java.util.List<android.widget.TextView> texts = dialogTexts("0.68.0", null, ENGLISH, null);
         assertEquals("expected the label, then the notes", 2, texts.size());
         assertEquals(label, texts.get(0).getText().toString());
         android.widget.TextView body = texts.get(1);
         assertTrue("the notes are missing: " + body.getText(),
-                body.getText().toString().startsWith("Metra 0.1.1"));
+                body.getText().toString().startsWith("Metra 0.68.0"));
         android.text.Spanned notes = (android.text.Spanned) body.getText();
         android.text.style.LocaleSpan[] spans = notes.getSpans(0, notes.length(), android.text.style.LocaleSpan.class);
         assertEquals("the notes are not marked as English for a screen reader", 1, spans.length);
@@ -279,6 +295,7 @@ public class ReleaseNotesTest {
 
     @Test
     public void laterKeepsTheRowPendingAndGotItRemembersTheVersion() {
+        String newest = newestBundled();
         try (var owner = Robolectric.buildActivity(HostActivity.class).setup()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -306,6 +323,7 @@ public class ReleaseNotesTest {
 
     @Test @Config(manifest = Config.NONE, sdk = 28, qualifiers = "de")
     public void fullChangelogOpensTheDetailsWithoutDismissingTheUpdate() {
+        String newest = newestBundled();
         try (var owner = Robolectric.buildActivity(HostActivity.class).setup()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -418,9 +436,9 @@ public class ReleaseNotesTest {
         String german = "## 0.2.0 (date)\n\n* **TikTok:** Neuer.\n";
         java.util.List<ReleaseNotes.Section> shown = ReleaseNotes.sections(english, german, "0.2.0", "0.1.0");
         assertEquals(2, shown.size());
-        assertEquals("Metra 0.2.0 (date)\n\n• Neuer.\n", shown.get(0).text);
+        assertEquals("Metra 0.2.0 (date)\n\n• TikTok: Neuer.\n", shown.get(0).text);
         assertFalse(shown.get(0).english);
-        assertTrue(shown.get(1).text, shown.get(1).text.startsWith("Metra 0.1.1 (date)\n\n• Older."));
+        assertTrue(shown.get(1).text, shown.get(1).text.startsWith("Metra 0.1.1 (date)\n\n• TikTok: Older."));
         assertTrue(shown.get(1).english);
         // The English text the row and the pending check read doesn't change.
         assertTrue(ReleaseNotes.text(english, "0.2.0", "0.1.0").contains("Newer."));
@@ -428,16 +446,11 @@ public class ReleaseNotesTest {
 
     /** Every table carries the same releases, so no language is a release ahead of another. */
     @Test
-    public void everyTableTranslatesTheSameReleases() {
-        java.util.regex.Pattern heading = java.util.regex.Pattern.compile("(?m)^## (\\d+\\.\\d+\\.\\d+) ");
+    public void everyTableTranslatesTheSameReleases() throws Exception {
         java.util.Set<String> expected = null;
-        for (String tag : new String[]{"az", "de", "es", "in", "it", "pt-rbr", "ru", "tr"}) {
-            java.util.Set<String> versions = new java.util.TreeSet<>();
-            String notes = ReleaseNotesData.translated(tag);
-            if (notes != null) {
-                java.util.regex.Matcher match = heading.matcher(notes);
-                while (match.find()) versions.add(match.group(1));
-            }
+        for (String tag : new String[]{"ar", "az", "bg", "de", "es", "in", "it", "pt-rbr", "ru", "th", "tr", "vi",
+                "zh-hans"}) {
+            java.util.Set<String> versions = versions(ReleaseNotesData.translated(tag));
             if (expected == null) expected = versions;
             assertEquals(tag + " translates different releases", expected, versions);
         }
@@ -449,7 +462,7 @@ public class ReleaseNotesTest {
 
     @Test @Config(manifest = Config.NONE, sdk = 28, qualifiers = "de")
     public void aGermanPhoneLabelsPublishedMetraNotesAsEnglish() {
-        java.util.List<TextView> texts = dialogTexts("0.8.0", null);
+        java.util.List<TextView> texts = dialogTexts("0.8.0", null, null, null);
         assertEquals("expected the label, then the Metra notes", 2, texts.size());
         assertEquals("Diese Hinweise sind auf Englisch.", texts.get(0).getText().toString());
         android.text.Spanned notes = (android.text.Spanned) texts.get(1).getText();
@@ -464,7 +477,7 @@ public class ReleaseNotesTest {
 
     @Test @Config(manifest = Config.NONE, sdk = 28, qualifiers = "de")
     public void olderMetraReleasesRemainReachableAndMarkedAsEnglish() {
-        java.util.List<TextView> texts = dialogTexts("0.8.0", "0.6.0");
+        java.util.List<TextView> texts = dialogTexts("0.8.0", "0.6.0", null, null);
         assertEquals("expected the label, then the notes", 2, texts.size());
         assertEquals("Diese Hinweise sind auf Englisch.", texts.get(0).getText().toString());
         android.text.Spanned notes = (android.text.Spanned) texts.get(1).getText();
@@ -477,14 +490,20 @@ public class ReleaseNotesTest {
         assertEquals(notes.length(), notes.getSpanEnd(spans[0]));
     }
 
-    /** The What's new dialog's text views for {@code current}, after {@code dismissed} was. */
-    private static java.util.List<TextView> dialogTexts(String current, String dismissed) {
+    /**
+     * The What's new dialog's text views, top to bottom, for {@code current} after
+     * {@code dismissed} was, over {@code source} and the phone's {@code translated} table, or
+     * over the bundled notes and the phone's own table when {@code source} is null.
+     */
+    private static java.util.List<TextView> dialogTexts(String current, String dismissed,
+                                                        String source, String translated) {
         try (var owner = Robolectric.buildActivity(HostActivity.class).setup()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             activity.getSharedPreferences(ReleaseNotes.PREFS_NAME, Context.MODE_PRIVATE).edit()
                     .putString("dismissed_version", dismissed).commit();
-            ReleaseNotes.show(activity, current, () -> {});
+            if (source == null) ReleaseNotes.show(activity, current, () -> {});
+            else ReleaseNotes.show(activity, current, () -> {}, source, translated);
             AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
             ViewGroup content = (ViewGroup)
                     ((ViewGroup) org.robolectric.Shadows.shadowOf(dialog).getView()).getChildAt(0);

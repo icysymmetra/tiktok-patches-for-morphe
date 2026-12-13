@@ -121,8 +121,12 @@ final class UnfinishedSaves {
                 return L10n.t(context, "Video of photos");
             case "video frame":
                 return L10n.t(context, "Video frame");
+            case "cover":
+                return L10n.t(context, "Cover");
             case BatchSave.LABEL:
                 return L10n.t(context, "Picked videos");
+            case WholeProfileSave.LABEL:
+                return L10n.t(context, "Whole profile");
             default:
                 return L10n.t(context, "Media save");
         }

@@ -14,24 +14,38 @@ import android.widget.TextView;
 
 @SuppressWarnings("deprecation")
 public final class SectionHeadingPreference extends Preference {
-    private final boolean homeGroup;
-    private boolean compact;
-
     public SectionHeadingPreference(Context context, String title) {
-        this(context, title, false);
-    }
-
-    public SectionHeadingPreference(Context context, String title, boolean homeGroup) {
         super(context);
-        this.homeGroup = homeGroup;
         setTitle(L10n.t(context, title));
         setSelectable(false);
     }
 
     public static SectionHeadingPreference compact(Context context, String title) {
-        SectionHeadingPreference heading = new SectionHeadingPreference(context, title, true);
-        heading.compact = true;
-        return heading;
+        return new SectionHeadingPreference(context, title);
+    }
+
+    /** Set on a group's name over its card on the main page, which is drawn quieter than a heading. */
+    private boolean groupLabel;
+
+    /** A group's name over its card of categories on the main page. */
+    static SectionHeadingPreference group(Context context, String title) {
+        SectionHeadingPreference label = new SectionHeadingPreference(context, title);
+        label.groupLabel = true;
+        return label;
+    }
+
+    boolean isGroupLabel() {
+        return groupLabel;
+    }
+
+    private void paint(View view) {
+        if (groupLabel) ScreenColors.current().paintGroupLabel(view);
+        else ScreenColors.current().paintHeading(view);
+    }
+
+    /** Retains the constructor used by existing add-ons; headings now share one compact style. */
+    public SectionHeadingPreference(Context context, String title, boolean compact) {
+        this(context, title);
     }
 
     @Override
@@ -39,21 +53,14 @@ public final class SectionHeadingPreference extends Preference {
         Context context = getContext();
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int side = SettingsUi.dp(context, 22);
-        layout.setPadding(side, SettingsUi.dp(context, compact ? 20 : 16),
-                side, SettingsUi.dp(context, 8));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
-        title.setTextColor(SettingsUi.accent());
-        title.setTextSize(13);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        title.setAllCaps(true);
-        title.setLetterSpacing(0);
         title.setText(getTitle());
         SettingsUi.markHeading(title);
         layout.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        paint(layout);
         return layout;
     }
 
@@ -61,9 +68,8 @@ public final class SectionHeadingPreference extends Preference {
     protected void onBindView(View view) {
         super.onBindView(view);
         TextView title = view.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setText(getTitle());
-            title.setTextColor(SettingsUi.accent());
-        }
+        if (title != null) title.setText(getTitle());
+        // Read on each bind, so a theme change shows on the next one.
+        paint(view);
     }
 }

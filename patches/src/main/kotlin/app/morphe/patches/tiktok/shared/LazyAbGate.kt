@@ -6,7 +6,11 @@
  */
 package app.morphe.patches.tiktok.shared
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.findMutableMethodOf
@@ -66,13 +70,55 @@ private val INTEGER_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_1
  * is called `invoke$n`, which would make this a one-line lookup and would be one more thing R8
  * chooses.
  */
-internal fun BytecodePatchContext.resolveLazyAbGate(
+internal fun findLazyAbGate(
+    what: String,
+    key: String,
+    gate: (Method, ClassDef) -> Boolean,
+): Pair<ClassDef, Method> {
+    val search = LazyAbGateSearch(::classDefByOrNull)
+    val candidateClasses = mutableSetOf<ClassDef>()
+
+    val keyMatches = Fingerprint(strings = listOf(key)).matchAllOrNull().orEmpty()
+    for (match in keyMatches) {
+        val originalClass = match.originalClassDef
+        val clinit = originalClass.methods.firstOrNull { it.name == "<clinit>" && it.implementation != null }
+        if (clinit != null && search.readsSettingsKey(clinit, key)) {
+            candidateClasses += originalClass
+        }
+        val initCallers = Fingerprint(
+            filters = listOf(methodCall(definingClass = originalClass.type, name = "<init>")),
+        ).matchAllOrNull().orEmpty()
+        for (callerMatch in initCallers) {
+            val callerClass = callerMatch.originalClassDef
+            val callerClinit = callerClass.methods.firstOrNull { it.name == "<clinit>" && it.implementation != null }
+            if (callerClinit != null && search.readsSettingsKey(callerClinit, key)) {
+                candidateClasses += callerClass
+            }
+        }
+    }
+
+    if (candidateClasses.isNotEmpty()) {
+        val found = candidateClasses.mapNotNull { classDef ->
+            val methods = classDef.methods.filter { gate(it, classDef) }
+            if (methods.isEmpty()) null else classDef to methods
+        }
+        if (found.size == 1) {
+            val (classDef, methods) = found.single()
+            if (methods.size == 1) {
+                return classDef to methods.single()
+            }
+        }
+    }
+
+    return search.find(what, key, gate, ::classDefForEach)
+}
+
+internal fun resolveLazyAbGate(
     what: String,
     key: String,
     gate: (Method, ClassDef) -> Boolean,
 ): MutableMethod {
-    val (classDef, method) =
-        LazyAbGateSearch(::classDefByOrNull).find(what, key, gate, ::classDefForEach)
+    val (classDef, method) = findLazyAbGate(what, key, gate)
     return mutableClassDefBy(classDef).findMutableMethodOf(method)
 }
 
@@ -273,15 +319,6 @@ internal fun Method.dispatchTarget(group: ClassDef, number: Int): Method? {
 }
 
 /**
- * Whether the method is one of these gates' getters: read the lazy value, unwrap the number it
- * holds, answer from it.
- *
- * <p>The key says which class; this says the method on it is the one that reads the setting
- * rather than some other member of the same signature. The read is matched by the name and
- * shape of `getValue` alone, because the interface it is called on is `kotlin.Lazy` under a name
- * R8 assigns per build; what pins it down is the unwrap of a `Number` straight after.
- */
-/**
  * Whether the method reads the lazy value itself, or through one static no-argument helper on
  * its own class that does. 46.9.3 splits the comment sort gate that way: `LIZ(Aweme)Z` asks
  * `LIZIZ()Z` on the same class and the read moved there with it, while the getter the patch
@@ -302,6 +339,15 @@ internal fun Method.readsLazyAb(owner: ClassDef): Boolean {
     }
 }
 
+/**
+ * Whether the method is one of these gates' getters: read the lazy value, unwrap the number it
+ * holds, answer from it.
+ *
+ * <p>The key says which class; this says the method on it is the one that reads the setting
+ * rather than some other member of the same signature. The read is matched by the name and
+ * shape of `getValue` alone, because the interface it is called on is `kotlin.Lazy` under a name
+ * R8 assigns per build; what pins it down is the unwrap of a `Number` straight after.
+ */
 internal fun Method.isLazyAbRead(): Boolean {
     val calls = implementation?.instructions
         ?.mapNotNull { it.getReference<MethodReference>() }

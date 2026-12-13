@@ -9,7 +9,7 @@ package app.morphe.patches.tiktok.interaction.seen
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.feedfilter.feedFilterPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -20,11 +20,10 @@ private const val HISTORY_DESCRIPTOR = "Lapp/morphe/extension/tiktok/seen/SeenVi
 
 /** The player's progress callback, which carries the video id, position and duration. */
 private object PlayerProgressFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
+    name = "onPlayProgressChange",
     returnType = "V",
     parameters = listOf("Ljava/lang/String;", "J", "J"),
-    custom = { method, classDef ->
-        method.name == "onPlayProgressChange" && classDef.endsWith("/PlayerController;")
-    },
 )
 
 /**
@@ -38,8 +37,9 @@ private object PlayerProgressFingerprint : Fingerprint(
 val hideSeenVideosPatch = bytecodePatch(
     name = "Hide already seen videos",
     description = "Remembers the videos you've watched and hides them when the feed sends " +
-        "them again, so you only see new ones. The list stays on your phone. Starts off. Turn it " +
-        "on in Metra settings > Feed controls.",
+        "them again, so you only see new ones. It can also keep a watch history you can search " +
+        "and reopen videos from. Both stay on your phone. Starts off. Turn them on in Metra " +
+        "settings > Feed filter.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, sharedExtensionPatch, feedFilterPatch)

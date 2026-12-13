@@ -37,12 +37,26 @@ public final class GridVideoLength {
     }
 
     static long lengthMs(Object item) {
-        if (!(item instanceof Aweme) || ImageVideoFilter.isPhotoPost((Aweme) item)) {
+        if (!(item instanceof Aweme) || isPhotoPost((Aweme) item)) {
             return 0;
         }
         Object video = Reflect.property(item, "getVideo", "video");
         Object length = video == null ? null : Reflect.property(video, "getDuration", "videoLength");
         return length instanceof Number ? Math.max(0, ((Number) length).longValue()) : 0;
+    }
+
+    /**
+     * TikTok's photo check, or on TikTok Lite, whose Aweme has no getImageInfos or
+     * getPhotoModeTextInfo to ask (#588), the photo flags and photo info Lite's Aweme keeps.
+     */
+    private static boolean isPhotoPost(Aweme item) {
+        try {
+            return ImageVideoFilter.isPhotoPost(item);
+        } catch (NoSuchMethodError lite) {
+            return Boolean.TRUE.equals(Reflect.invoke(item, "isImage"))
+                    || Boolean.TRUE.equals(Reflect.invoke(item, "isPhotoMode"))
+                    || Reflect.property(item, "getPhotoModeImageInfo", "photoModeImageInfo") != null;
+        }
     }
 
     /** Whole seconds, rounded the way a player's clock shows them: "0:42", "12:05", "1:02:33". */

@@ -9,6 +9,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.SignedInUser;
+import app.morphe.extension.tiktok.seen.SeenVideoHistory;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.AwemeBizExtKt;
@@ -41,12 +42,15 @@ public final class FeedItemsFilter {
     static final String FINAL_INSERT_SOURCE = "FinalInsert:";
 
     private static final AdsFilter ADS_FILTER = new AdsFilter();
+    private static final LiveFilter LIVE_FILTER = new LiveFilter();
     private static final LocationBadgeFilter LOCATION_FILTER = new LocationBadgeFilter();
     private static final SeenVideoFilter SEEN_FILTER = new SeenVideoFilter();
     private static final AdvancedFeedRules.QualityFilter QUALITY_FILTER = new AdvancedFeedRules.QualityFilter();
+    private static final ContentMarkerFilters.SubscriberOnlyFilter SUBSCRIBER_ONLY_FILTER =
+        new ContentMarkerFilters.SubscriberOnlyFilter();
     private static final List<IFilter> CONTENT_FILTERS = List.of(
         ADS_FILTER,
-        new LiveFilter(),
+        LIVE_FILTER,
         new StoryFilter(),
         new ImageVideoFilter(),
         new ShopFilter(),
@@ -58,6 +62,8 @@ public final class FeedItemsFilter {
         new ContentMarkerFilters.SeriesFilter(),
         new ContentMarkerFilters.DramaFilter(),
         new ContentMarkerFilters.PlaylistFilter(),
+        SUBSCRIBER_ONLY_FILTER,
+        new ContentMarkerFilters.PlayableGameFilter(),
         new CardFilters.InsertedCardFilter(),
         SEEN_FILTER,
         new OfflineVideoFilter(),
@@ -74,12 +80,17 @@ public final class FeedItemsFilter {
     private static final AdvancedFeedRules.UnpersonalizedForYouFilter UNPERSONALIZED_FILTER =
         new AdvancedFeedRules.UnpersonalizedForYouFilter();
     static final String UNPERSONALIZED_REASON = "UnpersonalizedForYouFilter";
+    /** Only show videos with these words, For You's other rule no other route runs (D#548). */
+    private static final AdvancedFeedRules.KeptWordsFilter KEPT_WORDS_FILTER = new AdvancedFeedRules.KeptWordsFilter();
+    static final String KEPT_WORDS_REASON = "KeptWordsFilter";
     /** The AI filter's reason; the item log names the signal that caught it next to this. */
     static final String AI_REASON = "AiGeneratedFilter";
     /** The For You batch's distribute sources, counted while the unpersonalized rule is on. */
     static final String FOR_YOU_DISTRIBUTION_SOURCE = "ForYouDistribution";
     /** Why a feed capture says a matched video stayed: it's the reader's own post. */
     private static final String OWN_POST = "own-post";
+    /** Why a feed capture says a matched video stayed: the reader liked or saved it. */
+    private static final String LIKED_OR_SAVED = "liked-or-saved";
     /**
      * The main feed's rules: every content rule, then the one that reads For You's own
      * distribution marks, which no other route carries.
@@ -87,6 +98,11 @@ public final class FeedItemsFilter {
     private static final List<IFilter> FOR_YOU_FILTERS = forYouFilters();
     private static volatile List<IFilter> RANGE_FILTERS = createRangeFilters();
     private static final List<IFilter> AD_ONLY_FILTERS = List.of(ADS_FILTER);
+    /**
+     * A profile's rules: ads, and the subscriber-only posts a creator's grid is where they
+     * mostly sit (#219). The feed's other preferences stay off profiles (#35).
+     */
+    private static final List<IFilter> PROFILE_FILTERS = List.of(ADS_FILTER, SUBSCRIBER_ONLY_FILTER);
     /**
      * The Following tab's rules where TikTok reads its list. On 47.1.4 the tab never loads
      * through the response hook, so this read is the only place its videos meet the feed rules,
@@ -137,6 +153,19 @@ public final class FeedItemsFilter {
     private static final Map<Integer, ProcessedListState> processedListCache = new HashMap<>();
     private static final Object filterCallProbeSummaryLock = new Object();
     private static ProbeSummary filterCallProbeSummary = new ProbeSummary(System.currentTimeMillis());
+    /**
+     * Two reads of one fresh list on two threads (a preload and FeedItemList.clone, say) could
+     * each filter it and each rewrite it in place. The second rewrite could then land while clone
+     * was still walking the list the first one left, which throws ConcurrentModificationException
+     * there (#400). One filter at a time per list: the later read finds the list already filtered
+     * and leaves it as it is. The write stays in place, since a swapped copy would miss whoever
+     * already holds the list. Striped by the list's identity so other lists don't wait, and never
+     * TikTok's own monitor.
+     */
+    private static final Object[] LIST_LOCKS = new Object[16];
+    static {
+        for (int stripe = 0; stripe < LIST_LOCKS.length; stripe++) LIST_LOCKS[stripe] = new Object();
+    }
 
     private FeedItemsFilter() {}
 
@@ -145,6 +174,7 @@ public final class FeedItemsFilter {
         // Anti-slop is a hard block. Evaluate it before the quality-only rule, whose last
         // remaining candidate may be restored when a batch would otherwise be empty.
         filters.add(filters.indexOf(QUALITY_FILTER), UNPERSONALIZED_FILTER);
+        filters.add(KEPT_WORDS_FILTER);
         return Collections.unmodifiableList(filters);
     }
 
@@ -183,6 +213,7 @@ public final class FeedItemsFilter {
             filterCallProbeSummary = new ProbeSummary(System.currentTimeMillis());
         }
         FeedFilterFeedback.resetForTests();
+        CaptionReasons.resetForTests();
         FeedFilterCounters.clear();
     }
 
@@ -290,6 +321,105 @@ public final class FeedItemsFilter {
         }
     }
 
+    /**
+     * TikTok Lite's main feed (#48). Lite's FeedItemList is its own class
+     * ({@code main.homepage.fragment.data.model.FeedItemList}), holding the same Aweme items in a
+     * field also named {@code items}, and every reader of the For You response crosses its
+     * getItems() too, so the same filters run there. Fails open like {@link #filterOnRead}.
+     */
+    public static void filterLiteOnRead(Object feedItemList) {
+        try {
+            HookStatus.bound("main feed", "Lite FeedItemList.getItems");
+            if (isLiteOpenedList(feedItemList)) return;
+            List items = liteItems(feedItemList);
+            if (items == null) return;
+            filterFeedList(
+                LITE_READ_SOURCE,
+                feedItemList,
+                items,
+                container -> (container instanceof Aweme) ? (Aweme) container : null,
+                BaseSettings.DEBUG.get(),
+                true,
+                FilterPhase.RESPONSE
+            );
+        } catch (Throwable ex) {
+            HookStatus.threw("main feed", "Lite FeedItemList.getItems", ex);
+            Logger.printException(() -> "Could not filter TikTok Lite's feed while reading it", ex);
+        }
+    }
+
+    /** The counter line for Lite's feed, and how the filter knows a read came from it. */
+    static final String LITE_READ_SOURCE = "LiteFeedItemList:read";
+
+    /**
+     * Lite's lists for something the reader opened (#48): a profile's posts, or a video opened on
+     * its own from a link or a notification. They're the same FeedItemList class as For You, and
+     * hiding a video there takes away the one the reader tapped, as it did on TikTok (#135), so
+     * the patch marks them where Lite builds them and the read filter leaves them alone. Lite's
+     * FeedItemList keeps Object's equals and hashCode, so the map keys by identity.
+     */
+    private static final Map<Object, Boolean> LITE_OPENED_LISTS = new WeakHashMap<>();
+
+    public static void markLiteOpenedList(Object feedItemList) {
+        if (feedItemList == null) return;
+        synchronized (LITE_OPENED_LISTS) {
+            LITE_OPENED_LISTS.put(feedItemList, Boolean.TRUE);
+        }
+    }
+
+    static boolean isLiteOpenedList(Object feedItemList) {
+        if (feedItemList == null) return false;
+        synchronized (LITE_OPENED_LISTS) {
+            return LITE_OPENED_LISTS.containsKey(feedItemList);
+        }
+    }
+
+    /**
+     * Whether TikTok's own feed list classes are in this app. TikTok Lite (#48) has neither, and
+     * an instanceof or cast naming a class the app lacks throws NoClassDefFoundError when it runs,
+     * which stopped every Lite read. So each owner check asks here first. Not final, so a test can
+     * stand in for Lite.
+     */
+    static boolean tiktokFeedItemListPresent = classPresent("com.ss.android.ugc.aweme.feed.model.FeedItemList");
+    static boolean tiktokFollowFeedListPresent = classPresent("com.ss.android.ugc.aweme.follow.presenter.FollowFeedList");
+
+    private static boolean classPresent(String name) {
+        try {
+            Class.forName(name, false, FeedItemsFilter.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return false;
+        }
+    }
+
+    private static boolean isTikTokFeedItemList(Object owner) {
+        return tiktokFeedItemListPresent && owner instanceof FeedItemList;
+    }
+
+    private static boolean isTikTokFollowFeedList(Object owner) {
+        return tiktokFollowFeedListPresent && owner instanceof FollowFeedList;
+    }
+
+    private static volatile java.lang.reflect.Field liteItemsField;
+
+    /** The items list of Lite's FeedItemList, through a field looked up once. */
+    static List liteItems(Object feedItemList) throws ReflectiveOperationException {
+        if (feedItemList == null) return null;
+        java.lang.reflect.Field field = liteItemsField;
+        if (field == null || field.getDeclaringClass() != feedItemList.getClass()) {
+            field = feedItemList.getClass().getDeclaredField("items");
+            // A static field of that name would be a write Android 17 refuses once TikTok
+            // targets it, and never the list this feed shows.
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                throw new NoSuchFieldException("TikTok Lite's items field is static");
+            }
+            field.setAccessible(true);
+            liteItemsField = field;
+        }
+        Object items = field.get(feedItemList);
+        return items instanceof List ? (List) items : null;
+    }
+
     public static void filter(FollowFeedList followFeedList) {
         filterFollowFeedListSafely(followFeedList, true, FilterPhase.RESPONSE);
     }
@@ -354,7 +484,7 @@ public final class FeedItemsFilter {
     }
 
     public static List filterProfileAds(List items) {
-        return filterAdOnlyAwemeList("ProfileAwemeList", items);
+        return filterAwemeList("ProfileAwemeList", items, PROFILE_FILTERS);
     }
 
     /**
@@ -390,26 +520,36 @@ public final class FeedItemsFilter {
      * page (X.0OfL.LJIIL on 47.1.4). No profile parse saw that list and it carries no profile uid,
      * so its getItems read ran the main feed's rules: Hide photo posts or a blocked word took saved
      * posts out of the pager the reader tapped into, and it played the wrong one (#135). Marked, it
-     * gets a profile list's rules. Runs inside TikTok's own model, so it never throws.
+     * loses only ads: even a profile's subscriber-only rule would shift the pager off the video the
+     * reader tapped. Runs inside TikTok's own model, so it never throws.
      */
     public static void markOpenedList(Object list) {
         try {
             if (!(list instanceof FeedItemList)) return;
             HookStatus.bound("main feed", "opened list");
             synchronized (PARSED_PROFILE_LISTS) {
-                PARSED_PROFILE_LISTS.put((FeedItemList) list, Boolean.TRUE);
+                OPENED_LISTS.put((FeedItemList) list, Boolean.TRUE);
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not mark an opened list", ex);
         }
     }
 
+    /** Lists the reader opened from a grid, keyed by identity like {@link #PARSED_PROFILE_LISTS}. */
+    private static final Map<FeedItemList, Boolean> OPENED_LISTS = new WeakHashMap<>();
+
     /** Marked where TikTok parsed it, or stamped with a profile's uid (a clone keeps only the stamp). */
     static boolean isProfileList(FeedItemList list) {
         String profile = list.dataUserId;
         if (profile != null && !profile.isEmpty()) return true;
         synchronized (PARSED_PROFILE_LISTS) {
-            return PARSED_PROFILE_LISTS.containsKey(list);
+            return PARSED_PROFILE_LISTS.containsKey(list) || OPENED_LISTS.containsKey(list);
+        }
+    }
+
+    private static boolean isOpenedList(FeedItemList list) {
+        synchronized (PARSED_PROFILE_LISTS) {
+            return OPENED_LISTS.containsKey(list);
         }
     }
 
@@ -422,12 +562,14 @@ public final class FeedItemsFilter {
      * stamps the profile's uid on it, so every read went through the main feed's getItems filter,
      * and the feed's preferences emptied pages the reader chose to open: a place badge took an
      * owner's recent posts off their own grid (#35), and a minimum view count thinned out a small
-     * creator's page. A profile gets what the profile routes give it, ads only.
+     * creator's page. A profile gets what the profile routes give it: ads, and subscriber-only
+     * posts with their switch on. A list the reader opened loses ads alone.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void filterProfileList(FeedItemList feedItemList) {
         List items = feedItemList.items;
-        List kept = filterAdOnlyAwemeList(PROFILE_LIST_SOURCE, items);
+        List kept = filterAwemeList(PROFILE_LIST_SOURCE, items,
+                isOpenedList(feedItemList) ? AD_ONLY_FILTERS : PROFILE_FILTERS);
         if (kept == items) return;
         try {
             items.clear();
@@ -464,10 +606,32 @@ public final class FeedItemsFilter {
         }
     }
 
+    /** The routes that read a profile's grids, or the pager opened from one. */
+    private static final Set<String> GRID_ROUTES =
+            Set.of(PROFILE_LIST_SOURCE, "ProfileAwemeList", "ProfileDetailAdEvent");
+
+    /**
+     * Whether TikTok's answer says the reader liked or saved this video. The grid routes run the
+     * ad rules, and a video someone chose to keep can carry an ad mark, a paid partnership or
+     * promotional music: TikTok accepted the like, listed the video on Liked, and it was gone from
+     * that list here (#269). The For You routes don't ask, so a liked ad stays out of the feed.
+     * Read by name, since only the two flags are wanted.
+     */
+    private static boolean isLikedOrSaved(Aweme item) {
+        return isSet(Reflect.property(item, "getUserDigg", "userDigg"))
+                || isSet(Reflect.property(item, "getCollectStatus", "collectStatus"));
+    }
+
+    private static boolean isSet(Object flag) {
+        return flag instanceof Number && ((Number) flag).intValue() == 1;
+    }
+
     /**
      * The ad event the profile detail pager raises for its own list. It used to share the
      * profile line, so an ad reported from that pager (issue #2) could not be told from one on
-     * the grid; a line of its own says whether the pager's route ran and what it took out.
+     * the grid; a line of its own says whether the pager's route ran and what it took out. Ads
+     * only: this is the list the reader tapped into, from any grid, and a profile's grid has
+     * already lost its subscriber-only posts by then.
      */
     public static List filterProfileDetailAds(List items) {
         return filterAdOnlyAwemeList("ProfileDetailAdEvent", items);
@@ -684,11 +848,16 @@ public final class FeedItemsFilter {
         ArrayList kept = new ArrayList(items.size());
         int adsRemoved = 0;
         int shopRemoved = 0;
+        // Cards that matched on a shape (an advert field, a precise ad, a Shop shape) rather
+        // than on what TikTok or the wrapped video says about itself.
+        int shapeMatched = 0;
         for (Object card : items) {
             if (ads && isSearchAd(card)) {
                 adsRemoved++;
+                if (hasSearchAdShape(card) || (shop && isSearchShopProduct(card))) shapeMatched++;
             } else if (shop && isSearchShopProduct(card)) {
                 shopRemoved++;
+                shapeMatched++;
             } else {
                 kept.add(card);
             }
@@ -704,8 +873,15 @@ public final class FeedItemsFilter {
             // When the adverts alone would have left cards, it is the Shop shapes that emptied
             // the page, so only the adverts go, as they did before the Shop switch existed;
             // otherwise the page is left alone.
+            // A page matched only on TikTok's verdict or the videos' own ad evidence isn't a
+            // broken shape: a product search serves pages where nearly every video carries a
+            // commission disclosure. It's left alone all the same, and logged as information.
             if (adsRemoved == 0 || adsRemoved == items.size()) {
-                Logger.printException(() -> "Every search result looked like an advert or a Shop card, so none were removed");
+                if (shapeMatched == 0) {
+                    Logger.printInfo(() -> "Every search result on this page was marked as an advert by TikTok or by its video, so none were removed");
+                } else {
+                    Logger.printException(() -> "Every search result looked like an advert or a Shop card, so none were removed");
+                }
                 captureSearchPage(items, items, ads, shop, "every-card-matched-page-left-alone");
                 return;
             }
@@ -815,6 +991,7 @@ public final class FeedItemsFilter {
                 break;
             }
         }
+        if (Reflect.readField(card, "preciseAd") != null) kind.append(" precise advert");
         return kind.toString();
     }
 
@@ -839,13 +1016,33 @@ public final class FeedItemsFilter {
         // The card's own answer, with no other shape to fall back on, so a build that renamed it
         // leaves search ads unfiltered and the report has to say so.
         if (Boolean.TRUE.equals(Reflect.required(card, "isAdOrContainAd"))) return true;
-
-        for (String name : SEARCH_AD_FIELDS) {
-            if (Reflect.readField(card, name) != null) return true;
-        }
+        if (hasSearchAdShape(card)) return true;
 
         Object aweme = Reflect.readField(card, "aweme");
         return aweme instanceof Aweme && getFilterReason(AD_ONLY_FILTERS, (Aweme) aweme) != null;
+    }
+
+    /** True when the card carries one of the bought advert shapes or is a precise ad. */
+    static boolean hasSearchAdShape(Object card) {
+        for (String name : SEARCH_AD_FIELDS) {
+            if (Reflect.readField(card, name) != null) return true;
+        }
+        return isPreciseAd(card);
+    }
+
+    /**
+     * A precise ad (#484): the advert videos ride in the card's {@code preciseAd.awemeCards},
+     * and the card has no video of its own. TikTok's own answer misses it (its ad id set reads
+     * the card's video, a Shop patch's videos, a LIVE and the bought card shapes, never this
+     * one), while the Top results' ad pass hands every one of those videos to the search ad
+     * service as an advert. A precise ad with no videos draws nothing, so it isn't one.
+     */
+    @SuppressWarnings("rawtypes")
+    static boolean isPreciseAd(Object card) {
+        Object precise = Reflect.readField(card, "preciseAd");
+        if (precise == null) return false;
+        Object videos = Reflect.readField(precise, "awemeCards");
+        return videos instanceof List && !((List) videos).isEmpty();
     }
 
     /**
@@ -956,7 +1153,7 @@ public final class FeedItemsFilter {
     private static String friendsFeedReason(Object entry, List<IFilter> activeFilters, boolean hideLive) {
         if (entry == null) return null;
         Object room = Reflect.readField(entry, "roomStruct");
-        if (hideLive && room != null) return "LiveFilter";
+        if (hideLive && room != null && !CreatorExceptions.keepsLiveCard(room)) return "LiveFilter";
         // A Friends card for a LIVE carries its room and no video, so the Shop switch looks at
         // the room itself for a LIVE that is selling (#46).
         if (room != null && Settings.HIDE_SHOP.get() && ShopFilter.roomSells(room)) return "ShopFilter";
@@ -971,8 +1168,31 @@ public final class FeedItemsFilter {
         return filterAdOnlyAwemeList("FeedInsertion:" + insertionSource, items);
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    /**
+     * The drama tab's feed answer, as SeriesFeedResp's constructor finishes (#294). That feed's
+     * own requests build it straight from the server's answer, so the list never passes
+     * {@link #filter(FeedItemList)} and its ads reached the page. Ads only: every item on that
+     * page is an episode, so the series and drama rules would empty it.
+     */
+    @SuppressWarnings("rawtypes")
+    public static List filterDramaFeed(List items) {
+        try {
+            HookStatus.bound("drama feed", "SeriesFeedResp.<init>");
+            return filterAdOnlyAwemeList("DramaFeed", items);
+        } catch (Throwable ex) {
+            HookStatus.threw("drama feed", "SeriesFeedResp.<init>", ex);
+            Logger.printException(() -> "Could not filter the drama feed", ex);
+            return items;
+        }
+    }
+
+    @SuppressWarnings("rawtypes")
     private static List filterAdOnlyAwemeList(String source, List items) {
+        return filterAwemeList(source, items, AD_ONLY_FILTERS);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static List filterAwemeList(String source, List items, List<IFilter> rules) {
         // Counted before the enablement check and before the empty check. A route that ran
         // with the ad filter off still proves the hook is alive, which is the half every ad
         // report so far has been missing, and a route handed nothing proves the page asked
@@ -980,19 +1200,22 @@ public final class FeedItemsFilter {
         // that read the same as a hook that never ran.
         FeedFilterCounters.sawList(source, items == null ? 0 : items.size());
         if (items == null || items.isEmpty()) return items;
-        if (!ADS_FILTER.getEnabled()) {
+        List<IFilter> active = getActiveFilters(rules);
+        if (active.isEmpty()) {
             FeedCapture.noRules(source);
             return items;
         }
 
         boolean verbose = BaseSettings.DEBUG.get();
         FeedCapture.Batch capture = FeedCapture.batch(source, items.size());
-        if (capture != null) capture.rules(AD_ONLY_FILTERS, null);
+        if (capture != null) capture.rules(active, null);
         ArrayList kept = null;
         int removed = 0;
         int notVideos = 0;
         String lastReason = null;
         OwnPosts own = new OwnPosts();
+        boolean gridRoute = GRID_ROUTES.contains(source);
+        boolean likedOrSavedKept = false;
         for (int index = 0; index < items.size(); index++) {
             Object container = items.get(index);
             Aweme item = container instanceof Aweme ? (Aweme) container : null;
@@ -1001,13 +1224,18 @@ public final class FeedItemsFilter {
                 nameNotVideo(source, container);
                 if (capture != null) capture.notVideo();
             }
-            String matched = item == null ? null : getFilterReason(AD_ONLY_FILTERS, item);
-            String reason = matched != null && own.owns(item) ? null : matched;
+            String matched = item == null ? null : getFilterReason(active, item);
+            String spared = matched == null ? null
+                    : own.owns(item) ? OWN_POST
+                    : gridRoute && isLikedOrSaved(item) ? LIKED_OR_SAVED
+                    : null;
+            String reason = spared == null ? matched : null;
             if (reason == null) {
                 if (kept != null) kept.add(container);
                 if (item != null) logKeptItem(source, item, verbose);
+                if (LIKED_OR_SAVED.equals(spared)) likedOrSavedKept = true;
                 if (capture != null && item != null) {
-                    if (matched != null) capture.spared(item, matched, OWN_POST);
+                    if (matched != null) capture.spared(item, matched, spared);
                     else capture.kept(item);
                 }
                 continue;
@@ -1024,6 +1252,7 @@ public final class FeedItemsFilter {
         }
 
         own.report();
+        if (likedOrSavedKept) HookStatus.bound("main feed", "liked or saved posts kept");
         FeedFilterCounters.removedItems(source, removed, lastReason);
         FeedFilterCounters.unreadable(source, notVideos);
         if (capture != null) capture.finish(kept == null ? items.size() : kept.size());
@@ -1059,6 +1288,10 @@ public final class FeedItemsFilter {
 
         boolean cacheInsertion = "golden_house".equals(source)
             || "middle_insert_when_video_lagging".equals(source);
+        // A fresh insert is left to TikTok, except a LIVE it slots into a page already on screen
+        // (#277, after #175 and #210). A link's video arrives in the response, never here.
+        List<IFilter> freshInsertFilters = activeContentFilters.contains(LIVE_FILTER)
+            ? List.of(LIVE_FILTER) : List.of();
         FeedCapture.Batch capture = FeedCapture.batch(route, items.size());
         if (capture != null) capture.rules(activeContentFilters, activeRangeFilters);
         ArrayList kept = null;
@@ -1075,23 +1308,27 @@ public final class FeedItemsFilter {
 
             Aweme item = (Aweme) container;
             int cacheSourceType = AwemeBizExtKt.getCacheSourceType(item);
+            String reason;
             if (!cacheInsertion && !isKnownFeedCacheSource(cacheSourceType)) {
-                if (capture != null) capture.passed(item, "not-a-cached-insert");
-                if (kept != null) kept.add(container);
-                continue;
-            }
-            if (cacheSourceType == CACHE_SOURCE_OFFLINE_MODE && keepsOfflineVideos()) {
-                if (capture != null) capture.passed(item, "offline-video");
-                if (kept != null) kept.add(container);
-                continue;
-            }
-
-            String reason = getFilterReason(activeContentFilters, item);
-            if (reason == null) reason = getFilterReason(activeRangeFilters, item);
-            if (reason == null) {
-                if (capture != null) capture.kept(item);
-                if (kept != null) kept.add(container);
-                continue;
+                reason = getFilterReason(freshInsertFilters, item);
+                if (reason == null) {
+                    if (capture != null) capture.passed(item, "not-a-cached-insert");
+                    if (kept != null) kept.add(container);
+                    continue;
+                }
+            } else {
+                if (cacheSourceType == CACHE_SOURCE_OFFLINE_MODE && keepsOfflineVideos()) {
+                    if (capture != null) capture.passed(item, "offline-video");
+                    if (kept != null) kept.add(container);
+                    continue;
+                }
+                reason = getFilterReason(activeContentFilters, item);
+                if (reason == null) reason = getFilterReason(activeRangeFilters, item);
+                if (reason == null) {
+                    if (capture != null) capture.kept(item);
+                    if (kept != null) kept.add(container);
+                    continue;
+                }
             }
 
             if (kept == null) {
@@ -1119,9 +1356,16 @@ public final class FeedItemsFilter {
     public static FeedItemList filterCachedFeedList(FeedItemList feedItemList) {
         if (feedItemList == null || feedItemList.items == null) return null;
         markMainFeed(feedItemList);
+        SeenVideoHistory.awaitLoad(COLD_START_SEEN_WAIT_MS);
         filterCachedFeedItems("FeedItemList:cold-cache", feedItemList);
         return feedItemList.items.isEmpty() ? null : feedItemList;
     }
+
+    /**
+     * How long a list cached for a cold start waits for the seen record. TikTok reads that cache
+     * on a worker thread as it starts, before anything else asked for the record (#585).
+     */
+    static final long COLD_START_SEEN_WAIT_MS = 1_000;
 
     public static FeedItemList filterOfflineFeedList(FeedItemList feedItemList) {
         if (feedItemList == null || feedItemList.items == null) return null;
@@ -1144,6 +1388,7 @@ public final class FeedItemsFilter {
         }
         if (!Settings.FILTER_OFFLINE_FALLBACK_VIDEOS.get()) return feedItemList;
         markMainFeed(feedItemList);
+        SeenVideoHistory.awaitLoad(COLD_START_SEEN_WAIT_MS);
         filterCachedFeedItems(OFFLINE_FALLBACK_SOURCE, feedItemList);
         return feedItemList.items.isEmpty() ? null : feedItemList;
     }
@@ -1280,15 +1525,40 @@ public final class FeedItemsFilter {
             );
         }
 
+        AwemeExtractor followAweme =
+            container -> (container instanceof FollowFeed) ? ((FollowFeed) container).aweme : null;
         filterFeedList(
             phase == FilterPhase.RESPONSE ? "FollowFeedList:response" : "FollowFeedList:late",
             followFeedList,
             followItems,
-            container -> (container instanceof FollowFeed) ? ((FollowFeed) container).aweme : null,
+            followAweme,
             verbose,
             allowRecentSkip,
             phase
         );
+
+        // The filter may have swapped the list, so the sort reads it again.
+        List current = followItems(followFeedList);
+        FollowingLatestFirst.sort(followFeedList, current, followAweme, System.currentTimeMillis(),
+            order -> writeOrder(followFeedList, current, order));
+    }
+
+    /**
+     * Puts {@code order} into {@code list} slot by slot, or swaps in a copy when TikTok's list is
+     * read-only. True only for the slot by slot write: getItems has already handed its caller the
+     * list it read, so a swapped copy reaches later reads only.
+     */
+    private static boolean writeOrder(Object owner, List list, List order) {
+        if (list.size() != order.size()) return false;
+        try {
+            for (int slot = 0; slot < order.size(); slot++) {
+                if (list.get(slot) != order.get(slot)) list.set(slot, order.get(slot));
+            }
+            return true;
+        } catch (UnsupportedOperationException readOnly) {
+            replaceOwnerList(owner, order);
+            return false;
+        }
     }
 
     private static void filterFeedList(
@@ -1301,17 +1571,37 @@ public final class FeedItemsFilter {
         FilterPhase phase
     ) {
         if (list == null) return;
+        synchronized (LIST_LOCKS[System.identityHashCode(list) & (LIST_LOCKS.length - 1)]) {
+            filterFeedListLocked(source, owner, list, extractor, verbose, allowRecentSkip, phase);
+        }
+    }
+
+    private static void filterFeedListLocked(
+        String source,
+        Object owner,
+        List list,
+        AwemeExtractor extractor,
+        boolean verbose,
+        boolean allowRecentSkip,
+        FilterPhase phase
+    ) {
         FeedFilterCounters.sawList(source, list.size());
 
-        boolean forYou = phase == FilterPhase.RESPONSE && owner instanceof FeedItemList;
+        boolean forYou = phase == FilterPhase.RESPONSE
+            && (isTikTokFeedItemList(owner) || LITE_READ_SOURCE.equals(source));
+        // Counted before any rule decides, so an export with every switch off still says what
+        // caption data TikTok sent (#217).
+        if (forYou) CaptionReasons.count(list, extractor);
         List<IFilter> activeContentFilters = getActiveFilters(
             forYou ? FOR_YOU_FILTERS : phase == FilterPhase.RESPONSE ? CONTENT_FILTERS : LATE_FOLLOW_FILTERS
         );
         // A list the main feed's own routes never handed over is one the reader opened, and the
-        // videos in it are the ones they chose to watch (#135).
-        if (owner instanceof FeedItemList && !isMainFeedList((FeedItemList) owner)) {
-            activeContentFilters.remove(SEEN_FILTER);
-        }
+        // videos in it are the ones they chose to watch (#135). A For You page reads the same
+        // way at first: TikTok's fetch reads it before fetchFeedList hands it over, so what that
+        // read keeps is not yet watched and stays open to Hide seen videos (#172).
+        boolean seenHeldBack = isTikTokFeedItemList(owner) && !isMainFeedList((FeedItemList) owner)
+            && activeContentFilters.remove(SEEN_FILTER);
+        if (seenHeldBack) SeenVideoHistory.warmUp();
         List<IFilter> activeRangeFilters = getActiveFilters(RANGE_FILTERS);
         if (activeContentFilters.isEmpty() && activeRangeFilters.isEmpty()) {
             FeedCapture.noRules(source);
@@ -1365,6 +1655,7 @@ public final class FeedItemsFilter {
         List rangeKept = new ArrayList(snapshot.size());
         Object qualityFallback = null;
         double closestDistance = Double.POSITIVE_INFINITY;
+        List unmatched = new ArrayList();
         OwnPosts own = new OwnPosts();
         if (countDistribution) FeedFilterCounters.sawList(FOR_YOU_DISTRIBUTION_SOURCE, initialSize);
         for (Object container : snapshot) {
@@ -1407,6 +1698,9 @@ public final class FeedItemsFilter {
                         closestDistance = distance;
                     }
                 }
+                if (contentReason.equals(KEPT_WORDS_REASON) && getFilterReason(activeRangeFilters, item) == null) {
+                    unmatched.add(container);
+                }
                 contentRemoved++;
                 incrementReason(reasonCounts, contentReason);
                 logItem(item, contentReason, verbose);
@@ -1427,6 +1721,24 @@ public final class FeedItemsFilter {
         }
 
         own.report();
+        // The same for Only show videos with these words: most batches hold no match at all, and
+        // emptying each one stalls the feed. The first one goes back, having passed every other rule.
+        if (rangeKept.isEmpty() && !unmatched.isEmpty()) {
+            Object first = unmatched.get(0);
+            if (capture != null) {
+                capture.putBack(extractor.extract(first), KEPT_WORDS_REASON, "batch-without-a-match");
+            }
+            rangeKept.add(first);
+            contentRemoved--;
+            int left = reasonCounts.get(KEPT_WORDS_REASON) - 1;
+            if (left > 0) reasonCounts.put(KEPT_WORDS_REASON, left);
+            else reasonCounts.remove(KEPT_WORDS_REASON);
+            int misses = unmatched.size();
+            if (verbose) {
+                Logger.printInfo(() -> "[Morphe TikTok FeedFilter] " + source + " kept 1 of " + misses
+                    + " For You videos without a kept word, since hiding them all would have left nothing");
+            }
+        }
         if (countDistribution) {
             Integer dropped = reasonCounts.get(UNPERSONALIZED_REASON);
             // A diagnostic share of this list's removals: the list's own count below adds them to
@@ -1489,6 +1801,7 @@ public final class FeedItemsFilter {
                 beforeSample,
                 sampleAids(resultList, extractor),
                 reasonCounts,
+                keptBefore.steady.size() + "/" + keptBefore.ever.size(),
                 System.nanoTime() - startNs
             );
         }
@@ -1506,7 +1819,7 @@ public final class FeedItemsFilter {
         FeedFilterFeedback.onBatchResult(source, initialSize, resultList.size(), reasonCounts,
                 System.currentTimeMillis());
         rememberProcessedList(listId, ListFingerprint.from(resultList, extractor), filterMask);
-        rememberKept(owner, driftMask, resultList, extractor);
+        rememberKept(owner, driftMask, resultList, extractor, !seenHeldBack);
 
         if (verbose && removed > 0 && shouldLogBatch()) {
             int removedFinal = removed;
@@ -1523,11 +1836,20 @@ public final class FeedItemsFilter {
 
     private static List replaceOwnerList(Object owner, List kept) {
         List replacement = new ArrayList(kept);
-        if (owner instanceof FeedItemList) {
+        if (isTikTokFeedItemList(owner)) {
             ((FeedItemList) owner).items = replacement;
             return replacement;
         }
-        if (owner instanceof FollowFeedList) {
+        java.lang.reflect.Field lite = liteItemsField;
+        if (lite != null && lite.getDeclaringClass() == owner.getClass()) {
+            try {
+                lite.set(owner, replacement);
+            } catch (IllegalAccessException ex) {
+                throw new IllegalStateException("Could not replace TikTok Lite's feed items", ex);
+            }
+            return replacement;
+        }
+        if (isTikTokFollowFeedList(owner)) {
             Field field = followItemsField((FollowFeedList) owner);
             if (field == null) {
                 throw new IllegalStateException("FollowFeedList has no items field on this build");
@@ -1736,6 +2058,8 @@ public final class FeedItemsFilter {
      * on, and skips all of them; turning one of those on or off judges the list again by it.
      * {@code ever} holds everything kept under any rules and never meets Hide seen videos: hiding
      * a creator or a sound changes the rules too, and must not take the watched videos with it.
+     * A read that held Hide seen back only because the list wasn't handed over yet adds nothing
+     * to it, so {@code steady} can hold what {@code ever} doesn't (#172).
      */
     private static final class KeptBefore {
         static final KeptBefore NONE = new KeptBefore(null, "", Collections.emptySet(), Collections.emptySet());
@@ -1753,7 +2077,7 @@ public final class FeedItemsFilter {
         }
 
         boolean isEmpty() {
-            return ever.isEmpty();
+            return ever.isEmpty() && steady.isEmpty();
         }
     }
 
@@ -1767,7 +2091,9 @@ public final class FeedItemsFilter {
         }
     }
 
-    private static void rememberKept(Object owner, String driftMask, List kept, AwemeExtractor extractor) {
+    /** {@code seenJudged} is false when Hide seen was on but held back from this read. */
+    private static void rememberKept(Object owner, String driftMask, List kept, AwemeExtractor extractor,
+                                     boolean seenJudged) {
         if (owner == null) return;
         Set<String> now = new HashSet<>();
         for (Object container : new ArrayList(kept)) {
@@ -1778,9 +2104,10 @@ public final class FeedItemsFilter {
         int identity = System.identityHashCode(owner);
         synchronized (KEPT_BEFORE) {
             KeptBefore entry = KEPT_BEFORE.get(identity);
-            boolean same = entry != null && entry.owner.get() == owner && entry.ever.size() < KEPT_BEFORE_MAX_AIDS;
+            boolean same = entry != null && entry.owner.get() == owner
+                && Math.max(entry.ever.size(), entry.steady.size()) < KEPT_BEFORE_MAX_AIDS;
             Set<String> steady = new HashSet<>(now);
-            Set<String> ever = new HashSet<>(now);
+            Set<String> ever = seenJudged ? new HashSet<>(now) : new HashSet<>();
             if (same) {
                 ever.addAll(entry.ever);
                 if (entry.driftMask.equals(driftMask)) steady.addAll(entry.steady);
@@ -1831,7 +2158,8 @@ public final class FeedItemsFilter {
     private static String playCountOf(Aweme item) {
         try {
             AwemeStatistics statistics = item.getStatistics();
-            return statistics == null ? "-1" : String.valueOf(statistics.getPlayCount());
+            long plays = VideoStats.plays(statistics);
+            return statistics == null ? "-1" : plays == VideoStats.UNREAD ? "?" : String.valueOf(plays);
         } catch (Throwable failure) {
             return "?";
         }
@@ -1852,8 +2180,8 @@ public final class FeedItemsFilter {
 
             AwemeStatistics statistics = item.getStatistics();
             if (statistics != null) {
-                playCount = statistics.getPlayCount();
-                likeCount = statistics.getDiggCount();
+                playCount = Math.max(-1, VideoStats.plays(statistics));
+                likeCount = Math.max(-1, VideoStats.likes(statistics));
             }
 
             var imageInfos = item.getImageInfos();
@@ -2042,6 +2370,11 @@ public final class FeedItemsFilter {
             if (builder.length() > 0) builder.append('|');
             builder.append(exceptions);
         }
+        String liveKeep = CreatorExceptions.liveKeepToken();
+        if (!liveKeep.isEmpty()) {
+            if (builder.length() > 0) builder.append('|');
+            builder.append(liveKeep);
+        }
         return builder.toString();
     }
 
@@ -2093,6 +2426,7 @@ public final class FeedItemsFilter {
         String beforeSample,
         String afterSample,
         Map<String, Integer> reasonCounts,
+        String keptBefore,
         long elapsedNs
     ) {
         long elapsedMs = elapsedNs / 1_000_000L;
@@ -2118,6 +2452,8 @@ public final class FeedItemsFilter {
             + " rangeRejected=" + rangeRejected
             + " reasons=" + counts
             + " filters=\"" + filterMask + "\""
+            // What earlier reads kept, as steady/ever: ever is what Hide seen leaves alone (#172).
+            + " keptBefore=" + keptBefore
             + " before=\"" + beforeSample + "\""
             + " after=\"" + afterSample + "\""
             + " elapsedMs=" + elapsedMs);

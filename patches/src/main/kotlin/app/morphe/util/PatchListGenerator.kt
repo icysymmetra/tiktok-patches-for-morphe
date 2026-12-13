@@ -34,7 +34,10 @@
 
 /*
  * Forked from:
- * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/util/PatchListGenerator.kt
+ * https://github.com/RookieEnough/De-Vanced/blob/9ac979883a6b6eeab5cefb4fc5d955073f2f2bc2/patches/src/main/kotlin/app/morphe/util/PatchListGenerator.kt
+ * (GPL-3.0), by way of
+ * https://github.com/icysymmetra/tiktok-patches-for-morphe/blob/ebf6296845cb889608cdc6681348ccb2e550f2bc/patches/src/main/kotlin/app/morphe/util/PatchListGenerator.kt
+ * The tiktok-patches-for-morphe copy cites a ReVanced path that never held this file.
  */
 package app.morphe.util
 
@@ -76,7 +79,7 @@ internal fun main(args: Array<String>) {
  * and options. Requires morphe-patcher 1.3.x and `compatibleWith(Compatibility(...))` in patches.
  */
 @Suppress("DEPRECATION")
-private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
+private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 
     val appNames = patches
@@ -97,7 +100,8 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
             it.default,
             // The patch's own name, not its Kotlin class. Every entry used to read
             // "BytecodePatch", which made the only machine-readable dependency record say
-            // nothing at all. Internal patches with no name keep the class name.
+            // nothing at all. Internal patches with no name keep the class name, which is "Patch"
+            // for every one of them since patcher 2.3.
             //
             // Deduplicated and sorted, because this is a set written down as a list. Two patches
             // reached the same unnamed dependency twice and their rows said "BytecodePatch,
@@ -108,7 +112,7 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
                 .map { dependency -> dependency.name ?: dependency.javaClass.simpleName }
                 .distinct()
                 .sorted(),
-            it.compatibility?.mapNotNull { c -> c.toLegacyEntry() }?.toMap(),
+            it.compatibility?.mapNotNull { c -> c.legacyPackage() }?.toMap(),
             it.compatibility.orEmpty().map { c -> c.toJsonCompatibility() },
             it.options.values.map { option ->
                 JsonPatch.Option(
@@ -140,13 +144,16 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
     )
 }
 
-/** Preserve the legacy catalog field while using Patcher 2's public compatibility API. */
-private fun Compatibility.toLegacyEntry(): Pair<PackageName, Set<VersionName>?>? {
-    val packageName = packageName ?: return null
-    val included = targets.filterNot { it.isExperimental }.ifEmpty { targets }
-    val versions = included.mapNotNull { it.version }.toSet()
-        .takeUnless { it.isEmpty() || included.any { target -> target.version == null } }
-    return packageName to versions
+// Patcher 2.0 hides compatiblePackages and keeps the mapping behind it internal, so this is that
+// mapping again: Manager 1.x still reads the field, and dropping it would empty every patch's
+// supported versions there. Stable targets only, unless a package declares nothing but
+// experimental ones; a null version anywhere means any version.
+private fun Compatibility.legacyPackage(): Pair<PackageName, Set<VersionName>?>? {
+    val pkg = packageName ?: return null
+    val onlyExperimental = targets.none { !it.isExperimental }
+    val counted = targets.filter { onlyExperimental || !it.isExperimental }
+    if (counted.any { it.version == null }) return pkg to null
+    return pkg to counted.mapNotNull { it.version }.toSet().ifEmpty { null }
 }
 
 private fun Compatibility.toJsonCompatibility() = JsonCompatibility(
@@ -158,7 +165,7 @@ private fun Compatibility.toJsonCompatibility() = JsonCompatibility(
     // writes these and the per-target version codes; this one used to drop both, so the catalog
     // said nothing about what Manager actually checks.
     signatures = signatures?.sorted(),
-    targets = targets?.map { t -> t.toJsonAppTarget() },
+    targets = targets.map { t -> t.toJsonAppTarget() },
 )
 
 private fun AppTarget.toJsonAppTarget() = JsonAppTarget(

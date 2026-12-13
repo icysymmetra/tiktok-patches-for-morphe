@@ -1,7 +1,6 @@
 package app.morphe.patches.tiktok.misc.optimizer
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.shared.compat.AppCompatibilities
 import java.io.File
 import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
@@ -66,19 +65,6 @@ class VerifiedResourceStripperTest {
         assertThrows(PatchException::class.java) { strip("2.1") }
         assertThrows(PatchException::class.java) { strip(null) }
         assertThrows(IllegalArgumentException::class.java) { ResourceProfile("unpinned", emptyList()) }
-    }
-
-    @Test
-    fun `the relay strip passes every declared PineDrama build, which ships no relay library`() {
-        // The 47.4.3 retarget renamed the only 47.1.4 empty profile and PineDrama 47.1.4 stopped patching.
-        val versions = AppCompatibilities.pineDrama().flatMap { it.targets }.map { it.version }
-        assertTrue(versions.isNotEmpty())
-        for (version in versions) {
-            val root = temporary.newFolder("pinedrama-$version")
-            val result = stripVerifiedResources(root, "P2P Relay Blocker", emptyList(),
-                p2pRelayProfiles.flatMap { it.files }.map { it.path }.distinct(), p2pRelayProfiles, versionName = version)
-            assertEquals(version, 0, result.files)
-        }
     }
 
     @Test
@@ -341,28 +327,61 @@ class VerifiedResourceStripperTest {
     }
 
     @Test
-    fun `preserve all checks paths and bytes without changing any language`() {
+    fun `keeping every language checks entry names, never bytes, and still refuses an emptied pack`() {
+        listOf(null, "", " , ", "all", "ALL, all").forEach { assertTrue("'$it' keeps every language", keepsEveryLanguage(it)) }
+        listOf("en", "en, all", "all, xx").forEach { assertFalse("'$it' goes through the removal path", keepsEveryLanguage(it)) }
+
         val root = temporary.newFolder("preserved-languages")
         val english = root.write("assets/strings#lang_en/en.xrsc", "english")
         val turkish = root.write("assets/strings#lang_tr/tr.xrsc", "turkish")
         val contract = languageContract(root, setOf("en", "tr"))
-        listOf(null, "", "all").forEach { selection ->
-            val result = stripVerifiedLanguagePacks(root, selection, listOf(contract))
-            assertEquals(0, result.files)
-            assertEquals(0L, result.bytes)
-            assertEquals(setOf("en", "tr"), result.retainedLocales)
-            assertArrayEquals("english".toByteArray(), english.readBytes())
-            assertArrayEquals("turkish".toByteArray(), turkish.readBytes())
+        val entries = root.languageEntries()
+        val result = verifyKeptLanguagePacks(entries, listOf(contract), root.workingTree())
+        assertEquals(0, result.files)
+        assertEquals(0L, result.bytes)
+        assertFalse(result.alreadyStripped)
+        assertEquals(setOf("en", "tr"), result.retainedLocales)
+        assertArrayEquals("english".toByteArray(), english.readBytes())
+        assertArrayEquals("turkish".toByteArray(), turkish.readBytes())
+        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all, xx", listOf(contract)) }
+
+        // Keeping a pack removes nothing, so bytes another patch changed are no reason to refuse (#608).
+        turkish.writeText("changed")
+        assertEquals(setOf("en", "tr"), verifyKeptLanguagePacks(entries, listOf(contract), root.workingTree()).retainedLocales)
+        assertArrayEquals("changed".toByteArray(), turkish.readBytes())
+        // Nor is a path set nobody reviewed: everything stays, unreported, as in #96.
+        val extra = verifyKeptLanguagePacks(entries + "assets/strings#lang_tr/extra.xrsc", listOf(contract), root.workingTree())
+        assertEquals(0, extra.files)
+        assertNull(extra.retainedLocales)
+
+        // The one refusal left: a pack that has to stay was already emptied by another source.
+        turkish.writeBytes(byteArrayOf())
+        assertThrows(PatchException::class.java) { verifyKeptLanguagePacks(entries, listOf(contract), root.workingTree()) }
+        assertArrayEquals("english".toByteArray(), english.readBytes())
+    }
+
+    @Test
+    fun `keeping every language unpacks no language file`() {
+        // #608: decoding all 207 packs of the universal APK only to hash and keep them cost
+        // seconds of every patch run with the default choice.
+        val reviewed = temporary.newFolder("reviewed-names").apply {
+            write("assets/strings#lang_en/en.xrsc", "english")
+            write("assets/strings#lang_fr/fr.xrsc", "french")
+            write("assets/strings#lang_fr/fr_extra.xrsc", "french extra")
+        }
+        val contract = languageContract(reviewed, setOf("en", "fr"))
+        val workingTree = temporary.newFolder("not-extracted")
+        val asked = mutableListOf<Pair<String, Boolean>>()
+
+        val result = verifyKeptLanguagePacks(reviewed.languageEntries(), listOf(contract)) { path, extract ->
+            asked += path to extract
+            workingTree.resolve(path)
         }
 
-        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all, xx", listOf(contract)) }
-        turkish.writeText("changed")
-        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all", listOf(contract)) }
-        assertArrayEquals("english".toByteArray(), english.readBytes())
-        turkish.writeText("turkish")
-        root.write("assets/strings#lang_tr/extra.xrsc", "extra")
-        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all", listOf(contract)) }
-        assertArrayEquals("turkish".toByteArray(), turkish.readBytes())
+        assertEquals(setOf("en", "fr"), result.retainedLocales)
+        assertEquals(0, result.files)
+        assertTrue("asked to extract: $asked", asked.none { (_, extract) -> extract })
+        assertFalse(workingTree.resolve("assets").exists())
     }
 
     @Test
@@ -377,7 +396,9 @@ class VerifiedResourceStripperTest {
         assertArrayEquals("english".toByteArray(), english.readBytes())
         assertArrayEquals("turkish".toByteArray(), turkish.readBytes())
         assertTrue(spanish.readBytes().isEmpty())
-        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all", listOf(contract)) }
+        assertThrows(PatchException::class.java) {
+            verifyKeptLanguagePacks(root.languageEntries(), listOf(contract), root.workingTree())
+        }
 
         spanish.writeText("spanish")
         assertEquals(2, stripVerifiedLanguagePacks(root, "en", listOf(contract)).files)
@@ -484,15 +505,12 @@ class VerifiedResourceStripperTest {
             write("assets/strings#lang_fr/fr.xrsc", "french")
         }, setOf("en", "fr"))
 
-        listOf(null, "", " , ", "all", "ALL, all").forEach { selection ->
-            val result = stripVerifiedLanguagePacks(root, selection, listOf(contract))
-            assertEquals("'$selection' removes nothing", 0, result.files)
-            assertNull(result.retainedLocales)
-            assertArrayEquals("french".toByteArray(), french.readBytes())
-        }
-        assertEquals(0, stripVerifiedLanguagePacks(temporary.newFolder("no-languages").apply {
-            resolve("assets").mkdirs()
-        }, "all", listOf(contract)).files)
+        val result = verifyKeptLanguagePacks(root.languageEntries(), listOf(contract), root.workingTree())
+        assertEquals(0, result.files)
+        assertNull(result.retainedLocales)
+        assertArrayEquals("french".toByteArray(), french.readBytes())
+        val none = temporary.newFolder("no-languages")
+        assertNull(verifyKeptLanguagePacks(emptyList(), listOf(contract), none.workingTree()).retainedLocales)
 
         // Asking for a removal still needs a reviewed inventory, and so does an unknown code.
         listOf("en", "fr", "all, xx").forEach { selection ->
@@ -500,7 +518,9 @@ class VerifiedResourceStripperTest {
             assertTrue(error.message, error.message.orEmpty().endsWith(UNREVIEWED_BUILD_HINT))
         }
         french.writeBytes(byteArrayOf())
-        assertThrows(PatchException::class.java) { stripVerifiedLanguagePacks(root, "all", listOf(contract)) }
+        assertThrows(PatchException::class.java) {
+            verifyKeptLanguagePacks(root.languageEntries(), listOf(contract), root.workingTree())
+        }
     }
 
     @Test
@@ -547,6 +567,13 @@ class VerifiedResourceStripperTest {
             file.relativeTo(root).invariantSeparatorsPath + "\u0000" + sha256(file.readBytes()) + "\n"
         },
     )
+
+    /** The language entry names an APK laid out under this folder would list. */
+    private fun File.languageEntries(): List<String> = resolve("assets").walkTopDown().filter(File::isFile)
+        .map { it.relativeTo(this).invariantSeparatorsPath }.toList()
+
+    /** The patcher's working tree is this folder: whatever is here counts as already extracted. */
+    private fun File.workingTree(): (String, Boolean) -> File = { path, _ -> resolve(path) }
 
     private fun File.write(path: String, text: String): File = resolve(path).also {
         it.parentFile.mkdirs()

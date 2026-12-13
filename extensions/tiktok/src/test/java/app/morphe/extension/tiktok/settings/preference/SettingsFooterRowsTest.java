@@ -29,7 +29,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
-/** The home page ends with Report a problem, then the Ko-fi row, and both open the browser. */
+/** The home page has Report a problem above its tools and ends with the Ko-fi row; both open the browser. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28)
 @SuppressWarnings("deprecation")
@@ -44,9 +44,12 @@ public class SettingsFooterRowsTest {
             PreferenceScreen screen = homePage(activity);
             int count = screen.getPreferenceCount();
             Preference support = screen.getPreference(count - 1);
-            Preference report = screen.getPreference(count - 2);
+            Preference report = screen.findPreference(TikTokPreferenceFragment.REPORT_PROBLEM_KEY);
             assertEquals(TikTokPreferenceFragment.SUPPORT_KEY, support.getKey());
-            assertEquals("Support Metra", String.valueOf(support.getTitle()));
+            assertEquals("Support", String.valueOf(support.getTitle()));
+            assertNotNull("no Report a problem row", report);
+            assertTrue("Report a problem isn't above the tools that follow it",
+                    report.getOrder() < screen.findPreference(TikTokPreferenceFragment.EXPORT_KEY).getOrder());
             assertEquals("the Support row carries its title and nothing under it",
                     "", String.valueOf(support.getSummary()));
             assertEquals(TikTokPreferenceFragment.REPORT_PROBLEM_KEY, report.getKey());
@@ -77,7 +80,7 @@ public class SettingsFooterRowsTest {
             PreferenceScreen screen = homePage(activity);
             int count = screen.getPreferenceCount();
             Preference support = screen.getPreference(count - 1);
-            Preference report = screen.getPreference(count - 2);
+            Preference report = screen.findPreference(TikTokPreferenceFragment.REPORT_PROBLEM_KEY);
 
             assertTrue(report.getOnPreferenceClickListener().onPreferenceClick(report));
             Intent issue = Shadows.shadowOf(activity).getNextStartedActivity();

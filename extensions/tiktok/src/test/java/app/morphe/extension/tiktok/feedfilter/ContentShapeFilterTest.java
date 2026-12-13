@@ -65,6 +65,11 @@ public class ContentShapeFilterTest {
         private long liveId;
         /** Read by its field name, the way the Shop filter reads a selling LIVE. */
         public boolean isLiveHasProduct;
+        /** Read by its field name, like a TikTok Subs post's flag. */
+        public boolean isSubOnlyVideo;
+        /** Read by their field names, like TikTok's answer sets them: 1 means liked, or saved. */
+        public int userDigg;
+        public int collectStatus;
 
         Item(String aid) {
             this.aid = aid;
@@ -77,6 +82,9 @@ public class ContentShapeFilterTest {
         Item shareUrl(String url) { shareUrl = url; return this; }
         Item type(int awemeType) { type = awemeType; return this; }
         Item live(long id, boolean selling) { liveId = id; isLiveHasProduct = selling; return this; }
+        Item subOnly() { isSubOnlyVideo = true; return this; }
+        Item liked() { userDigg = 1; return this; }
+        Item saved() { collectStatus = 1; return this; }
         Item count(int index, long value) {
             long[] counts = {30, 30, 30, 30, 30};
             counts[index] = value;
@@ -87,6 +95,19 @@ public class ContentShapeFilterTest {
                 @Override public long getCollectCount() { return counts[3]; }
                 @Override public long getShareCount() { return counts[4]; }
             };
+            return this;
+        }
+        /** The same counts the way TikTok Lite 47.8.2 keeps them: fields, and no getters. */
+        Item liteCount(int index, long value) {
+            VideoStatsTest.LiteStatistics lite = new VideoStatsTest.LiteStatistics(30, 30, 30, 30, 30);
+            switch (index) {
+                case 0: lite.playCount = value; break;
+                case 1: lite.diggCount = value; break;
+                case 2: lite.commentCount = value; break;
+                case 3: lite.collectCount = value; break;
+                default: lite.shareCount = value;
+            }
+            statistics = lite;
             return this;
         }
 
@@ -159,6 +180,7 @@ public class ContentShapeFilterTest {
     public void tearDown() {
         for (BooleanSetting setting : shapeSwitches()) setting.resetToDefault();
         Settings.REMOVE_ADS.resetToDefault();
+        Settings.HIDE_SUBSCRIBER_ONLY.resetToDefault();
         for (StringSetting setting : rangeSettings()) setting.resetToDefault();
         FeedItemsFilter.rebuildRangeFiltersForTests();
         SeenVideoHistory.clear();
@@ -280,6 +302,29 @@ public class ContentShapeFilterTest {
     }
 
     @Test
+    public void aFeedPageReadBeforeTheFetchHandsItOverStillDropsAWatchedVideo() {
+        Settings.HIDE_SEEN_VIDEOS.save(true);
+        // Another rule on (on a phone Remove ads, on by default) keeps that early read running
+        // so it records what it kept. With no rule left it returns before recording anything.
+        Settings.HIDE_STORY.save(true);
+        SeenVideoHistory.onPlayProgressChange("watched", 9_000, 10_000);
+
+        // TikTok's feed fetch reads a new page through getItems before fetchFeedList returns
+        // it, and that read can't tell the page from a list the reader opened (#172).
+        FeedItemList response = page(new Item("watched"), new Item("fresh"));
+        FeedItemsFilter.filterOnRead(response);
+        FeedItemsFilter.filterOnRead(response);
+
+        // Handed over, the page loses the watched video before anything plays it.
+        assertEquals(Arrays.asList("fresh"), survivors(response));
+
+        // What the page kept still stays once it plays and is marked seen.
+        SeenVideoHistory.onPlayProgressChange("fresh", 9_000, 10_000);
+        FeedItemsFilter.filterOnRead(response);
+        assertEquals(Arrays.asList("fresh"), aids(response));
+    }
+
+    @Test
     public void anOpenedListKeepsWhatTheFeedRulesWouldTake() {
         Settings.HIDE_IMAGE.save(true);
 
@@ -290,6 +335,17 @@ public class ContentShapeFilterTest {
         FeedItemsFilter.filterOnRead(opened);
         assertEquals(Arrays.asList("photo", "video"), aids(opened));
 
+        // A profile's subscriber-only rule stays off it too, though a parsed profile list runs it (#219).
+        Settings.HIDE_SUBSCRIBER_ONLY.save(true);
+        FeedItemList openedSubs = page(new Item("subs").subOnly(), new Item("plain"));
+        FeedItemsFilter.markOpenedList(openedSubs);
+        FeedItemsFilter.filterOnRead(openedSubs);
+        assertEquals(Arrays.asList("subs", "plain"), aids(openedSubs));
+        FeedItemList profile = page(new Item("subs").subOnly(), new Item("plain"));
+        FeedItemsFilter.markProfileResponse(profile);
+        FeedItemsFilter.filterOnRead(profile);
+        assertEquals(Arrays.asList("plain"), aids(profile));
+
         // An unmarked list read the same way is still filtered as the main feed's.
         FeedItemList unmarked = page(new Item("photo").images(new Object()), new Item("video"));
         FeedItemsFilter.filterOnRead(unmarked);
@@ -298,6 +354,18 @@ public class ContentShapeFilterTest {
         // Anything that isn't a FeedItemList is left alone.
         FeedItemsFilter.markOpenedList(new Object());
         FeedItemsFilter.markOpenedList(null);
+    }
+
+    @Test
+    public void aPostTheReaderLikedOrSavedStaysOnAProfileList() {
+        Settings.HIDE_SUBSCRIBER_ONLY.save(true);
+
+        // TikTok accepted the like and lists the video on Liked, so the profile rule leaves it (#269).
+        FeedItemList profile = page(new Item("liked").subOnly().liked(), new Item("saved").subOnly().saved(),
+                new Item("other").subOnly(), new Item("plain"));
+        FeedItemsFilter.markProfileResponse(profile);
+        FeedItemsFilter.filterOnRead(profile);
+        assertEquals(Arrays.asList("liked", "saved", "plain"), aids(profile));
     }
 
     @Test
@@ -331,5 +399,32 @@ public class ContentShapeFilterTest {
         FeedItemsFilter.rebuildRangeFiltersForTests();
         assertEquals(Arrays.asList("below", "above"),
                 survivors(page(new Item("below").count(index, 9), new Item("above").count(index, 51))));
+    }
+
+    /**
+     * TikTok Lite 47.8.2's AwemeStatistics has the five counts as fields and none of TikTok's
+     * getters. A range read through the getter threw NoSuchMethodError there, which is no
+     * RuntimeException, so it got past the guard around each filter and left the whole response
+     * unfiltered, stories and all. Every range now reads Lite's fields.
+     */
+    @Test
+    public void everyRangeFiltersALiteResponseByItsCountFields() {
+        Settings.HIDE_STORY.save(true);
+        try {
+            for (int index = 0; index < rangeSettings().length; index++) {
+                rangeSettings()[index].save("10-50");
+                FeedItemsFilter.rebuildRangeFiltersForTests();
+                assertEquals("range " + index, Arrays.asList("lower", "inside", "upper", "noCounts"),
+                        survivors(page(new Item("below").liteCount(index, 9),
+                                new Item("lower").liteCount(index, 10),
+                                new Item("inside").liteCount(index, 30),
+                                new Item("story").story().liteCount(index, 30),
+                                new Item("upper").liteCount(index, 50),
+                                new Item("above").liteCount(index, 51), new Item("noCounts"))));
+                rangeSettings()[index].save(UNSET_RANGE);
+            }
+        } finally {
+            VideoStats.resetForTests();
+        }
     }
 }

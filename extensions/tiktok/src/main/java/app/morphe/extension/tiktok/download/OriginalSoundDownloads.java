@@ -9,7 +9,9 @@ import android.content.Context;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.feedfilter.SoundIdentity;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.Settings;
 
 import java.io.File;
 import java.io.IOException;
@@ -18,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Saves the sound a video was made with, rather than the sound the video ends up making.
@@ -47,27 +50,58 @@ public final class OriginalSoundDownloads {
     static List<String> sourceUrls(Object aweme) {
         Object music = Reflect.property(aweme, "getMusic", "music");
         if (music == null) return List.of();
-        Object playUrl = Reflect.property(music, "getPlayUrl", "playUrl");
-        if (playUrl == null) return List.of();
 
-        Object urls = Reflect.property(playUrl, "getUrlList", "urlList");
         List<String> mirrors = new ArrayList<>();
-        if (urls instanceof List<?>) {
-            for (Object url : (List<?>) urls) {
-                if (url == null) continue;
-                // Over TLS only, the way every other saver here reads its addresses. These come
-                // out of a server response, and a cleartext one hands the fetch to whoever is
-                // on the network between the phone and the host.
-                String text = url.toString().trim();
-                if (MediaTransport.hasAllowedShape(text)) mirrors.add(text);
+        Object playUrl = Reflect.property(music, "getPlayUrl", "playUrl");
+        addAddresses(mirrors, playUrl);
+        Object bitrates = null;
+        if (mirrors.isEmpty()) {
+            // Some posts arrive with an empty play list and the sound only in its bitrates, which
+            // is where TikTok's own sound page gets its address from.
+            bitrates = Reflect.property(music, "getMultiBitRatePlayInfo", "multiBitRatePlayInfo");
+            if (bitrates instanceof List<?>) {
+                for (Object bitrate : (List<?>) bitrates) {
+                    if (bitrate == null) continue;
+                    int before = mirrors.size();
+                    addTls(mirrors, Reflect.property(bitrate, "urlList", "urlList"));
+                    if (mirrors.size() == before) addAddresses(mirrors, Reflect.property(bitrate, "getPlayAddr", "playAddr"));
+                }
             }
         }
+        Object reuse = null;
         if (mirrors.isEmpty()) {
-            // Some builds carry only the single uri and no list at all.
-            String single = Reflect.string(playUrl, "getUri", "uri");
-            if (MediaTransport.hasAllowedShape(single)) mirrors.add(single);
+            reuse = Reflect.property(music, "getReuseAudioPlayUrl", "reuseAudioPlayUrl");
+            addAddresses(mirrors, reuse);
+        }
+        if (mirrors.isEmpty()) {
+            boolean hasPlay = playUrl != null, hasBitrates = bitrates instanceof List<?> && !((List<?>) bitrates).isEmpty(), hasReuse = reuse != null;
+            Logger.printDebug(() -> "Sound lists no address: play " + hasPlay + ", bitrates " + hasBitrates + ", reuse " + hasReuse);
         }
         return List.copyOf(mirrors);
+    }
+
+    /** Adds a sound address model's mirrors, its list or else its single uri. */
+    private static void addAddresses(List<String> mirrors, Object model) {
+        if (model == null) return;
+        int before = mirrors.size();
+        addTls(mirrors, Reflect.property(model, "getUrlList", "urlList"));
+        if (mirrors.size() == before) {
+            // Some builds carry only the single uri and no list at all.
+            addTls(mirrors, Collections.singletonList(Reflect.string(model, "getUri", "uri")));
+        }
+    }
+
+    /** Adds each address of [urls] not already listed, over TLS only. */
+    private static void addTls(List<String> mirrors, Object urls) {
+        if (!(urls instanceof List<?>)) return;
+        for (Object url : (List<?>) urls) {
+            if (url == null) continue;
+            // Over TLS only, the way every other saver here reads its addresses. These come out of
+            // a server response, and a cleartext one hands the fetch to whoever is on the network
+            // between the phone and the host.
+            String text = url.toString().trim();
+            if (MediaTransport.hasAllowedShape(text) && !mirrors.contains(text)) mirrors.add(text);
+        }
     }
 
     /**
@@ -114,7 +148,7 @@ public final class OriginalSoundDownloads {
         if (android.os.Build.VERSION.SDK_INT < 29
                 && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Utils.showToastLong(L10n.t("Allow storage for TikTok in Android settings to save sounds"));
+            Utils.showToastLong(L10n.t("Allow storage for TikTok to save sounds"));
             return;
         }
         List<String> sources = sourceUrls(aweme);
@@ -125,14 +159,52 @@ public final class OriginalSoundDownloads {
 
         String id = Reflect.string(aweme, "getAid", "aid");
         if (id == null) return;
+        queue(context.getApplicationContext(), aweme, sources, id, true);
+    }
 
-        Context app = context.getApplicationContext();
+    /**
+     * The name a sound goes by in the already-saved record: the sound's own id, so the same song
+     * saved from a second video is caught too. Null for a sound entry with no id, which is saved
+     * without a check. Prefixed, so it can never be taken for a video's id.
+     */
+    static String recordId(Object aweme) {
+        Object music = Reflect.property(aweme, "getMusic", "music");
+        String id = music == null ? null : SoundIdentity.idOf(music);
+        return id == null ? null : "sound:" + id;
+    }
+
+    /**
+     * Saves the sound, first offering Open or Save again for one saved before when the
+     * already-saved check is on ({@code check}, false for Save again).
+     */
+    private static void queue(Context app, Object aweme, List<String> sources, String id, boolean check) {
         String key = "original sound " + id;
         if (!ACTIVE.add(id)) {
             Utils.showToastShort(MediaJobScheduler.busyMessage(key));
             return;
         }
+        String record = Settings.CHECK_SAVED_VIDEOS.get() ? recordId(aweme) : null;
+        // Read as the save is accepted: a forget in settings while it runs leaves it unrecorded.
+        long archiveGeneration = SavedVideoArchive.generation();
+        AtomicBoolean asking = new AtomicBoolean();
+        // With the check on, "Saving" waits for its answer: said at once, it would show just
+        // before an already-saved choice for a sound that is never fetched (#356).
+        boolean checking = record != null && check;
+        String saying = L10n.t("Saving the sound");
         MediaJobScheduler.Job job = MediaJobScheduler.submit("original-sound", key, () -> {
+            if (checking) {
+                Runnable saveAgain = () -> {
+                    ACTIVE.remove(id);
+                    queue(app, aweme, sources, id, false);
+                };
+                asking.set(true);
+                SavedVideoArchive.Check found = SavedVideoArchive.check(app, record,
+                        L10n.t("This sound is already saved"), saveAgain, () -> ACTIVE.remove(id));
+                if (found == SavedVideoArchive.Check.OFFERED) return;
+                asking.set(false);
+                if (found == SavedVideoArchive.Check.FAILED) return;
+                Utils.showToastShort(saying);
+            }
             File fetched = null, encoded = null;
             try {
                 fetched = MediaCache.createTempFile(app, "original-sound-", ".tmp");
@@ -148,10 +220,22 @@ public final class OriginalSoundDownloads {
                         publish = encoded;
                         extension = "ogg";
                     }
+                } else if (SoundFormat.mp3()) {
+                    // Frames TikTok already sent as MP3 go out as they came, with no second encode.
+                    if (Mp3Transcoder.isMp3(fetched)) {
+                        extension = Mp3Transcoder.EXTENSION;
+                    } else {
+                        encoded = MediaCache.createTempFile(app, "original-sound-", ".mp3");
+                        if (Mp3Transcoder.transcodeOrKeep(fetched, encoded)) {
+                            publish = encoded;
+                            extension = Mp3Transcoder.EXTENSION;
+                        }
+                    }
                 }
                 String name = fileName(aweme, extension);
                 String path = AudioDownloads.audioPath(DownloadsPatch.getVideoDownloadPath());
                 MediaFileWriter.Saved saved = MediaFileWriter.publishForResult(app, publish, name, mimeFor(extension), path, true);
+                if (record != null) SavedVideoArchive.rememberQuietly(app, record, saved, archiveGeneration);
                 SaveNotice.saved(L10n.f("Sound saved to %1$s", path), saved);
             } catch (IOException | RuntimeException exception) {
                 Logger.printException(() -> "Original sound download failed", exception);
@@ -163,8 +247,9 @@ public final class OriginalSoundDownloads {
                     }
                 }
             }
-        }, () -> ACTIVE.remove(id));
-        String saying = L10n.t("Saving the sound");
-        MediaJobScheduler.acknowledge(job, saying, saying);
+        }, () -> {
+            if (!asking.get()) ACTIVE.remove(id);
+        });
+        MediaJobScheduler.acknowledge(job, checking ? null : saying, saying);
     }
 }

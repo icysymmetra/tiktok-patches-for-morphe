@@ -37,11 +37,11 @@ class AccentColorPaletteTest {
                 val attr = table.attrNames[named[token] ?: error("$version: the token table has no $token")]
                     ?: error("$version: $token's attr isn't in the resource table")
                 accentAttrs += attr
-                // A few themes send UIShapePrimary and UITextPrimaryDisplay to e7, their own green.
+                // A few themes send UIShapePrimary and UITextPrimaryDisplay to ea (47.9.3's e7), their own green.
                 assertEquals(
                     "$version: what the themes point $token ($attr) at",
                     setOf("?attr/${palette.first}", "?attr/${palette.second}"),
-                    table.styleValues(attr).toSet() - "?attr/e7",
+                    table.styleValues(attr).toSet() - "?attr/ea",
                 )
             }
 
@@ -62,12 +62,12 @@ class AccentColorPaletteTest {
             }.toSet()
             assertEquals("$version: attrs that point at an accent token", accentAttrs, pointing)
 
-            // Warnings keep their red, and e7 keeps its green.
+            // Warnings keep their red, and ea keeps its green.
             val danger = table.attrNames.getValue(named.getValue("UIShapeDanger"))
             val dangerTokens = table.styleValues(danger).map { it.removePrefix("?attr/") }.toSet()
             assertTrue("$version: UIShapeDanger points at $dangerTokens", dangerTokens.isNotEmpty())
             assertTrue("$version: a danger token is recolored", dangerTokens.none { it in recolored })
-            assertTrue("$version: e7 is recolored", "e7" !in recolored)
+            assertTrue("$version: ea is recolored", "ea" !in recolored)
         }
     }
 
@@ -105,6 +105,39 @@ class AccentColorPaletteTest {
                         assertTrue("$version: $path had only $reds red pixels", reds > before.width * before.height / 2)
                         // The circle's fill above the plus is the accent itself.
                         assertEquals(0x2D7FF9, after.getRGB(before.width / 2, before.height / 8) and 0xffffff)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * #192: the count on the Inbox tab and the plain unread dot stayed TikTok's red under the accent,
+     * while the LIVE bubble over the tab took it. Each badge is an XML shape whose fill names a color
+     * that holds TikTok's red, and the bottom bar loads it through its drawable inflater.
+     */
+    @Test
+    fun `each declared build's unread badges are red shapes the bottom bar loads`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val table = FixtureResourceTable(apk)
+            for (name in accentBadges(version)) {
+                val id = table.drawableIds[name] ?: error("$version: no drawable $name")
+                val loaders = methodsLoading(apk, id).filter { method ->
+                    method.implementation!!.instructions.any {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == PRE_DRAWABLE_INFLATE
+                    }
+                }
+                assertTrue("$version: the bottom bar never loads $name", loaders.isNotEmpty())
+                val paths = table.drawableFiles[name].orEmpty()
+                assertTrue("$version: $name's files are $paths", paths.isNotEmpty() && paths.all { it.endsWith(".xml") })
+                ZipFile(apk).use { zip ->
+                    for (path in paths) {
+                        val xml = zip.getInputStream(zip.getEntry(path)).use { it.readBytes() }
+                        val fills = referencedIds(xml).mapNotNull { table.colorNames[it] }
+                        assertEquals("$version: $path fills with $fills", 1, fills.size)
+                        val literal = table.colorValues[fills.single()]
+                        assertEquals("$version: $path's ${fills.single()}", "#fffe2c55", literal)
                     }
                 }
             }
@@ -162,12 +195,25 @@ class AccentColorPaletteTest {
 
     @Test
     fun `the wallpaper follow plus keeps its name and tints its red layer`() {
-        val xml = wallpaperIconDrawable("bty", "@color/hushfeed_accent_fe2c55")
-        val (white, tint) = wallpaperIconLayers("bty")
+        val xml = wallpaperIconDrawable("bte", "@color/hushfeed_accent_fe2c55")
+        val (white, tint) = wallpaperIconLayers("bte")
         assertTrue(xml, "@drawable/$white" in xml)
         assertTrue(xml, "android:src=\"@drawable/$tint\" android:tint=\"@color/hushfeed_accent_fe2c55\"" in xml)
         assertTrue(xml, xml.indexOf(white) < xml.indexOf(tint))
         assertEquals("@color/hushfeed_accent_fe2c55", wallpaperReference(TIKTOK_ACCENT))
+    }
+
+    /** The resource ids a compiled XML file's values point at: each Res_value of type reference. */
+    private fun referencedIds(xml: ByteArray): Set<Int> {
+        val buffer = java.nio.ByteBuffer.wrap(xml).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val ids = mutableSetOf<Int>()
+        for (at in 0..xml.size - 8) {
+            // size 8, res0 0, dataType 1 (reference), then the id.
+            if (buffer.getShort(at).toInt() != 8 || xml[at + 2].toInt() != 0 || xml[at + 3].toInt() != 1) continue
+            val id = buffer.getInt(at + 4)
+            if (id ushr 24 == 0x7f) ids += id
+        }
+        return ids
     }
 
     /** The methods anywhere in the app that load [literal]. */
@@ -215,5 +261,10 @@ class AccentColorPaletteTest {
             if (id != null) names[name] = id
         }
         return names
+    }
+
+    private companion object {
+        /** The bottom bar's drawable loader, which builds the tab badges in code. */
+        const val PRE_DRAWABLE_INFLATE = "Lcom/ss/android/ugc/aweme/homepage/ui/inflate/PreDrawableInflate;"
     }
 }

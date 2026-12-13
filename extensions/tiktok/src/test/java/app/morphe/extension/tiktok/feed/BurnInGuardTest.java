@@ -71,11 +71,11 @@ public class BurnInGuardTest {
     public void setUp() {
         Utils.setContext(RuntimeEnvironment.getApplication());
         VideoOverlayHider.resolveForTests("view_rootview", CELL_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:ljn", COLUMN_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:uwq", TABS_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:g8a", LIKE_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:pop", MUSIC_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:dly", SUBTITLE_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:llj", COLUMN_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:v2v", TABS_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:gg0", LIKE_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:psl", MUSIC_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:dv5", SUBTITLE_ID);
         overlays = SettingsStatus.videoOverlaysEnabled;
         SettingsStatus.videoOverlaysEnabled = true;
         BurnInGuard.resetForTests();
@@ -106,11 +106,11 @@ public class BurnInGuardTest {
         OverlayTiming.resetForTests();
         ClearDisplayShownControls.resetForTests();
         VideoOverlayHider.resolveForTests("view_rootview", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:ljn", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:uwq", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:g8a", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:pop", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:dly", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:llj", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:v2v", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:gg0", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:psl", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:dv5", 0);
     }
 
     /**

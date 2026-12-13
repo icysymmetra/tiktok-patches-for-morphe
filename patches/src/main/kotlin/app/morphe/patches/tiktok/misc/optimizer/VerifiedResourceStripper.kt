@@ -225,15 +225,6 @@ internal fun stripVerifiedLanguagePacks(
     val byCode = languageDirectories.associateBy { it.name.removePrefix(LANGUAGE_DIRECTORY_PREFIX).lowercase(Locale.ROOT) }
     val contract = contracts.firstOrNull { it.directories == byCode.keys }
     if (contract == null) {
-        // Keeping every language removes nothing, so a set nobody reviewed is no reason to refuse:
-        // Morphe Manager abandons the whole run on any patch's exception (#96, a bundle merged
-        // with a single language). Without a reviewed inventory there's no retained set to report.
-        if (keepsEveryLanguage(targetLocales)) {
-            if (languageDirectories.any { directory -> directory.walkTopDown().any { it.isFile && it.length() == 0L } }) {
-                throw PatchException("$patchName: an unselected source has already emptied a language that must be retained.")
-            }
-            return StripSummary(0, 0L, alreadyStripped = false)
-        }
         val counts = contracts.map { it.directories.size }.distinct().sorted().joinToString(" or ")
         val reviewed = if (contracts.size == 1) "the reviewed set has" else "the reviewed sets have"
         throw PatchException(
@@ -288,9 +279,40 @@ internal fun stripVerifiedLanguagePacks(
     return StripSummary(targets.size, originalBytes, alreadyStripped = false, retainedLocales = selected.toSet(), missingLocales = missing)
 }
 
+/**
+ * Keeping every language (the default) empties nothing, so it needs no language file unpacked and
+ * no file hashed (#608: unpacking and hashing all 207 cost 7.3 s of an 89 s patch).
+ *
+ * <p>The inventory comes from the APK's entry names. When the directory set and the path manifest
+ * match a reviewed build, the retained set is that build's languages; any other set keeps
+ * everything with no retained set to report and no refusal, since Morphe Manager abandons the whole
+ * run on any patch's exception (#96, a bundle merged with a single language). The one refusal left
+ * is a retained file another patch has already emptied, and only files already in the working tree
+ * can be, so [workingFile] is only ever asked without extracting.
+ */
+internal fun verifyKeptLanguagePacks(
+    entryNames: Collection<String>,
+    contracts: List<LanguageInventoryContract>,
+    workingFile: (path: String, extract: Boolean) -> File,
+): StripSummary {
+    val patchName = "Language Pack Purger"
+    val paths = entryNames.filter { it.startsWith(LANGUAGE_ENTRY_PREFIX) && !it.endsWith('/') }.sorted()
+    val plain = paths.filter { path -> path.split('/').none { it.isBlank() || it == "." || it == ".." } }
+    if (plain.any { path -> workingFile(path, false).let { it.isFile && it.length() == 0L } }) {
+        throw PatchException("$patchName: an unselected source has already emptied a language that must be retained.")
+    }
+    val directories = paths.map { it.removePrefix(LANGUAGE_ENTRY_PREFIX).substringBefore('/').lowercase(Locale.ROOT) }.toSet()
+    val contract = contracts.firstOrNull { it.directories == directories }
+    val pathManifest = paths.joinToString(separator = "") { "$it\n" }.sha256()
+    if (contract == null || pathManifest != contract.pathManifestSha256) return StripSummary(0, 0L, alreadyStripped = false)
+    return StripSummary(0, 0L, alreadyStripped = false, retainedLocales = contract.directories)
+}
+
 private const val LANGUAGE_DIRECTORY_PREFIX = "strings#lang_"
 
-private fun keepsEveryLanguage(raw: String?) = requestedLanguages(raw).all { it == "all" }
+internal const val LANGUAGE_ENTRY_PREFIX = "assets/$LANGUAGE_DIRECTORY_PREFIX"
+
+internal fun keepsEveryLanguage(raw: String?) = requestedLanguages(raw).all { it == "all" }
 
 /**
  * What a person patching needs after any "not a build we know" refusal, which Manager shows as

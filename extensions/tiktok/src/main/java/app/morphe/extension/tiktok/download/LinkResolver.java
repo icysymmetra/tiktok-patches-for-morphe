@@ -22,4 +22,15 @@ public final class LinkResolver {
             return response.url.toString();
         }
     }
+
+    /**
+     * Where a short link's one redirect points, never followed: the same checks, no cookie, no
+     * TikTok header and no device id, and the reply's Location is all that's read.
+     */
+    public static String redirectTarget(String url) throws IOException {
+        return MediaTransport.DEFAULT.location(url, HOP_TIMEOUT_MS);
+    }
+
+    /** A short link answers at once or it's opened TikTok's way, so the wait stays short. */
+    private static final int HOP_TIMEOUT_MS = 3000;
 }

@@ -74,8 +74,7 @@ public final class MorpheTikTokAboutPreference extends Preference
         // leaving the app out. The bundle version is the one the reporter is asked for anyway.
         boolean readable = appVersion != null && !appVersion.isEmpty()
                 && !"Unknown".equals(appVersion);
-        return readable
-                ? L10n.f(context, "Version %1$s for TikTok %2$s", bundleVersion, appVersion)
-                : L10n.f(context, "Version %1$s", bundleVersion);
+        if (!readable) return L10n.f(context, "Version %1$s", bundleVersion);
+        return L10n.f(context, "Version %1$s for TikTok %2$s", bundleVersion, appVersion);
     }
 }

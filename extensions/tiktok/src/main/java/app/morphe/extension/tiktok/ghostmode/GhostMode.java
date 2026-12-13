@@ -11,8 +11,9 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
 import app.morphe.extension.shared.diagnostics.HookStatus;
-import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.util.Map;
 import java.lang.ref.WeakReference;
@@ -54,6 +55,8 @@ public final class GhostMode {
     private static final String TYPING_STATUS = "typing status";
     private static final String STORY_PLAY_STATS = "story play stats";
     private static final String ONLINE_STATUS = "online status";
+    static final String LIVE_ENTER = "live enter";
+    static final String LOCAL_LIKE = "like";
 
     /** TikTok's aweme types for a story; getIsTikTokStory covers the rest. */
     private static final int STORY_TYPE = 40;
@@ -119,15 +122,15 @@ public final class GhostMode {
     }
 
     public static boolean shouldBlockStoryView() {
-        return answer(STORY_VIEW);
+        return answer(STORY_VIEW, Settings.GHOST_HIDE_STORY_VIEWS);
     }
 
     public static boolean shouldBlockProfileView() {
-        return answer(PROFILE_VIEW);
+        return answer(PROFILE_VIEW, Settings.GHOST_HIDE_PROFILE_VISITS);
     }
 
     public static boolean shouldBlockTypingStatus() {
-        return answer(TYPING_STATUS);
+        return answer(TYPING_STATUS, Settings.GHOST_HIDE_TYPING);
     }
 
     /**
@@ -135,11 +138,15 @@ public final class GhostMode {
      * A story's carries its aid, play_delta=1 and story_consumption_type beside the
      * reportStoryViewed call above, and with only that call blocked a second account still saw
      * the viewer (#39). Only a story's report is held back; a feed video's goes as before, and
-     * asks nothing of the export.
+     * asks nothing of the export. A story held back here is remembered as watched, so the inbox
+     * doesn't light its ring again after a restart (#427).
      */
     public static boolean shouldBlockStoryStats(Aweme aweme) {
         if (!isStory(aweme)) return false;
-        return answer(STORY_PLAY_STATS);
+        // Either call alone puts you on the viewer list, so both follow the story views switch.
+        boolean block = answer(STORY_PLAY_STATS, Settings.GHOST_HIDE_STORY_VIEWS);
+        if (block) StoryReads.remember(aweme);
+        return block;
     }
 
     /**
@@ -149,7 +156,34 @@ public final class GhostMode {
      * at the next one. A paused process answers false through both settings.
      */
     public static boolean shouldBlockOnlineStatus() {
-        return answer(ONLINE_STATUS, Settings.GHOST_MODE.get() && Settings.GHOST_HIDE_ONLINE_STATUS.get());
+        return answer(ONLINE_STATUS, Settings.GHOST_HIDE_ONLINE_STATUS);
+    }
+
+    /**
+     * TikTok Lite's activity status report (#502) reads its status API object and sends nothing
+     * when there isn't one. Handed null while {@link #shouldBlockOnlineStatus()} holds the report
+     * back, and the object itself otherwise.
+     */
+    public static Object onlineStatusReporter(Object api) {
+        if (api == null) return null;
+        return shouldBlockOnlineStatus() ? null : api;
+    }
+
+    /**
+     * A LIVE room enter, the request that puts you on the host's viewer list (#420). Held back
+     * while Ghost mode and its Watch LIVEs unseen switch are on, unless the eye was tapped in
+     * that room to let the host see you.
+     */
+    static boolean holdLiveEnter(boolean revealed) {
+        return answer(LIVE_ENTER, !revealed && Settings.GHOST_MODE.get() && Settings.GHOST_HIDE_LIVE_VIEWS.get());
+    }
+
+    /**
+     * A video like, answered on the phone while Ghost mode and its Keep likes on this phone
+     * switch are on ({@link LocalLikes}), and sent otherwise.
+     */
+    static boolean keepLike(boolean on) {
+        return answer(LOCAL_LIKE, on);
     }
 
     static boolean isStory(Aweme aweme) {
@@ -171,9 +205,9 @@ public final class GhostMode {
         }
     }
 
-    /** The setting, recorded against the call site that asked for it. */
-    private static boolean answer(String callSite) {
-        return answer(callSite, Settings.GHOST_MODE.get());
+    /** Ghost mode and the report's own switch, recorded against the call site that asked for it. */
+    private static boolean answer(String callSite, BooleanSetting report) {
+        return answer(callSite, Settings.GHOST_MODE.get() && report.get());
     }
 
     private static boolean answer(String callSite, boolean blocked) {

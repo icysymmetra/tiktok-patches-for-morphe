@@ -4,14 +4,16 @@
  */
 package app.morphe.patches.tiktok.misc.translation
 
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.Fingerprint
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.tiktok.misc.commenttools.commentBindSite
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.comment.commentResponseOwnershipPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -37,6 +39,11 @@ private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/tra
 /** The line TikTok logs as a comment translation batch finishes. */
 private const val COMPLETION_ANCHOR = "MultiCommentTranslationTask startTranslate onComplete "
 
+/** Every method that loads the anchor, whatever its shape, so a wrong one is named rather than skipped. */
+private object CommentTranslationCompletionFingerprint : Fingerprint(
+    strings = listOf(COMPLETION_ANCHOR),
+)
+
 /**
  * Every method that carries the completion anchor.
  *
@@ -45,37 +52,33 @@ private const val COMPLETION_ANCHOR = "MultiCommentTranslationTask startTranslat
  * does not take exactly one object would be hooked wrongly rather than not at all. A host that
  * changes any of that stops the build instead of shipping a hook that reads the wrong register.
  */
-private fun BytecodePatchContext.completionCarriers(): List<MutableMethod> {
+private fun completionCarriers(): List<MutableMethod> {
     val carriers = mutableListOf<MutableMethod>()
     val wrongShape = mutableListOf<String>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            val carriesAnchor = method.implementation?.instructions?.any { instruction ->
-                instruction.getReference<StringReference>()?.string == COMPLETION_ANCHOR
-            } == true
-            if (!carriesAnchor) continue
+    for (match in CommentTranslationCompletionFingerprint.matchAll()) {
+        val method = match.originalMethod
+        val classDef = match.originalClassDef
 
-            // Two shapes carry the anchor. Up to 46.8.3 it is an R8-outlined static `(runner)V`
-            // taking the Runnable it was lifted out of; on 46.9.3 it is that Runnable's own
-            // `run()V`. Either way p0 is the runner the extension reads its two fields off.
-            val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
-            val outlined = isStatic && method.parameterTypes.size == 1 &&
-                method.parameterTypes.single().startsWith("L")
-            val own = !isStatic && method.name == "run" && method.parameterTypes.isEmpty()
-            if (method.returnType != "V" || !(outlined || own)) {
-                wrongShape += "${method.definingClass}->${method.name}"
-                continue
-            }
-            // A Runnable of its own is its own runner, so what the extension needs of it is
-            // asked here: exactly two instance reference fields, one of them the results List,
-            // the other the task. That is the shape the extension reads by kind, and a class
-            // that does not have it would be stood down at runtime on the first batch.
-            if (own && !classDef.holdsResultsAndTask()) {
-                wrongShape += "${method.definingClass}->${method.name}"
-                continue
-            }
-            carriers += mutableClassDefBy(classDef).findMutableMethodOf(method)
+        // Two shapes carry the anchor. Up to 46.8.3 it is an R8-outlined static `(runner)V`
+        // taking the Runnable it was lifted out of; on 46.9.3 it is that Runnable's own
+        // `run()V`. Either way p0 is the runner the extension reads its two fields off.
+        val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
+        val outlined = isStatic && method.parameterTypes.size == 1 &&
+            method.parameterTypes.single().startsWith("L")
+        val own = !isStatic && method.name == "run" && method.parameterTypes.isEmpty()
+        if (method.returnType != "V" || !(outlined || own)) {
+            wrongShape += "${method.definingClass}->${method.name}"
+            continue
         }
+        // A Runnable of its own is its own runner, so what the extension needs of it is
+        // asked here: exactly two instance reference fields, one of them the results List,
+        // the other the task. That is the shape the extension reads by kind, and a class
+        // that does not have it would be stood down at runtime on the first batch.
+        if (own && !classDef.holdsResultsAndTask()) {
+            wrongShape += "${method.definingClass}->${method.name}"
+            continue
+        }
+        carriers += match.method
     }
 
     if (wrongShape.isNotEmpty()) {
@@ -117,13 +120,11 @@ private const val COMMENT_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/comment/model/
  * left out rather than stopping the build, since the comment filters do not own this hook and
  * still judge every translated comment at its bind without it.
  */
-internal fun BytecodePatchContext.textTranslationCompletionCarriers(): List<MutableMethod> {
+internal fun textTranslationCompletionCarriers(): List<MutableMethod> {
     val carriers = mutableListOf<MutableMethod>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            if (isTextTranslationCompletionCarrier(classDef, method)) {
-                carriers += mutableClassDefBy(classDef).findMutableMethodOf(method)
-            }
+    for (match in CommentTranslationCompletionFingerprint.matchAll()) {
+        if (isTextTranslationCompletionCarrier(match.originalClassDef, match.originalMethod)) {
+            carriers += match.method
         }
     }
     return carriers
@@ -166,13 +167,17 @@ private fun ClassDef.holdsResultsAndTask(): Boolean {
 @Suppress("unused")
 val commentTranslationPatch = bytecodePatch(
     name = "Translate comments",
-    description = "Translates comments as they load, using TikTok's own translator, so you don't have to tap Translate on each one. Starts off. Turn it on in Metra settings > Comments and translation, where more rows list languages TikTok's automatic translation should leave alone, pick the language translations come out in, and add TikTok's translate button beside the comment count.",
+    description = "Translates comments as they load, using TikTok's own translator, so you " +
+        "don't have to tap Translate on each one. Starts off. Turn it on in Metra settings > " +
+        "Comments, where more rows list languages TikTok's automatic translation should leave alone, " +
+        "keep videos in the language they were made in, pick the language translations come out in, " +
+        "and add TikTok's translate button beside the comment count.",
     default = true,
 ) {
     category("Comments")
     dependsOn(settingsPatch, sharedExtensionPatch, commentResponseOwnershipPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -214,6 +219,7 @@ val commentTranslationPatch = bytecodePatch(
                 "Translate comments: could not locate initialized native comment translation manager.",
             )
             val (managerReadyIndex, managerRegister) = managerMatch
+            val managerClass = instructions[managerReadyIndex].getReference<FieldReference>()!!.definingClass
 
             // A register nothing is holding here. This injects into the middle of the bind,
             // where v0 belongs to the host, and it was written over on the strength of being
@@ -230,6 +236,27 @@ val commentTranslationPatch = bytecodePatch(
                     move-object/from16 v$cellRegister, p0
                     iget-object v$cellRegister, v$cellRegister, Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;->itemView:Landroid/view/View;
                     invoke-static {v$cellRegister, v$managerRegister}, $EXTENSION_CLASS_DESCRIPTOR->registerCommentCell(Landroid/view/View;Ljava/lang/Object;)V
+                """,
+            )
+
+            // The row's translation manager keeps listening for the comment the row showed last
+            // whenever the bind skips its translation branch (picture and sticker comments, among
+            // others), and it writes whatever text that comment's translation brings into the row
+            // (#383). The comment the bind reads at its top is ahead of every branch, so the row
+            // stops listening for the old comment there. Inserted above the manager hook, so that
+            // hook's index holds.
+            val (commentReadyIndex, commentRegister) = commentBindSite()
+            val registers = getFreeRegisterProvider(commentReadyIndex, 3, listOf(commentRegister))
+            val releaseCell = registers.getFreeRegister4Bit()
+            val releaseComment = registers.getFreeRegister4Bit()
+            val releaseType = registers.getFreeRegister4Bit()
+            addInstructions(
+                commentReadyIndex,
+                """
+                    move-object/from16 v$releaseCell, p0
+                    move-object/from16 v$releaseComment, v$commentRegister
+                    const-class v$releaseType, $managerClass
+                    invoke-static {v$releaseCell, v$releaseComment, v$releaseType}, $EXTENSION_CLASS_DESCRIPTOR->releaseStaleObserver(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Class;)V
                 """,
             )
         }
@@ -274,6 +301,15 @@ val commentTranslationPatch = bytecodePatch(
                     invoke-static/range {p0 .. p2}, $EXTENSION_CLASS_DESCRIPTOR->onNativeBatchStart(Ljava/lang/Object;Ljava/lang/Object;Z)V
                 """,
             )
+        }
+
+        // Comments on TikTok's newer comment path, which never reach the batch above (#282).
+        // Required on a declared build, where AttachedCommentTranslationAnchorsTest holds it.
+        try {
+            hookAttachedCommentTranslation()
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Translate comments] Left out the newer comment path on ${packageMetadata.versionName}: ${problem.message}")
         }
 
         // The languages TikTok's automatic translation leaves alone (#121). Required on a declared
@@ -361,6 +397,23 @@ val commentTranslationPatch = bytecodePatch(
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableFeedTranslations()V",
+            )
+        }
+
+        // Videos kept in their own language while TikTok's Always translate is on (#194). Held to
+        // declared builds by VideoAutoTranslateAnchorsTest the same way.
+        val videoAutoTranslate = try {
+            hookVideoAutoTranslate()
+            true
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Translate comments] Left out Don't auto translate videos on ${packageMetadata.versionName}: ${problem.message}")
+            false
+        }
+        if (videoAutoTranslate) {
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableVideoAutoTranslate()V",
             )
         }
 

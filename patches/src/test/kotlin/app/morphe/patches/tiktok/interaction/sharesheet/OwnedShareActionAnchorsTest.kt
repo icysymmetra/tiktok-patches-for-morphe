@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.tiktok.interaction.sharesheet
 
+import app.morphe.BridgeTypeFlow
 import app.morphe.Fixtures
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.interaction.downloads.STORY_SHARE_SAVE
 import app.morphe.patches.tiktok.interaction.downloads.addShareActionToSnapshot
@@ -44,6 +45,8 @@ class OwnedShareActionAnchorsTest {
         val snapshotConstructor: Method,
         val models: Map<String, ClassDef>,
         val interfaces: List<ClassDef>,
+        val menuBinds: List<Pair<Method, OwnedMenuRowBind>>,
+        val menuBuilds: List<Pair<Method, List<OwnedMenuRowBuild>>>,
     )
 
     companion object {
@@ -101,8 +104,14 @@ class OwnedShareActionAnchorsTest {
             val call = code[0].getReference<MethodReference>()!!
             val registers = code[0] as RegisterRangeInstruction
             assertEquals(OWNED_SHARE_ACTIONS, call.definingClass)
-            assertEquals(listOf("Ljava/lang/Object;", "Landroid/content/Context;", "Ljava/lang/Object;"),
+            // 48.1.3's click takes the package first, so its hook hands them on in that order.
+            val packageFirst = original.parameterTypes.first().toString() == BASE
+            assertEquals(if (packageFirst) "clickPackageFirst" else "click", call.name)
+            assertEquals(
+                if (packageFirst) listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Landroid/content/Context;")
+                else listOf("Ljava/lang/Object;", "Landroid/content/Context;", "Ljava/lang/Object;"),
                 call.parameterTypes.map(CharSequence::toString))
+            assertEquals(emptyList<BridgeTypeFlow.Problem>(), BridgeTypeFlow.check(click).filter { it.index < 5 })
             assertEquals(3, registers.registerCount)
             assertEquals(click.implementation!!.registerCount - 3, registers.startRegister)
             assertEquals(Opcode.RETURN_VOID, code[3].opcode)
@@ -223,6 +232,49 @@ class OwnedShareActionAnchorsTest {
         }
     }
 
+    @Test fun `LIVE's long-press menu rows get the owned label and icon from the model built off the action`() {
+        Fixtures.forEachDeclared { apk ->
+            val found = find(apk)
+            assertEquals("one menu row bind", 1, found.menuBinds.size)
+            val (bindMethod, bind) = found.menuBinds.single()
+            assertEquals(bindMethod.parameterTypes.first().toString(), bind.model)
+            assertEquals("Lcom/bytedance/tux/icon/TuxIconView;", bind.iconField.type)
+            assertEquals(bindMethod.definingClass, bind.textField.definingClass)
+
+            val textResource = found.helper.reportTextResource(found.action.interfaces)
+            val label = found.action.methods.single { it.name == textResource && it.parameterTypes.isEmpty() }
+            assertEquals("I", label.returnType)
+            val builds = found.menuBuilds
+            assertTrue("the LIVE menu builds a row model from an action", builds.sumOf { it.second.size } >= 3)
+            for ((method, each) in builds) {
+                val code = method.implementation!!.instructions.toList()
+                for (build in each) {
+                    val read = code[build.index - 2] as FiveRegisterInstruction
+                    assertEquals(textResource, code[build.index - 2].getReference<MethodReference>()!!.name)
+                    assertEquals(build.actionRegister, read.registerC)
+                    assertEquals(build.modelRegister, (code[build.index] as FiveRegisterInstruction).registerC)
+                }
+                val hooked = MutableMethod(method).apply { noteOwnedMenuRows(each) }.implementation!!.instructions.toList()
+                val notes = hooked.indices.filter { hooked[it].getReference<MethodReference>()?.name == "menuRow" }
+                assertEquals(each.size, notes.size)
+                for (at in notes) {
+                    assertEquals("noted right after the model is built", bind.model,
+                        hooked[at - 1].getReference<MethodReference>()!!.definingClass)
+                }
+            }
+
+            val returns = bindMethod.implementation!!.instructions.count { it.opcode == Opcode.RETURN_VOID }
+            val hooked = MutableMethod(bindMethod).apply { bindOwnedMenuRow(bind) }.implementation!!.instructions.toList()
+            val draws = hooked.indices.filter { hooked[it].getReference<MethodReference>()?.name == "bindMenuRow" }
+            assertEquals("every way out draws the owned row", returns, draws.size)
+            for (at in draws) {
+                assertEquals(bind.iconField.name, hooked[at - 2].getReference<FieldReference>()!!.name)
+                assertEquals(bind.textField.name, hooked[at - 1].getReference<FieldReference>()!!.name)
+                assertEquals(Opcode.RETURN_VOID, hooked[at + 1].opcode)
+            }
+        }
+    }
+
     @Test fun `the factory binds the post and activity and every addition keeps the current finished row`() {
         Fixtures.forEachDeclared { apk ->
             val found = find(apk)
@@ -243,7 +295,7 @@ class OwnedShareActionAnchorsTest {
             assertEquals(5, (code[6] as TwoRegisterInstruction).registerA)
             assertEquals(total - 2, (code[6] as TwoRegisterInstruction).registerB)
             val constructor = code.single { it.opcode == Opcode.INVOKE_DIRECT_RANGE }
-            assertEquals(7, (constructor as RegisterRangeInstruction).registerCount)
+            assertEquals(found.constructor.parameterTypes.size + 1, (constructor as RegisterRangeInstruction).registerCount)
             assertEquals(found.action.type, constructor.getReference<MethodReference>()!!.definingClass)
             assertEquals("<init>", constructor.getReference<MethodReference>()!!.name)
             assertEquals(found.constructor.parameterTypes.map(CharSequence::toString),
@@ -255,8 +307,13 @@ class OwnedShareActionAnchorsTest {
             snapshot.addShareActionToSnapshot(fields, SHARE_BLOCK_AUTHOR)
             snapshot.addStorySaveToSnapshot(fields)
             snapshot.addShareActionToSnapshot(fields, SHARE_SAVE_COVER)
+            snapshot.addShareActionToSnapshot(fields, SHARE_SAVE_SOUND)
+            snapshot.addShareActionToSnapshot(fields, SHARE_MAKE_STICKER)
+            snapshot.addShareActionToSnapshot(fields, SHARE_SAVE_EPISODES)
+            snapshot.addShareActionToSnapshot(fields, SHARE_LIVE_QUALITY)
             val finished = snapshot.implementation!!.instructions.toList()
-            for (extension in listOf(SHARE_BLOCK_AUTHOR, STORY_SHARE_SAVE, SHARE_SAVE_COVER)) {
+            for (extension in listOf(SHARE_BLOCK_AUTHOR, STORY_SHARE_SAVE, SHARE_SAVE_COVER, SHARE_SAVE_SOUND,
+                    SHARE_MAKE_STICKER, SHARE_SAVE_EPISODES, SHARE_LIVE_QUALITY)) {
                 val calls = finished.indices.filter { finished[it].getReference<MethodReference>()?.definingClass == extension }
                 assertEquals(returns, calls.size)
                 for (at in calls) {
@@ -291,14 +348,19 @@ class OwnedShareActionAnchorsTest {
             val snapshots = mutableListOf<Pair<ClassDef, Method>>()
             val models = mutableMapOf<String, ClassDef>()
             val superclasses = mutableMapOf<String, String?>()
+            val menuBinds = mutableListOf<Pair<Method, OwnedMenuRowBind>>()
             walk(apk) { owner ->
                 superclasses[owner.type] = owner.superclass
                 if (owner.type in setOf(POST_PACKAGE, BASE, AWEME, USER)) models[owner.type] = owner
                 for (method in owner.methods) {
                     if (NativeReportActionFingerprint.takes(method, owner)) actions += owner to method
                     if (ShareSnapshotFingerprint.takes(method, owner)) snapshots += owner to method
+                    if (OwnedMenuRowBindFingerprint.takes(method, owner)) menuBinds += method to method.ownedMenuRowBind()!!
                 }
             }
+            assertEquals("menu row binds", 1, menuBinds.size)
+            val rowModel = menuBinds.single().second.model
+            val modelBuilders = mutableListOf<Method>()
             assertEquals("native Report carriers", 1, actions.size)
             assertEquals("share snapshots", 1, snapshots.size)
             val (action, constructor) = actions.single()
@@ -315,16 +377,24 @@ class OwnedShareActionAnchorsTest {
                     it.name == helperRef.name && it.parameterTypes.map(CharSequence::toString) ==
                         helperRef.parameterTypes.map(CharSequence::toString) && it.returnType == helperRef.returnType
                 }
-                for (method in owner.methods) method.ownedShareIconBind(action, isImageView)?.let { binders += method to it }
+                for (method in owner.methods) {
+                    method.ownedShareIconBind(action, isImageView)?.let { binders += method to it }
+                    if (method.implementation?.instructions?.any {
+                            it.opcode == Opcode.INVOKE_DIRECT && it.getReference<MethodReference>()?.definingClass == rowModel
+                        } == true) modelBuilders += method
+                }
             }
             assertNotNull("native text helper", helper)
+            val textResource = helper!!.reportTextResource(action.interfaces)
+            val menuBuilds = modelBuilders.map { it to it.ownedMenuRowBuilds(rowModel, textResource, action.interfaces) }
+                .filter { it.second.isNotEmpty() }
             assertEquals("native action icon binders", 2, binders.size)
             val imageFields = binders.map { (method, bind) ->
                 method.implementation!!.instructions.toList()[bind.index - 1].getReference<FieldReference>()!!.type
             }
             val (snapshot, snapshotConstructor) = snapshots.single()
             Found(action, constructor, helper!!, binders, imageFields,
-                snapshot, snapshotConstructor, models, interfaces)
+                snapshot, snapshotConstructor, models, interfaces, menuBinds, menuBuilds)
         }
     }
 

@@ -220,6 +220,106 @@ public class KeepPausedTest {
         assertTrue("TikTok's own play on the way back is still turned down", play("first"));
     }
 
+    private boolean resume() {
+        return KeepPaused.refuseResume(player.manager);
+    }
+
+    /**
+     * Back from a picture opened in the comments, TikTok starts the video through its player
+     * manager's own resume, not the play method (#616).
+     */
+    @Test public void theManagersResumeOnTheWayBackLeavesAPausedVideoPaused() {
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        player.manager.playing = false;
+        leave();
+        comeBack();
+        assertTrue("TikTok's resume as the feed comes back", resume());
+        assertTrue("and again", resume());
+        assertFalse("another player's resume", KeepPaused.refuseResume(new SessionPlaybackHoldTest.NativeManager()));
+        assertFalse("nothing named", KeepPaused.refuseResume(null));
+        player.bind("second");
+        assertFalse("the player on another video", resume());
+    }
+
+    @Test public void theManagersResumeOfAVideoLeftPlayingGoesThrough() {
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        leave();
+        comeBack();
+        assertFalse(resume());
+    }
+
+    @Test public void theManagersResumeWithTheSwitchOffGoesThrough() {
+        player.manager.playing = false;
+        leave();
+        comeBack();
+        assertFalse("nothing noted with the switch off", resume());
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        leave();
+        comeBack();
+        Settings.KEEP_PAUSED_ON_RETURN.save(false);
+        assertFalse("turned off after the leaving", resume());
+    }
+
+    @Test public void theManagersResumeWhileHushfeedIsPausedGoesThrough() {
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        player.manager.playing = false;
+        leave();
+        comeBack();
+        app.morphe.extension.shared.settings.PausedProcess.set(true);
+        try {
+            assertFalse(resume());
+        } finally {
+            app.morphe.extension.shared.settings.PausedProcess.set(false);
+        }
+    }
+
+    @Test public void theManagersResumeLongAfterTheReturnGoesThrough() {
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        player.manager.playing = false;
+        leave();
+        comeBack();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3100));
+        assertFalse(resume());
+    }
+
+    /** The reader's tap on the video resumes through the manager, from the feed panel's tap message. */
+    @Test public void aResumeTheReaderAsksForGoesThrough() {
+        Settings.KEEP_PAUSED_ON_RETURN.save(true);
+        player.manager.playing = false;
+        leave();
+        comeBack();
+        boolean[] refused = {true};
+        new com.ss.android.ugc.aweme.feed.panel.TapMessagePanel(() -> refused[0] = resume())
+                .handleMsg(android.os.Message.obtain());
+        assertFalse("the feed panel's single tap", refused[0]);
+        assertFalse("and the record is spent", resume());
+
+        leave();
+        comeBack();
+        refused[0] = true;
+        View video = new View(activity);
+        video.setOnClickListener(v -> refused[0] = resume());
+        video.performClick();
+        assertFalse("a click", refused[0]);
+
+        leave();
+        comeBack();
+        refused[0] = true;
+        video.setOnClickListener(null);
+        video.setOnTouchListener((v, event) -> {
+            refused[0] = resume();
+            return true;
+        });
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 1, 1, 0);
+        video.dispatchTouchEvent(down);
+        down.recycle();
+        assertFalse("a touch still being handled", refused[0]);
+
+        leave();
+        comeBack();
+        assertTrue("TikTok's own resume on the way back is still skipped", resume());
+    }
+
     /** Only what the tests need of the callbacks, the rest left empty. */
     private static class EmptyCallbacks implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityCreated(Activity activity, Bundle state) { }

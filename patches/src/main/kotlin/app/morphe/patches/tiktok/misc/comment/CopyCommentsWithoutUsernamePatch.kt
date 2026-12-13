@@ -5,14 +5,12 @@
 package app.morphe.patches.tiktok.misc.comment
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
 import app.morphe.patcher.methodCall
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -20,7 +18,8 @@ import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.argumentRegister
 import app.morphe.util.getFreeRegisterProvider
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -59,7 +58,7 @@ internal val clipboardTextHelperFingerprint = Fingerprint(
 internal val commentClipDataBuilderFingerprint = Fingerprint(
     returnType = CLIP_DATA_CLASS_DESCRIPTOR,
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;"),
-    strings = listOf("copy_label").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("copy_label"),
     // The filter repeats a reference the custom block requires, so the patcher reads only the
     // classes that make it (#54).
     filters = listOf(methodCall(definingClass = CLIP_DATA_CLASS_DESCRIPTOR, name = "newPlainText")),
@@ -77,13 +76,13 @@ internal val commentClipDataBuilderFingerprint = Fingerprint(
 val copyCommentsWithoutUsernamePatch = bytecodePatch(
     name = "Copy comments without username",
     description = "When you copy a comment, you get just its text, without the username in " +
-        "front. On by default. Turn it off in Metra settings > Comments and translation.",
+        "front. On by default. Turn it off in Metra settings > Comments.",
     default = true,
 ) {
     category("Comments")
     dependsOn(settingsPatch, sharedExtensionPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -101,15 +100,18 @@ val copyCommentsWithoutUsernamePatch = bytecodePatch(
         )
 
         val commentCopyFingerprint = Fingerprint(
-            // The semantic predicate below already requires this exact helper call.
-            filters = listOf(methodCall(
-                definingClass = clipboardHelper.definingClass,
-                name = clipboardHelper.name,
-                parameters = clipboardHelper.parameters,
-                returnType = clipboardHelper.returnType,
-            )),
+            filters = listOf(
+                methodCall(
+                    definingClass = clipboardHelper.definingClass,
+                    name = clipboardHelper.name,
+                    parameters = clipboardHelper.parameters,
+                    returnType = clipboardHelper.returnType,
+                ),
+            ),
+            // Read only: the patcher hands this the mutable method of a class an earlier patch
+            // changed, and reading that builds a copy of its body kept to the end of the run (#497).
             custom = { method, _ ->
-                method.isCommentCopyBuilder(clipboardHelper)
+                method.readOnly().isCommentCopyBuilder(clipboardHelper)
             },
         )
 

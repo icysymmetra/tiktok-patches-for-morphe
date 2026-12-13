@@ -6,13 +6,15 @@
  */
 package app.morphe.patches.tiktok.interaction.gesture
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -20,16 +22,15 @@ import app.morphe.patches.tiktok.interaction.blockauthor.blockAuthorPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.shared.requireLocals
-import app.morphe.patcher.util.findMutableMethodOf
-import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.numberOfParameterRegisters
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.getReference
+import app.morphe.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION = "Lapp/morphe/extension/tiktok/interaction/GestureActions;"
-private const val SEEK_EXTENSION = "Lapp/morphe/extension/tiktok/interaction/FeedSeek;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val EDGE_SPEEDUP = "Lcom/ss/android/ugc/aweme/feed/longvideo/edgespeedup/EdgeSpeedupAssem;"
 private const val FEED_PAGE_PARAMS = "Lcom/ss/android/ugc/aweme/feed/model/BaseFeedPageParams;"
@@ -56,21 +57,25 @@ private fun Method.isCoordinateCallback() =
  * holds a Context and the other an int, which is the ordinary cell against the adapter's; the
  * patch hooks both the same way so it does not need to tell them apart.
  */
-internal fun BytecodePatchContext.coordinateLongPressCallbacks(): List<MutableMethod> {
-    val found = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        if (classDef.fields.none { it.type == FEED_PAGE_PARAMS }) return@classDefForEach
-        val callback = classDef.methods.singleOrNull { it.isCoordinateCallback() }
-            ?: return@classDefForEach
-        found += classDef to callback
-    }
-    if (found.size != 2) {
+internal object CoordinateLongPressCallbackFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("F", "F"),
+    // Both first ask that BaseFeedPageParams whether the playlist is in clean mode. The patcher
+    // can look the call up, so it reads only the classes that make one (#54).
+    filters = listOf(methodCall(definingClass = FEED_PAGE_PARAMS)),
+    custom = { _, classDef -> classDef.fields.any { it.type == FEED_PAGE_PARAMS } },
+)
+
+internal fun coordinateLongPressCallbacks(): List<MutableMethod> {
+    val matches = CoordinateLongPressCallbackFingerprint.matchAllOrNull().orEmpty()
+    if (matches.size != 2) {
         throw PatchException(
             "Long-press controls: expected two feed coordinate listeners holding a " +
-                "BaseFeedPageParams and one (float, float) callback, found ${found.size}.",
+                "BaseFeedPageParams and one (float, float) callback, found ${matches.size}.",
         )
     }
-    val shared = found[0].first.interfaces.toSet() intersect found[1].first.interfaces.toSet()
+    val shared = matches[0].originalClassDef.interfaces.toSet() intersect matches[1].originalClassDef.interfaces.toSet()
     val declaresCallback = shared.singleOrNull()?.let { type ->
         classDefByOrNull(type)?.methods?.singleOrNull { method ->
             method.returnType == "V" &&
@@ -83,9 +88,7 @@ internal fun BytecodePatchContext.coordinateLongPressCallbacks(): List<MutableMe
                 "interface declaring the (float, float) callback; they share $shared.",
         )
     }
-    return found.map { (classDef, callback) ->
-        mutableClassDefBy(classDef).findMutableMethodOf(callback)
-    }
+    return matches.map { it.method }
 }
 
 internal fun MutableMethod.hookCoordinateLongPress() {
@@ -153,22 +156,22 @@ internal fun MutableMethod.preserveConfiguredLongPressFromEdgeSpeedup() {
  * LandscapeVideoViewCell it holds rather than by which of the two the patcher meets first.
  */
 internal object FeedLongPressFingerprint : Fingerprint(
+    classFingerprint = Fingerprint(
+        name = "onDoubleTap",
+        parameters = listOf(MOTION_EVENT),
+        returnType = "Z",
+        filters = listOf(
+            methodCall(
+                name = "handleDoubleClick",
+                parameters = listOf(MOTION_EVENT),
+                returnType = "V",
+            ),
+        ),
+        custom = { _, classDef -> classDef.fields.none { it.type == LANDSCAPE_CELL } },
+    ),
     name = "onLongPress",
     parameters = listOf(MOTION_EVENT),
     returnType = "V",
-    custom = { _, classDef ->
-        classDef.fields.none { it.type == LANDSCAPE_CELL } && classDef.methods.any { method ->
-            method.name == "onDoubleTap" &&
-                method.parameterTypes == listOf(MOTION_EVENT) &&
-                method.implementation?.instructions?.any { instruction ->
-                    instruction.getReference<MethodReference>()?.let { reference ->
-                        reference.name == "handleDoubleClick" &&
-                            reference.parameterTypes == listOf(MOTION_EVENT) &&
-                            reference.returnType == "V"
-                    } == true
-                } == true
-        }
-    },
 )
 
 /**
@@ -185,25 +188,6 @@ internal object LikeViewFingerprint : Fingerprint(
 )
 
 /**
- * PlayerController is one of the classes TikTok did not rename, and neither is this callback
- * on it. It runs several times a second while a video plays and carries the source id, the
- * position and the length, which is what an edge seek needs to know, and the controller it
- * runs on is the one holding the player to seek. The other {@code onPlayProgressChange} on
- * the class takes a single float and is empty, so the parameters pick the wanted one.
- *
- * "Block the author", "Hide already seen videos" and "Stay paused after a scroll" also
- * hook this method. The first two prepend like this one; the third finds its own site by
- * searching the instructions, so a prepend at zero moves it along with everything else.
- */
-private object PlayerProgressFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf("Ljava/lang/String;", "J", "J"),
-    custom = { method, classDef ->
-        method.name == "onPlayProgressChange" && classDef.endsWith("/PlayerController;")
-    },
-)
-
-/**
  * Runs before TikTok's own long press handling, which is the 2x hold and the quick share
  * sheet. When the setting asks for something else the gesture is swallowed here, so those
  * two features and their switches only ever see a long press when the setting is left on
@@ -213,8 +197,8 @@ private object PlayerProgressFingerprint : Fingerprint(
 val longPressPatch = bytecodePatch(
     name = "Long-press controls",
     description = "Lets a long press on a video like it, open the comments, copy the link, save " +
-        "the sound or the frame on screen, or set a sleep timer, and can give a creator's videos " +
-        "For You's full long-press menu. Starts off. Pick an action in Metra settings > Interface.",
+        "the sound or the frame on screen, name the song with Shazam, or set a sleep timer, and can " +
+        "give a creator's videos For You's full long-press menu. Starts off. Pick an action in Metra settings > Feed screen.",
 ) {
     category("Interaction")
     compatibleWith(*AppCompatibilities.tiktok())
@@ -230,6 +214,27 @@ val longPressPatch = bytecodePatch(
         HoldTouchFingerprint.method.routeHoldDrops()
         CommentMenuFingerprint.method.skipCommentMenuWhenHeld()
         FavoritesMenuFingerprint.method.skipFavoritesMenuWhenHeld()
+        // Hold TikTok's save button to download counts a hold anywhere on the button, past
+        // TikTok's icon check some accounts get (#499).
+        val favoritesTouch = favoritesTouchListenerType(FavoritesTouchTimerFingerprint.classDef) { classDefByOrNull(it) }
+        mutableClassDefBy(favoritesTouch).methods.single { method ->
+            method.name == "onTouch" && method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "Landroid/view/MotionEvent;")
+        }.letFavoritesPressAnywhere()
+        // Signed out, in the landscape feed and on a post still going out, TikTok gives Favorites
+        // only a click and no long press at all, so the hold save brings one of its own (#499).
+        FavoritesBindFingerprint.method.giveFavoritesItsOwnHold()
+        // Signed out, Favorites told the hold check a press was never on it, and some accounts
+        // measure only its icon, so a hold the save took was held at the hold speed too (#499).
+        // With the hold save on, it looks where the press is, across the whole button.
+        val favoritesHit = favoritesHitTest { classDefByOrNull(it) }
+        mutableClassDefBy(favoritesHit.definingClass).findMutableMethodOf(favoritesHit).apply {
+            letFavoritesHitTestSignedOut()
+            letFavoritesHitTestTakeTheButton()
+        }
+        // A hold on Like, beside the save button, ran TikTok's own long press like, which liked
+        // the video as the press ended. With the hold save on, that press does nothing (#499).
+        LikeLongPressFingerprint.method.takeLikeHoldWhenSaving()
         ShareViewCreatedFingerprint.method.routeLongClicks("setShareLongClick")
         // A creator's videos can get For You's full long-press menu instead of the small sheet (#120).
         LongPressSceneFingerprint.method.aliasProfileLongPressScene()
@@ -256,13 +261,8 @@ val longPressPatch = bytecodePatch(
                 "$EXTENSION->registerLikeView(Ljava/lang/Object;Landroid/view/View;)V",
         )
 
-        // p0 is the controller, p1 the source id, then the position and the length, each a
-        // pair of registers. The range form is what reaches them in a method this wide.
-        PlayerProgressFingerprint.method.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p5 }, " +
-                "$SEEK_EXTENSION->recordProgress(Ljava/lang/Object;Ljava/lang/String;JJ)V",
-        )
+        // Seek from the edges reads the player's progress, which Double-tap controls records for
+        // its own seek (#555), and this patch depends on it.
 
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,

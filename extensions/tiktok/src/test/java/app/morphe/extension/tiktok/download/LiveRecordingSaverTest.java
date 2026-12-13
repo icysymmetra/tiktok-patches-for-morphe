@@ -3,6 +3,8 @@ package app.morphe.extension.tiktok.download;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import app.morphe.extension.tiktok.SettingsContextRule;
@@ -13,15 +15,18 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowToast;
 import android.os.Looper;
 import static org.robolectric.Shadows.shadowOf;
 
+import java.nio.file.Files;
 import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** #37: what a LIVE recording is called and what the viewer is told when it ends. */
 @RunWith(RobolectricTestRunner.class)
@@ -101,6 +106,84 @@ public class LiveRecordingSaverTest {
         ShadowToast.reset();
         LiveRecordingSaver.announce(result(LiveRecorder.Outcome.SAVED_PARTIAL, LiveRecorder.End.STORAGE, "handle"));
         shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("The phone is running out of room."));
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Storage almost full."));
+    }
+
+    @Test public void streamAndEnabledScreenAudioKeepTheOriginalCompletionMessage() {
+        LiveRecorder.Result result = result(LiveRecorder.Outcome.SAVED, LiveRecorder.End.STOPPED, "handle");
+        assertEquals(LiveRecorder.ScreenAudio.NOT_APPLICABLE, result.screenAudio);
+        LiveRecordingSaver.announce(result);
+        shadowOf(Looper.getMainLooper()).idle();
+        String streamMessage = ShadowToast.getTextOfLatestToast();
+        assertFalse(streamMessage.contains("This screen recording has no sound"));
+
+        LiveRecordingSaver.announce(result.withScreenAudio(LiveRecorder.ScreenAudio.ENABLED));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(streamMessage, ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void aVideoOnlyCompletionKeepsItsSavedFileAndPartialReason() {
+        Object saved = new Object();
+        LiveRecorder.Result original = new LiveRecorder.Result(LiveRecorder.Outcome.SAVED_PARTIAL,
+                LiveRecorder.End.STORAGE, 61_000, "live.mp4", saved, "storage reserve reached");
+        LiveRecorder.Result result = original.withScreenAudio(LiveRecorder.ScreenAudio.VIDEO_ONLY);
+        assertSame(saved, result.saved);
+        assertEquals(original.detail, result.detail);
+        assertEquals(original.end, result.end);
+        assertEquals(original.outcome, result.outcome);
+        LiveRecordingSaver.announce(result);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Storage almost full."));
+        assertTrue(ShadowToast.getTextOfLatestToast().endsWith("\nThis screen recording has no sound"));
+    }
+
+    @Test public void aVideoOnlyFullSaveDisclosesTheMissingSound() {
+        LiveRecordingSaver.announce(result(LiveRecorder.Outcome.SAVED, LiveRecorder.End.STOPPED, "handle")
+                .withScreenAudio(LiveRecorder.ScreenAudio.VIDEO_ONLY));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("LIVE recording saved to "));
+        assertTrue(ShadowToast.getTextOfLatestToast().endsWith("\nThis screen recording has no sound"));
+    }
+
+    @Test public void videoOnlyStatusDoesNotTurnAFailedOrEmptyRecordingIntoASave() {
+        LiveRecordingSaver.announce(result(LiveRecorder.Outcome.FAILED, LiveRecorder.End.STOPPED, null)
+                .withScreenAudio(LiveRecorder.ScreenAudio.VIDEO_ONLY));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("The recording couldn't be saved. Try again.", ShadowToast.getTextOfLatestToast());
+        LiveRecordingSaver.announce(result(LiveRecorder.Outcome.NOTHING_SAVED, LiveRecorder.End.DISCONNECTED, null)
+                .withScreenAudio(LiveRecorder.ScreenAudio.VIDEO_ONLY));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Nothing was recorded", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** #531: stopped or left before any video came in, a few header bytes block nothing after it. */
+    @Test public void aRecordingWithOnlyAFewBytesLeavesNothingToBlockTheNextOne() throws Exception {
+        RecordingRetention store = RecordingRetention.in(RuntimeEnvironment.getApplication());
+        for (boolean sourceClosed : new boolean[] {false, true}) {
+            RecordingRetention.Record record = store.begin("flv", "someone", start());
+            Files.write(record.source().toPath(), new byte[] {'F', 'L', 'V', 1, 5, 0, 0, 0, 9, 0, 0, 0, 0});
+            // A spool past the useful size that remuxes to nothing closes its source first.
+            if (sourceClosed) record.update("captureClosed", true);
+            AtomicReference<LiveRecorder.Result> told = new AtomicReference<>();
+            LiveRecordingSaver.finished(record,
+                    result(LiveRecorder.Outcome.NOTHING_SAVED, LiveRecorder.End.LEFT_ROOM, null), told::set);
+            assertNull("nothing is offered for Retry", told.get().retainedId);
+            assertTrue(store.ids().isEmpty());
+            assertFalse(record.directory.exists());
+            store.begin("flv", "next", start() + 1000).close();
+        }
+    }
+
+    /** A save that failed keeps its bytes for Retry, Export or Delete, as before. */
+    @Test public void aRecordingThatFailedToSaveKeepsItsFiles() throws Exception {
+        RecordingRetention store = RecordingRetention.in(RuntimeEnvironment.getApplication());
+        RecordingRetention.Record record = store.begin("flv", "someone", start());
+        Files.write(record.source().toPath(), new byte[64 * 1024]);
+        record.update("captureClosed", true);
+        AtomicReference<LiveRecorder.Result> told = new AtomicReference<>();
+        LiveRecordingSaver.finished(record,
+                result(LiveRecorder.Outcome.FAILED, LiveRecorder.End.STOPPED, null), told::set);
+        assertEquals(record.id, told.get().retainedId);
+        assertEquals(java.util.Collections.singletonList(record.id), store.ids());
     }
 }

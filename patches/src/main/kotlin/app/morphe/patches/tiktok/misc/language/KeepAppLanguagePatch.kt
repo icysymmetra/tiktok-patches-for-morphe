@@ -4,12 +4,11 @@
  */
 package app.morphe.patches.tiktok.misc.language
 
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -17,7 +16,7 @@ import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -78,18 +77,18 @@ internal fun Method.isAppLanguageReset(): Boolean {
 internal object PickedLocaleFingerprint : Fingerprint(
     returnType = LOCALE,
     parameters = listOf(CONTEXT),
-    strings = listOf(LANGUAGE_PREFERENCES, "key_current_locale", "pref_language_key", "key_current_region").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(LANGUAGE_PREFERENCES, "key_current_locale", "pref_language_key", "key_current_region"),
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
 /**
- * TikTok's apply of that language to the app's resources (`X.039Q.LIZIZ`), which its start-up
+ * TikTok's apply of that language to the app's resources (`X.09Pg.LIZIZ`), which its start-up
  * runs as well, after the point the reword table can already have loaded.
  */
 internal object ApplyPickedLocaleFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(CONTEXT),
-    strings = listOf(LANGUAGE_PREFERENCES, "updateLocale error:").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(LANGUAGE_PREFERENCES, "updateLocale error:"),
     custom = { method, _ ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.calls("Landroid/content/res/Configuration;", "setLocale")
     },
@@ -100,7 +99,7 @@ internal object LoadStringsFingerprint : Fingerprint(
     definingClass = REWORD_MANAGER,
     returnType = "V",
     parameters = listOf(LOCALE),
-    strings = listOf("switch_locale").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("switch_locale"),
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
@@ -133,11 +132,11 @@ val keepAppLanguagePatch = bytecodePatch(
     description = "Lets you keep the language you picked in TikTok's own settings. When TikTok " +
         "starts and decides the phone's language changed, it drops that pick and follows the " +
         "phone, which can leave it in the wrong language after a reboot. Starts off. Turn it on " +
-        "in Metra settings > App behavior.",
+        "in Metra settings > App.",
 ) {
     category("Settings")
     dependsOn(sharedExtensionPatch, settingsPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         installAppLanguageSwitch()
@@ -155,12 +154,11 @@ val keepAppLanguagePatch = bytecodePatch(
  * ActivityThread's application don't exist yet when it runs. With the switch off the reset runs
  * as TikTok wrote it.
  */
-context(patchContext: BytecodePatchContext)
 internal fun installAppLanguageSwitch() {
     val reset = AppLanguageResetFingerprint.method
     // A second method of this shape would mean it no longer picks out the reset, and skipping
     // the wrong one is a failure rather than a coin toss.
-    val shaped = patchContext.classDefBy(I18N_MANAGER_SERVICE).methods.filter { it.isAppLanguageReset() }
+    val shaped = classDefBy(I18N_MANAGER_SERVICE).methods.filter { it.isAppLanguageReset() }
     if (shaped.size != 1 || shaped.single().name != reset.name) {
         throw PatchException(
             "$PATCH: expected one language reset in $I18N_MANAGER_SERVICE, found ${shaped.map { it.name }}",
@@ -176,7 +174,6 @@ internal fun installAppLanguageSwitch() {
  * here, so no obfuscated name is written into its sources, and the extension decides with the
  * switch whether any of them runs.
  */
-context(patchContext: BytecodePatchContext)
 internal fun installLanguageAtStart() {
     val picked = PickedLocaleFingerprint.method
     val apply = ApplyPickedLocaleFingerprint.method
@@ -188,7 +185,7 @@ internal fun installLanguageAtStart() {
     val loadStrings = LoadStringsFingerprint.method
     val stringsLocale = StringsLocaleFingerprint.method
 
-    val extension = patchContext.mutableClassDefBy(APP_LANGUAGE)
+    val extension = mutableClassDefBy(APP_LANGUAGE)
     fun stub(name: String) = extension.methods.single { it.name == name }
     stub("pickedLocale").addInstructions(
         0,

@@ -96,12 +96,29 @@ public class LicensesRowTest {
             TextView body = firstTextViewContaining(
                     dialog.getWindow().getDecorView(), "Preservation of User Notices");
             assertNotNull("the notice text is not in the dialog", body);
+            assertTrue("the license page presents the upstream project as the current product",
+                    body.getText().toString().startsWith("Metra NOTICE\n"));
+            assertTrue("upstream attribution was lost",
+                    body.getText().toString().contains("Hushfeed NOTICE\n"));
             assertTrue("the notice cannot be scrolled, so most of it cannot be read",
                     hasScrollingAncestor(body));
             assertNotNull("there is no way to close it",
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE));
             assertNotNull("there is no way to reach the full license",
                     dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL));
+
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick();
+            // An AlertDialog posts its button callback to the main looper.
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            // Utils.openLink starts the browser from the app context, not the dialog's activity.
+            android.content.Intent license = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+            if (license == null) {
+                license = org.robolectric.Shadows.shadowOf(
+                        (android.app.Application) activity.getApplicationContext()).getNextStartedActivity();
+            }
+            assertNotNull("Full license opened no browser", license);
+            assertEquals("https://github.com/icysymmetra/tiktok-patches-for-morphe/blob/main/LICENSE",
+                    license.getDataString());
 
             dialog.dismiss();
         }

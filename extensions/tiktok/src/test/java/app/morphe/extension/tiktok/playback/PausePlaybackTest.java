@@ -286,6 +286,31 @@ public class PausePlaybackTest {
         }
     }
 
+    /** A mouse wheel over the catcher leaves the paused feed where it is until the tap. */
+    @Test public void aWheelOverTheCatcherNeverReachesTheFeed() {
+        Settings.NO_RESUME_ON_FOREGROUND.save(true);
+        try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setActivity(activity);
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            View feed = new View(activity);
+            root.addView(feed, new FrameLayout.LayoutParams(-1, -1));
+            int[] turns = app.morphe.extension.tiktok.Wheel.count(feed);
+
+            PausePlayback.setWasAwayForTests(true);
+            PausePlayback.onForeground(activity);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            View catcher = PausePlayback.catcherForTests();
+            assertNotNull(catcher);
+            assertTrue("nothing took the wheel", app.morphe.extension.tiktok.Wheel.turn(root));
+            assertEquals("a wheel over the catcher scrolled the feed", 0, turns[0]);
+
+            catcher.performClick();
+            assertTrue(app.morphe.extension.tiktok.Wheel.turn(root));
+            assertEquals("the fixture's wheel never reaches the feed", 1, turns[0]);
+        }
+    }
+
     /**
      * The stop says what it is and what ends it, and it is the only thing on the page.
      *
@@ -350,7 +375,7 @@ public class PausePlaybackTest {
             homeTab.setSelected(true);
             root.addView(homeTab, new FrameLayout.LayoutParams(60, 40));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            FeedVisibility.resolveForTests(activity.getPackageName(), "47.4.3:onh", homeTab.getId());
+            FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", homeTab.getId());
             try {
                 PausePlayback.setWasAwayForTests(true);
                 PausePlayback.onForeground(activity);
@@ -370,9 +395,191 @@ public class PausePlaybackTest {
                 assertFalse("the sound was held for a feed nobody is looking at",
                         PausePlayback.quietenedForTests());
             } finally {
-                FeedVisibility.resolveForTests(activity.getPackageName(), "47.4.3:onh", 0);
+                FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", 0);
             }
         }
+    }
+
+    /**
+     * A catcher TikTok took off the page goes back over the feed.
+     *
+     * <p>A content root TikTok rebuilds loses the catcher with everything else. It was still
+     * held, so the feed stayed curtained with nothing left to tap, and the curtain would have
+     * stayed for good once the catcher was collected. Dropping it instead would start the feed
+     * without the tap Pause first video asks for.
+     */
+    @Test public void aCatcherTikTokTookOffGoesBackOverTheFeed() {
+        Settings.NO_RESUME_ON_FOREGROUND.save(true);
+        try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setActivity(activity);
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            View feed = new View(activity);
+            root.addView(feed);
+            View homeTab = new View(activity);
+            homeTab.setId(0x7f0a4b89);
+            homeTab.setSelected(true);
+            root.addView(homeTab, new FrameLayout.LayoutParams(60, 40));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", homeTab.getId());
+            try {
+                PausePlayback.setWasAwayForTests(true);
+                PausePlayback.onForeground(activity);
+                View catcher = PausePlayback.catcherForTests();
+                assertNotNull(catcher);
+                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                        feed.getImportantForAccessibility());
+
+                root.removeView(catcher);
+                View rebuilt = new View(activity);
+                root.addView(rebuilt, 0);
+                root.getViewTreeObserver().dispatchOnGlobalLayout();
+                assertTrue("the catcher wasn't put back over the feed",
+                        catcher.getParent() == root
+                                && root.indexOfChild(catcher) == root.getChildCount() - 1);
+                assertTrue("a different catcher went up", PausePlayback.catcherForTests() == catcher);
+                assertEquals("the page drawn since isn't behind the catcher",
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                        rebuilt.getImportantForAccessibility());
+                assertTrue("the feed started without its tap", PausePlayback.quietenedForTests());
+
+                catcher.performClick();
+                assertNull(PausePlayback.catcherForTests());
+                assertEquals("the feed stayed curtained after the tap",
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, feed.getImportantForAccessibility());
+                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, rebuilt.getImportantForAccessibility());
+            } finally {
+                FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", 0);
+            }
+        }
+    }
+
+    /**
+     * A root that takes off what it doesn't know on every layout pass would loop with the catcher
+     * going back, each addView asking for another pass, for as long as the feed waits. After a
+     * few tries the catcher and its curtain go, and the feed isn't started for the reader.
+     */
+    @Test public void aCatcherTakenOffOnEveryPassIsLetGo() {
+        Settings.NO_RESUME_ON_FOREGROUND.save(true);
+        try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setActivity(activity);
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            View feed = new View(activity);
+            root.addView(feed);
+            View homeTab = new View(activity);
+            homeTab.setId(0x7f0a4b89);
+            homeTab.setSelected(true);
+            root.addView(homeTab, new FrameLayout.LayoutParams(60, 40));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", homeTab.getId());
+            View[] seen = new View[1];
+            // TikTok's own listener, there before the catcher: whatever isn't its own comes off.
+            android.view.ViewTreeObserver.OnGlobalLayoutListener strip = () -> {
+                if (seen[0] != null && seen[0].getParent() == root) root.removeView(seen[0]);
+            };
+            root.getViewTreeObserver().addOnGlobalLayoutListener(strip);
+            int[] putBack = new int[1];
+            root.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                @Override public void onChildViewAdded(View parent, View child) {
+                    if (child == seen[0]) putBack[0]++;
+                }
+
+                @Override public void onChildViewRemoved(View parent, View child) {}
+            });
+            try {
+                PausePlayback.setWasAwayForTests(true);
+                PausePlayback.onForeground(activity);
+                seen[0] = PausePlayback.catcherForTests();
+                assertNotNull(seen[0]);
+
+                root.getViewTreeObserver().dispatchOnGlobalLayout();
+                assertTrue("the first time it was taken off, it wasn't put back",
+                        seen[0].getParent() == root && PausePlayback.catcherForTests() == seen[0]);
+                assertTrue(PausePlayback.quietenedForTests());
+                for (int pass = 0; pass < 20; pass++) root.getViewTreeObserver().dispatchOnGlobalLayout();
+
+                assertEquals("the catcher kept going back", PausePlayback.MAX_PUTS_BACK, putBack[0]);
+                assertNull(PausePlayback.catcherForTests());
+                assertNull(seen[0].getParent());
+                assertEquals("the feed stayed curtained with nothing over it",
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, feed.getImportantForAccessibility());
+                assertFalse("the feed kept its sound held", PausePlayback.quietenedForTests());
+            } finally {
+                root.getViewTreeObserver().removeOnGlobalLayoutListener(strip);
+                root.setOnHierarchyChangeListener(null);
+                FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", 0);
+            }
+        }
+    }
+
+    /**
+     * The feed lock's hold has to stay on top. A catcher put up over it took the first tap and
+     * Tab stop, which could start the feed behind the lock, and its curtain hid the hold's title
+     * and way out from a reader and a keyboard.
+     */
+    @Test public void aCatcherGoesUnderTheFeedLocksHold() {
+        Settings.NO_RESUME_ON_FOREGROUND.save(true);
+        Settings.FEED_LOCK.save(true);
+        try (var owner = Robolectric.buildActivity(HostActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setActivity(activity);
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            View feed = new View(activity);
+            root.addView(feed);
+            View homeTab = new View(activity);
+            homeTab.setId(0x7f0a4b89);
+            homeTab.setSelected(true);
+            root.addView(homeTab, new FrameLayout.LayoutParams(60, 40));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", homeTab.getId());
+            try {
+                app.morphe.extension.tiktok.wellbeing.SessionLockOverlay.sync();
+                assertEquals("the feed lock put up no hold", 3, root.getChildCount());
+                ViewGroup hold = (ViewGroup) root.getChildAt(2);
+
+                PausePlayback.setWasAwayForTests(true);
+                PausePlayback.onForeground(activity);
+                View catcher = PausePlayback.catcherForTests();
+                assertNotNull(catcher);
+                assertTrue("the catcher went up over the hold",
+                        root.indexOfChild(catcher) < root.indexOfChild(hold));
+                assertHoldInReach(hold);
+                // From the moment it's added, not from the hold's next layout pass.
+                assertBehindTheHold(catcher);
+
+                root.removeView(catcher);
+                root.getViewTreeObserver().dispatchOnGlobalLayout();
+                assertTrue("the catcher was put back over the hold",
+                        catcher.getParent() == root && root.indexOfChild(catcher) < root.indexOfChild(hold));
+                assertHoldInReach(hold);
+                assertBehindTheHold(catcher);
+            } finally {
+                FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", 0);
+                Settings.FEED_LOCK.resetToDefault();
+                app.morphe.extension.tiktok.wellbeing.SessionLockOverlay.sync();
+                // The hold's countdown is static: finished here so no later suite finds it ticking.
+                Runnable tick = org.robolectric.util.ReflectionHelpers.getStaticField(
+                        app.morphe.extension.tiktok.wellbeing.SessionLockOverlay.class, "TICK");
+                android.os.Handler handler = org.robolectric.util.ReflectionHelpers.getStaticField(
+                        app.morphe.extension.tiktok.wellbeing.SessionLockOverlay.class, "MAIN");
+                handler.removeCallbacks(tick);
+                tick.run();
+            }
+        }
+    }
+
+    private static void assertHoldInReach(ViewGroup hold) {
+        assertTrue("the catcher's curtain hid the hold from a reader",
+                hold.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        assertTrue("the catcher's curtain took the hold's buttons out of Tab's reach",
+                hold.getDescendantFocusability() != ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+    }
+
+    private static void assertBehindTheHold(View catcher) {
+        assertEquals("a reader can reach the catcher under the hold",
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, catcher.getImportantForAccessibility());
+        assertFalse("the catcher under the hold is a Tab stop", catcher.isFocusable());
     }
 
     /**
@@ -618,7 +825,7 @@ public class PausePlaybackTest {
             bar.addView(home, new android.widget.LinearLayout.LayoutParams(80, 60));
             root.addView(bar, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 60, android.view.Gravity.BOTTOM));
-            FeedVisibility.resolveForTests(activity.getPackageName(), "47.4.3:onh", home.getId());
+            FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", home.getId());
             try {
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
                 root.getViewTreeObserver().dispatchOnGlobalLayout();
@@ -630,7 +837,7 @@ public class PausePlaybackTest {
                 assertEquals("the catcher covers the tabs that arrived after it", tabs,
                         ((FrameLayout.LayoutParams) catcher.getLayoutParams()).bottomMargin);
             } finally {
-                FeedVisibility.resolveForTests(activity.getPackageName(), "47.4.3:onh", 0);
+                FeedVisibility.resolveForTests(activity.getPackageName(), "48.1.3:osc", 0);
             }
         }
     }

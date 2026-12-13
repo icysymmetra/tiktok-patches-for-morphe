@@ -87,6 +87,9 @@ public class AndroidTargetChangesGuardTest {
      * instance field is not one.
      */
     private static final List<ReviewedWrites> REVIEWED_WRITES = Arrays.asList(
+            new ReviewedWrites("blockauthor/TikTokBlockEvent.java", 1,
+                    "safe: writes the account into a block event this class just built with "
+                            + "newInstance, and accountField() drops static and final fields"),
             new ReviewedWrites("comment/CommentTools.java", 1,
                     "safe: writes pollInfo on a comment model instance, and skips static fields "
                             + "where it reads them"),
@@ -100,18 +103,65 @@ public class AndroidTargetChangesGuardTest {
             new ReviewedWrites("feed/SensitiveWarnings.java", 2,
                     "safe: writes the mask and the Aweme the host handed it, and already catches "
                             + "a refusal and reports it as a diagnostic row"),
-            new ReviewedWrites("feedfilter/FeedItemsFilter.java", 3,
+            new ReviewedWrites("feed/GridSort.java", 2,
+                    "safe: writes mmItems on the profile grid adapter the hook was given, an "
+                            + "instance field, with a sorted copy of the list TikTok last handed "
+                            + "that adapter, both when the order changes and when reshow() narrows "
+                            + "it to a grid search"),
+            new ReviewedWrites("feedfilter/FeedItemsFilter.java", 4,
                     "safe: writes the search results' mItems, friendFeedData and, since #12, the "
                             + "Following feed's items field (mItems up to 46.8.3, items from "
-                            + "46.9.3), each an instance field on the response the hook was given"));
+                            + "46.9.3), and TikTok Lite's FeedItemList items, which liteItems() "
+                            + "refuses when it is static; each an instance field on the response "
+                            + "the hook was given"),
+            new ReviewedWrites("interaction/DetailAutoAdvance.java", 1,
+                    "safe: fieldOfType() skips static fields, and armProfileQueue writes the state "
+                            + "enum on the background queue session TikTok's trigger was handed, "
+                            + "only for a hushfeed_profile_ scope whose state is still off"),
+            new ReviewedWrites("inbox/ActivityLikeBundler.java", 1,
+                    "safe: write() refuses a static field, then writes mergeCount and fromUsers on "
+                            + "a like row's title template and hasRead on the row and its template, "
+                            + "all instances in the Likes page TikTok just received"),
+            new ReviewedWrites("live/LivePanelTheme.java", 2,
+                    "safe: writes a LIVE profile card label's background and that background's "
+                            + "colorCode, and lightLabel() skips either field when it's static"),
+            new ReviewedWrites("live/LiveAudioOnly.java", 4,
+                    "safe: writes sdkKey, name and level on a quality row this class just built "
+                            + "with newInstance, and the current-quality mark on the picker row it "
+                            + "just built; instanceField() drops a static field before any write"),
+            new ReviewedWrites("live/LiveRowOrder.java", 1,
+                    "safe: set() writes the room and log fields (roomId, userId, the enter "
+                            + "strings, preLoadRoomInfo, requestId) on enter configs this class "
+                            + "just built with newInstance, and moreConfig on the log data of the "
+                            + "config TikTok handed the hook; all per-room instance fields"),
+            new ReviewedWrites("misc/SpotifyWebLogin.java", 2,
+                    "safe: LoginHold.of() skips static and final fields and takes only one "
+                            + "holding the LoginActivity itself; release() empties that field on "
+                            + "the Spotify SDK's sign-in client instance and restore() puts the "
+                            + "same activity back if the sign-in page fails to open (#569)"),
+            new ReviewedWrites("navigation/DiscoverTab.java", 2,
+                    "safe: writes bottomTab on the tab layout TikTok parsed and handed the hook, "
+                            + "and bottomTabKey on a bottom tab this class just built; findField() "
+                            + "skips a static field"),
+            new ReviewedWrites("privacy/AppLock.java", 1,
+                    "safe: writes mViews on the WindowManagerGlobal instance getInstance() "
+                            + "returned, an instance field, with a list holding the same windows; "
+                            + "a refusal is caught and App lock finds the windows on its own passes"),
+            new ReviewedWrites("privacy/QuickRemove.java", 1,
+                    "safe: writes mmItems on the profile grid adapter the tapped cell belongs "
+                            + "to, the same instance field GridSort writes, with a copy of the "
+                            + "list minus the removed video, only when that list can't change"));
 
     /**
      * Addresses written into the payload, and what is done with them.
      *
-     * <p>Nothing here is fetched. Every URL the transport opens arrives from TikTok's own model
-     * objects, is required to be https, and is re-resolved and re-checked on every redirect hop,
-     * so there is no host list in this repository to opt out of Certificate Transparency even if
-     * one were wanted. A CT refusal arrives as an SSLHandshakeException, which is not in
+     * <p>Three are fetched: the opt-in update check's api.github.com address (#377), Spotify's
+     * sign-in page (SpotifyWebLogin, in a WebView) and Shazam's tag address (SongRecognition),
+     * whose public certificates are logged like any public CA's, so none needs a Certificate
+     * Transparency opt-out. Every URL the media transport opens arrives from TikTok's own model objects, is
+     * required to be https, and is re-resolved and re-checked on every redirect hop, so there is
+     * no host list in this repository to opt out of Certificate Transparency even if one were
+     * wanted. A CT refusal arrives as an SSLHandshakeException, which is not in
      * MediaBudget.isRetryableTransport, so it is not retried, and RemoteMedia names the exception
      * class in the message a reader sees.
      */
@@ -127,13 +177,17 @@ public class AndroidTargetChangesGuardTest {
                         + "Music app, which opens it as its own search");
         REVIEWED_ADDRESSES.put("https://github.com/icysymmetra/tiktok-patches-for-morphe",
                 "not fetched: the source link on the About row, opened in the reader's browser");
+        REVIEWED_ADDRESSES.put("http://",
+                "not a host: the scheme itself, which Network requests matches to find the "
+                        + "string field of a request that holds its address; nothing is opened "
+                        + "from it");
         REVIEWED_ADDRESSES.put("https://",
                 "not a host: the scheme itself, put in front of an address that arrived without "
                         + "one before a browser is asked to open it, and asked about before a "
                         + "share link is reused");
         REVIEWED_ADDRESSES.put("https://github.com/icysymmetra/tiktok-patches-for-morphe/blob/main/CHANGELOG.md",
                 "not fetched: the full release history link, opened in the reader's browser");
-        REVIEWED_ADDRESSES.put("https://github.com/SysAdminDoc/hushfeed/blob/main/LICENSE",
+        REVIEWED_ADDRESSES.put("https://github.com/icysymmetra/tiktok-patches-for-morphe/blob/main/LICENSE",
                 "not fetched: the button beside the notice, opened in the reader's browser");
         REVIEWED_ADDRESSES.put("https://github.com/MorpheApp/morphe-patches",
                 "not fetched: printed inside the notice the Licenses row shows");
@@ -141,6 +195,8 @@ public class AndroidTargetChangesGuardTest {
                 "not fetched: printed inside the notice the Licenses row shows");
         REVIEWED_ADDRESSES.put("https://www.gnu.org/licenses/gpl-3.0.html",
                 "not fetched: printed inside the notice the Licenses row shows");
+        REVIEWED_ADDRESSES.put("https://www.gnu.org/licenses/lgpl-2.1.txt",
+                "not fetched: printed inside the notice the Licenses row shows (jump3r's license)");
         REVIEWED_ADDRESSES.put("https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/new",
                 "not fetched: the bug form Report a problem fills in, opened in the reader's "
                         + "browser");
@@ -148,13 +204,49 @@ public class AndroidTargetChangesGuardTest {
                 "not fetched or opened: only its length is counted, so Report a problem's link "
                         + "still fits once GitHub's sign-in page wraps it");
         REVIEWED_ADDRESSES.put("https://ko-fi.com/P5P5YOUU7",
-                "not fetched: the Support Metra row, opened in the reader's browser");
+                "not fetched: the Support row, opened in the reader's browser");
+        REVIEWED_ADDRESSES.put("https://support.tiktok.com/en/safety-hc/account-and-user-safety/"
+                        + "content-violations-and-bans",
+                "not fetched: TikTok's help page for banned accounts under If your account gets "
+                        + "suspended, opened in the reader's browser");
+        REVIEWED_ADDRESSES.put("https://api.github.com/repos/icysymmetra/tiktok-patches-for-morphe/releases/latest",
+                "fetched: the update check, only with Check for Metra updates on, at most "
+                        + "once a day, one GET with no redirect followed; GitHub's certificates "
+                        + "are publicly logged, so CT enforcement passes it (#377)");
+        REVIEWED_ADDRESSES.put("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/",
+                "fetched: Identify the song, one POST of a sound's fingerprint (no audio) "
+                        + "only when the reader picks the gesture, no redirect followed and no "
+                        + "cookie; Shazam's certificates are publicly logged, so CT enforcement "
+                        + "passes it");
+        REVIEWED_ADDRESSES.put("https://accounts.spotify.com/authorize",
+                "fetched: Spotify's sign-in page, in a WebView, only when TikTok hands its "
+                        + "Spotify sign-in to the Spotify app, which turns a patched TikTok down; "
+                        + "it carries the client id, scopes and redirect from TikTok's own request, "
+                        + "and the WebView stops at the www.tiktok.com redirect. Spotify's "
+                        + "certificates are publicly logged, so CT enforcement passes it");
+        REVIEWED_ADDRESSES.put("https://localhost/",
+                "not a remote host: the base URL Orbu's telemetry uploads are pointed at with "
+                        + "Disable telemetry on (#379), the phone itself, which has nothing "
+                        + "listening there, so the connection is refused before any certificate "
+                        + "is shown");
+        REVIEWED_ADDRESSES.put("https://github.com/icysymmetra/tiktok-patches-for-morphe/releases/tag/",
+                "not fetched: the update card's release page, opened in the reader's browser "
+                        + "when Morphe Manager isn't installed");
         REVIEWED_ADDRESSES.put("https://(?:(?:vm|vt)\\\\.tiktok\\\\.com/[A-Za-z0-9]+|(?:www\\\\.|m\\\\.)?"
                         + "tiktok\\\\.com/t/[A-Za-z0-9]{4,20})/?",
                 "not a host: the pattern that finds a TikTok short link in copied text. The "
                         + "link it finds is the one TikTok put on the clipboard, and it is opened "
                         + "only when isShort takes its host (vm.tiktok.com, vt.tiktok.com or "
                         + "tiktok.com/t/), over https with the platform's own checks");
+        // Links to other apps in bios (#549): each is the start of an account's public page,
+        // finished with a username the bio already shows and handed to Android as a web link on a
+        // tap, so that app or the reader's browser opens it. Nothing here fetches any of them.
+        for (String page : new String[]{"https://www.instagram.com/", "https://www.snapchat.com/add/",
+                "https://www.youtube.com/@", "https://x.com/", "https://www.twitch.tv/",
+                "https://www.threads.com/@", "https://www.facebook.com/"}) {
+            REVIEWED_ADDRESSES.put(page, "not fetched: built for an ACTION_VIEW intent a tap on a "
+                    + "bio's pill hands to that app or the reader's browser");
+        }
     }
 
     /** Where a java.lang.reflect.Field lands in a local, a field or a parameter. */
@@ -199,8 +291,15 @@ public class AndroidTargetChangesGuardTest {
         }
         int reviewed = REVIEWED_WRITES.stream().mapToInt(row -> row.writes).sum();
         assertEquals("the reviewed total no longer matches what the scan finds", reviewed, total);
-        // Nine on 2026-09-19; four comment-menu instance writes were added for #169.
-        assertEquals("the audit counted thirteen reflective writes on 2026-10-15", 13, total);
+        // Nine on 2026-09-19; four comment-menu instance writes were added for #169, and two
+        // LIVE profile card label writes for #159, and the grid sort chip's re-sort for #180.
+        // Four LIVE Audio only row writes for #265 on 2026-11-05, two Discover tab writes for #98.
+        // The grid search's reshow on 2026-11-10, App lock's watched window list on 2026-11-12.
+        // Tap to remove's fixed-list grid copy on 2026-11-17, Group likes per comment's folded rows
+        // the same day, and the profile background queue's session switch for #292. The Following
+        // row's LIVE order for #511 on 2026-11-23. Fix Spotify login's sign-in client hold for #569
+        // on 2026-11-29. TikTok's block event after a Hushfeed block for #449 on 2026-12-05.
+        assertEquals("the audit counted thirty-two reflective writes on 2026-12-05", 32, total);
     }
 
     @Test
@@ -222,9 +321,11 @@ public class AndroidTargetChangesGuardTest {
         // Both directions. Asserting only that nothing unreviewed turned up would pass just as
         // happily if the scan found nothing at all, which is what a broken pattern looks like.
         assertEquals("the addresses written into the payload are not the ones that were read "
-                        + "against Certificate Transparency. Nothing here fetches a hardcoded host "
-                        + "today: every URL the transport opens comes from TikTok's own model "
-                        + "objects. The bundle ships no resources either, so a host that needed a "
+                        + "against Certificate Transparency. The only hardcoded hosts fetched are "
+                        + "the opt-in update check's api.github.com, Spotify's sign-in page in "
+                        + "a WebView and Shazam's tag address on the song gesture; every URL the "
+                        + "media transport "
+                        + "opens comes from TikTok's own model objects. The bundle ships no resources either, so a host that needed a "
                         + "network security config opt-out would have nowhere to be opted out. "
                         + "Verdicts on the reviewed ones: " + REVIEWED_ADDRESSES,
                 new TreeSet<>(REVIEWED_ADDRESSES.keySet()), new TreeSet<>(found));

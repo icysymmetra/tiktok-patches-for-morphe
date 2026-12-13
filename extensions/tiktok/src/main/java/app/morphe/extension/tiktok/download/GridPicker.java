@@ -5,9 +5,11 @@
 package app.morphe.extension.tiktok.download;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -23,6 +25,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.privacy.PostDelete;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -55,7 +58,9 @@ import java.util.WeakHashMap;
  * with Pick all, Save and Cancel. Save hands the picked posts to {@link BatchSave} as one run,
  * with the running count and Cancel of {@link SaveProgress}. Pick all takes every post the list
  * has loaded (see {@link #pickAll}), so a whole Liked, Favorites or Reposts list saves in runs of
- * {@link #MAX_PICKED}, each one picking up where the last stopped. TikTok's own tap and long press on a cell are
+ * {@link #MAX_PICKED}, each one picking up where the last stopped. With Delete your picked posts
+ * on, the bar also offers Delete while every picked post is your own ({@link PostDelete}).
+ * TikTok's own tap and long press on a cell are
  * never replaced: the circle and the cover are views of ours laid over the cell, and they go
  * (GONE, then removed on the next bind) when the switch is off or Hushfeed is paused.
  *
@@ -81,10 +86,13 @@ public final class GridPicker {
     private static WeakReference<View> bar = new WeakReference<>(null);
     private static WeakReference<TextView> barLabel = new WeakReference<>(null);
     private static WeakReference<View> barPickAll = new WeakReference<>(null);
+    private static WeakReference<View> barDelete = new WeakReference<>(null);
     /** The cell picked from last, whose list Pick all reads. */
     private static WeakReference<View> lastCell = new WeakReference<>(null);
     /** For the tests: what was handed to a save run. Null starts a real one. */
     static volatile List<List<Object>> runsForTests;
+    /** For the tests, beside {@link #runsForTests}: whether each run joins its photo posts. */
+    static volatile List<Boolean> joinsForTests;
 
     private GridPicker() {
     }
@@ -199,7 +207,7 @@ public final class GridPicker {
                 }
             });
             circle.setOnClickListener(view -> toggle(cell));
-            // A collection folder's cell keeps TikTok's Select posts CheckBox (0x7f0a7583 on
+            // A collection folder's cell keeps TikTok's Select posts CheckBox (0x7f0a7620 on
             // 47.1.4) in its top right corner, so there the circle takes the top left one.
             int corner = host == cell ? Gravity.END : Gravity.START;
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(target, target, Gravity.TOP | corner);
@@ -289,18 +297,49 @@ public final class GridPicker {
 
     /**
      * Save on the bar: the picked posts, in the order picked, go to one run. The picks are
-     * cleared at once, so the grid is TikTok's again while the run saves.
+     * cleared at once, so the grid is TikTok's again while the run saves. With Save photo posts
+     * as a video on and two or more photo posts picked, it first asks whether they go out as one
+     * video or one per post (#430); Cancel there keeps the picks.
      */
     static void saveAll(Context context) {
         List<Object> posts = new ArrayList<>(PICKED.values());
+        if (!posts.isEmpty() && context instanceof Activity && SlideshowVideo.enabled()
+                && BatchSave.joinableCount(posts) >= 2) {
+            askJoin((Activity) context, posts);
+            return;
+        }
         clear();
         if (posts.isEmpty()) return;
+        hand(context, posts, false);
+    }
+
+    private static void askJoin(Activity activity, List<Object> posts) {
+        SettingsUi.syncDarkMode(activity);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(L10n.t(activity, "Save the photo posts as one video?"))
+                .setPositiveButton(L10n.t(activity, "One video"), (shown, which) -> {
+                    clear();
+                    hand(activity, posts, true);
+                })
+                .setNegativeButton(L10n.t(activity, "One per post"), (shown, which) -> {
+                    clear();
+                    hand(activity, posts, false);
+                })
+                .setNeutralButton(L10n.t(activity, "Cancel"), null)
+                .create();
+        dialog.setOnShowListener(ignored -> SettingsUi.styleStandardAlertDialog(dialog));
+        dialog.show();
+    }
+
+    private static void hand(Context context, List<Object> posts, boolean joinPhotos) {
         List<List<Object>> log = runsForTests;
         if (log != null) {
             log.add(posts);
+            List<Boolean> joins = joinsForTests;
+            if (joins != null) joins.add(joinPhotos);
             return;
         }
-        BatchSave.start(context, posts);
+        BatchSave.start(context, posts, joinPhotos);
     }
 
     /**
@@ -335,11 +374,11 @@ public final class GridPicker {
             showBar(cell);
             if (full) {
                 Utils.showToastLong(L10n.f(cell.getContext(),
-                        "Picked the first %1$s. Save them, then tap Pick all again for the rest.",
+                        "Picked %1$s. Save, then tap Pick all for more.",
                         String.valueOf(MAX_PICKED)));
             } else if (added == 0) {
                 Utils.showToastLong(L10n.t(cell.getContext(),
-                        "Everything this list has loaded is picked or saved. Scroll down to load more."));
+                        "All loaded items are picked or saved. Scroll for more."));
             }
         } catch (Throwable failure) {
             Logger.printException(() -> "Could not pick a whole grid", failure);
@@ -353,7 +392,7 @@ public final class GridPicker {
      * there, so they come back null and are passed over like a story. The field is found by its
      * type, since TikTok renames it between builds.
      */
-    static Object postIn(Object row) {
+    public static Object postIn(Object row) {
         if (row == null || row instanceof Aweme) return row;
         for (Field field : postFields(row.getClass())) {
             try {
@@ -364,6 +403,11 @@ public final class GridPicker {
             }
         }
         return null;
+    }
+
+    /** Whether rows of this class wrap a post, as a collection folder's do, header rows included. */
+    public static boolean wrapsPost(Object row) {
+        return row != null && !(row instanceof Aweme) && !postFields(row.getClass()).isEmpty();
     }
 
     private static List<Field> postFields(Class<?> type) {
@@ -392,10 +436,14 @@ public final class GridPicker {
      * such list.
      */
     static List<?> listOf(View cell) {
+        Object data = Reflect.invoke(adapterOf(cell), "getData");
+        return data instanceof List ? (List<?>) data : null;
+    }
+
+    /** The adapter of the grid a cell sits in, or null. */
+    public static Object adapterOf(View cell) {
         for (android.view.ViewParent parent = cell.getParent(); parent instanceof View; parent = parent.getParent()) {
-            if (!isRecyclerView(parent.getClass())) continue;
-            Object data = Reflect.invoke(Reflect.invoke(parent, "getAdapter"), "getData");
-            return data instanceof List ? (List<?>) data : null;
+            if (isRecyclerView(parent.getClass())) return Reflect.invoke(parent, "getAdapter");
         }
         return null;
     }
@@ -433,6 +481,21 @@ public final class GridPicker {
         View pickAll = barPickAll.get();
         // Only offered where the list can be read, so the button never does nothing.
         if (pickAll != null) pickAll.setVisibility(listOf(cell) != null ? View.VISIBLE : View.GONE);
+        View delete = barDelete.get();
+        if (delete != null) delete.setVisibility(PostDelete.offered(PICKED.values()) ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Delete on the bar, shown while every picked post is yours (#487): the picks are cleared at
+     * once and {@link PostDelete} counts down to deleting them, on the grid they were picked on.
+     */
+    static void deleteAll(Activity activity) {
+        List<Object> posts = new ArrayList<>(PICKED.values());
+        if (!PostDelete.offered(posts)) return;
+        List<String> ids = new ArrayList<>(PICKED.keySet());
+        View cell = lastCell.get();
+        clear();
+        PostDelete.start(activity, cell, ids);
     }
 
     private static View newBar(Activity activity, ViewGroup content) {
@@ -440,7 +503,7 @@ public final class GridPicker {
         row.setTag(BAR_TAG);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(SettingsUi.dp(activity, 16), SettingsUi.dp(activity, 4),
+        row.setPaddingRelative(SettingsUi.dp(activity, 16), SettingsUi.dp(activity, 4),
                 SettingsUi.dp(activity, 8), SettingsUi.dp(activity, 4));
         row.setBackground(SettingsUi.overlayBanner(activity));
         // A tap between the buttons mustn't fall through to the grid under the bar.
@@ -462,6 +525,19 @@ public final class GridPicker {
         TextView save = button(activity, L10n.t(activity, "Save"));
         save.setOnClickListener(view -> saveAll(activity));
         row.addView(save, new LinearLayout.LayoutParams(-2, -2));
+        // A trash icon rather than a word: with four buttons a word leaves the count no room, and
+        // longer languages would push Cancel off the bar. The word is what a screen reader says
+        // and what a long press shows.
+        TextView delete = button(activity, "");
+        String deleteText = L10n.t(activity, "Delete");
+        delete.setContentDescription(deleteText);
+        if (Build.VERSION.SDK_INT >= 26) delete.setTooltipText(deleteText);
+        delete.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                SettingsUi.deleteIcon(activity, SettingsUi.OVERLAY_ACCENT), null, null, null);
+        delete.setOnClickListener(view -> deleteAll(activity));
+        delete.setVisibility(View.GONE);
+        row.addView(delete, new LinearLayout.LayoutParams(-2, -2));
+        barDelete = new WeakReference<>(delete);
         TextView cancel = button(activity, L10n.t(activity, "Cancel"));
         cancel.setOnClickListener(view -> clear());
         row.addView(cancel, new LinearLayout.LayoutParams(-2, -2));
@@ -483,7 +559,8 @@ public final class GridPicker {
         return row;
     }
 
-    private static TextView button(Activity activity, String text) {
+    /** A button styled for the picking bar, also used by the bar {@link PostDelete} shows. */
+    public static TextView button(Activity activity, String text) {
         TextView button = new TextView(activity);
         button.setText(text);
         button.setContentDescription(text);
@@ -505,6 +582,7 @@ public final class GridPicker {
         bar = new WeakReference<>(null);
         barLabel = new WeakReference<>(null);
         barPickAll = new WeakReference<>(null);
+        barDelete = new WeakReference<>(null);
         if (shown != null && shown.getParent() instanceof ViewGroup) ((ViewGroup) shown.getParent()).removeView(shown);
     }
 
@@ -528,5 +606,6 @@ public final class GridPicker {
         hideBar();
         lastCell = new WeakReference<>(null);
         runsForTests = null;
+        joinsForTests = null;
     }
 }

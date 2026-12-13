@@ -1,8 +1,11 @@
 package app.morphe.patches.tiktok.misc.diagnostics
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
+
+import app.morphe.patcher.patch.classDefForEach
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -63,13 +66,12 @@ internal fun softReferenceInstallers(classes: Iterable<ClassDef>): List<Method> 
     return wrappers
 }
 
-context(context: BytecodePatchContext)
 internal fun applySoftReferenceTrial() {
     val classes = mutableListOf<ClassDef>()
-    context.classDefForEach { classes += it }
+    classDefForEach { classes += it }
     val wrappers = softReferenceInstallers(classes)
     wrappers.forEachIndexed { index, method ->
-        context.mutableClassDefBy(method.definingClass).findMutableMethodOf(method).addInstructions(0, """
+        mutableClassDefBy(method.definingClass).findMutableMethodOf(method).addInstructions(0, """
             invoke-static {}, $RECEIPT->softReferenceV${index + 1}Bypassed()V
             return-void
         """.trimIndent())

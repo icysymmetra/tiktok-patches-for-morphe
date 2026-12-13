@@ -14,6 +14,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceIdCache;
@@ -27,6 +28,7 @@ import app.morphe.extension.tiktok.blockauthor.VideoAuthor;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.SignedInUser;
 import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.preference.AnimatedText;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.L10n;
 
@@ -242,11 +244,18 @@ public final class CommentTools {
     }
 
     private static final String POLL_HOOK_FAMILY = "comment polls";
-    private static final String[] DISLIKE_BUTTON_IDS = {"47.4.3:k11"};
+    private static final String[] DISLIKE_BUTTON_IDS = {"48.1.3:k79"};
 
     /** One log line for a cell with no thumbs down, not a verdict on the build. */
     private static boolean warnedNoDislikeControl;
-    private static final String[] DISLIKE_ICON_IDS = {"47.4.3:mne"};
+    private static final String[] DISLIKE_ICON_IDS = {"48.1.3:mp1"};
+    private static final String[] LIKE_COUNT_IDS = {"tv_like_count"};
+    /**
+     * The frame holding the commenter's picture, in comments and replies alike (#352). The name
+     * is placed after it, and the text and the row under it line up with the name, so with the
+     * frame gone they all move over to the row's own padding.
+     */
+    private static final String[] AVATAR_IDS = {"48.1.3:irh"};
     /**
      * Faded enough to read as blocked, still readable. At 0.35 the comment text dropped to about
      * 3:1 on the sheet, which is below the floor for text of that size.
@@ -310,12 +319,75 @@ public final class CommentTools {
      */
     private static final Set<String> IN_FLIGHT = Collections.synchronizedSet(new HashSet<>());
 
+    /** Rows already holding their controls hidden, so a rebound row doesn't add a second listener. */
+    private static final Set<View> HELD_ROWS = Collections.newSetFromMap(new WeakHashMap<>());
+
     private CommentTools() {
     }
 
     /**
-     * Called as a comment cell is bound. {@code manager} is the cell's state holder, whose
-     * fields include the bound {@code Comment}.
+     * Takes the like count and the thumbs down off a row (#314, #317). Posted because TikTok writes
+     * both during the same bind. Thumbs down blocks the commenter keeps its button whatever the
+     * other switch says, since that's the button it blocks with.
+     */
+    private static void hideRowControls(View itemView) {
+        if (!hidesLikeCount() && !hidesThumbsDown() && !hidesAvatars()) return;
+        itemView.post(() -> {
+            hideControlsNow(itemView);
+            if (HELD_ROWS.add(itemView)) {
+                itemView.addOnLayoutChangeListener(
+                        (row, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                            if (hideControlsNow(row)) layOutAgain(row);
+                        });
+            }
+        });
+    }
+
+    /**
+     * Also runs on every layout of the row. TikTok shows both controls again from several places
+     * after the bind (setHateVisibility once the sheet settles, the like state on every like), which
+     * left the top comment with its thumbs down. A GONE view shown again always lays its row out, so
+     * this puts it back before that frame draws, whichever place wrote it. True when one went.
+     */
+    private static boolean hideControlsNow(View itemView) {
+        boolean hid = hidesLikeCount() && hideControl(commentControl(itemView, LIKE_COUNT_IDS));
+        hid = (hidesAvatars() && hideControl(commentControl(itemView, AVATAR_IDS))) || hid;
+        return (hidesThumbsDown() && hideControl(commentControl(itemView, DISLIKE_BUTTON_IDS))) || hid;
+    }
+
+    /**
+     * The row's own layout just placed the heart beside a count that's now gone, and no request made
+     * from here can fix that: the row clears it as its layout ends, and the framework drops a GONE
+     * view's in a window's pass. A scroll lays rows out outside that pass altogether. So the row gets
+     * its second layout here, in the bounds it already has.
+     */
+    private static void layOutAgain(View row) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(row.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(row.getHeight(), View.MeasureSpec.EXACTLY));
+        row.layout(row.getLeft(), row.getTop(), row.getRight(), row.getBottom());
+    }
+
+    private static boolean hidesLikeCount() {
+        return Settings.HIDE_COMMENT_LIKE_COUNT.get();
+    }
+
+    private static boolean hidesThumbsDown() {
+        return Settings.HIDE_COMMENT_DISLIKE.get() && !Settings.BLOCK_FROM_COMMENT.get();
+    }
+
+    private static boolean hidesAvatars() {
+        return Settings.HIDE_COMMENT_AVATARS.get();
+    }
+
+    private static boolean hideControl(View control) {
+        if (control == null || control.getVisibility() == View.GONE) return false;
+        control.setVisibility(View.GONE);
+        return true;
+    }
+
+    /**
+     * Called as a comment cell is bound. {@code manager} is the bound {@code Comment} itself, or
+     * a state holder whose fields include it.
      */
     public static void registerCommentCell(View itemView, Object manager) {
         if (itemView == null || manager == null) {
@@ -325,6 +397,11 @@ public final class CommentTools {
         // and this is the only callback that says so.
         app.morphe.extension.tiktok.playback.PausePlayback.onCommentCellBound(itemView);
         CommentLikeTouchTarget.onCellBound(itemView);
+        // Here as well as in the posted pass: the picture changes the row's height, so it goes
+        // before the row's first layout instead of a frame after it.
+        if (hidesAvatars()) hideControl(commentControl(itemView, AVATAR_IDS));
+        hideRowControls(itemView);
+        if (AnimatedText.offered(Settings.ANIMATED_TEXT_COMMENTS)) animateCommentText(itemView, manager);
 
         boolean block = Settings.BLOCK_FROM_COMMENT.get();
         if (!block) {
@@ -340,10 +417,11 @@ public final class CommentTools {
             itemView.post(() -> releaseDislike(itemView));
         }
         boolean links = Settings.COMMENT_LINKS.get();
+        boolean fold = CommentFold.enabled();
         // The keyword filter judges a comment TikTok shows translated at its bind, and a cell it
         // collapsed gets its size back on a bind once the filter is off.
         boolean judging = TranslatedCommentFilter.active() || TranslatedCommentFilter.anyCollapsed();
-        if (!block && !links && !CommentSearch.enabled() && !judging) {
+        if (!block && !links && !fold && !CommentSearch.enabled() && !judging) {
             CommentSearch.onCellBound(itemView, null);
             return;
         }
@@ -359,8 +437,14 @@ public final class CommentTools {
             CommentSearch.onCellBound(itemView, comment);
             // Posted for the same reason the takeover is: the text view is not laid out while
             // the cell is being bound, and a link cannot be placed on a line that has no
-            // width yet.
-            if (links) itemView.post(() -> CommentLinks.apply(itemView, comment));
+            // width yet. Links go first: the fold no longer carries the whole comment, so
+            // Comment links would not find it, and "more" brings the links back with the rest.
+            if (links || fold) {
+                itemView.post(() -> {
+                    if (links) CommentLinks.apply(itemView, comment);
+                    if (fold) CommentFold.apply(itemView, comment);
+                });
+            }
             if (!block) {
                 return;
             }
@@ -390,9 +474,11 @@ public final class CommentTools {
     public static void onCommentListLoaded(Object commentItemList) {
         boolean byWord = Settings.COMMENT_KEYWORD_FILTER.get();
         boolean media = Settings.HIDE_COMMENT_MEDIA.get();
+        boolean voice = Settings.HIDE_VOICE_COMMENTS.get();
+        boolean spam = Settings.HIDE_SPAM_COMMENTS.get();
         boolean polls = Settings.HIDE_COMMENT_POLLS.get();
         boolean previews = Settings.HIDE_COMMENT_REPLY_PREVIEWS.get();
-        if ((!byWord && !media && !polls && !previews) || commentItemList == null) {
+        if ((!byWord && !media && !voice && !spam && !polls && !previews) || commentItemList == null) {
             return;
         }
 
@@ -403,7 +489,7 @@ public final class CommentTools {
             if (previews) {
                 clearReplyPreviews(commentItemList);
             }
-            if (!byWord && !media) {
+            if (!byWord && !media && !voice && !spam) {
                 return;
             }
 
@@ -416,7 +502,7 @@ public final class CommentTools {
                     ? app.morphe.extension.tiktok.feedfilter.KeywordRules.parse(
                             Settings.COMMENT_BLOCKED_NAME_KEYWORDS.get())
                     : List.of();
-            if (keywords.isEmpty() && users.isEmpty() && nameKeywords.isEmpty() && !media) {
+            if (keywords.isEmpty() && users.isEmpty() && nameKeywords.isEmpty() && !media && !voice && !spam) {
                 return;
             }
 
@@ -427,9 +513,9 @@ public final class CommentTools {
 
             // Looked up once for the page, not once per comment: two reflective calls into
             // TikTok's account service.
-            String self = media ? signedInUserId() : null;
+            String self = media || voice || spam ? signedInUserId() : null;
 
-            int removed = filterComments((List<?>) itemsObject, keywords, users, nameKeywords, media, self);
+            int removed = filterComments((List<?>) itemsObject, keywords, users, nameKeywords, media, voice, spam, self);
             if (removed > 0) {
                 final int count = removed;
                 Logger.printDebug(() -> "Comment filter removed " + count + " comment(s)");
@@ -763,7 +849,7 @@ public final class CommentTools {
         try {
             View cell = cellOf(touched);
             if (cell == null) {
-                Utils.showToastShort(L10n.t("Couldn't read who posted this comment. Open their profile and block them there."));
+                Utils.showToastShort(L10n.t("Can't tell who wrote this. Block them on their profile."));
                 return;
             }
             toggleBlock(cell);
@@ -941,7 +1027,7 @@ public final class CommentTools {
         }
         Object user = comment == null ? null : Reflect.property(comment, "getUser", "user");
         if (user == null) {
-            Utils.showToastShort(L10n.t("Couldn't read who posted this comment. Open their profile and block them there."));
+            Utils.showToastShort(L10n.t("Can't tell who wrote this. Block them on their profile."));
             return;
         }
 
@@ -953,7 +1039,7 @@ public final class CommentTools {
                         Reflect.string(user, "getNickname", "nickname")),
                 Reflect.string(comment, "getCid", "cid"));
         if (!author.isUsable()) {
-            Utils.showToastShort(L10n.t("Couldn't read who posted this comment. Open their profile and block them there."));
+            Utils.showToastShort(L10n.t("Can't tell who wrote this. Block them on their profile."));
             return;
         }
 
@@ -967,7 +1053,7 @@ public final class CommentTools {
         if (author.uid != null && BLOCKED_UIDS.contains(blockKey(author.uid))) {
             unblock(cell, author, flight);
         } else {
-            block(cell, author, flight);
+            block(cell, user, author, flight);
         }
     }
 
@@ -976,7 +1062,7 @@ public final class CommentTools {
         return blockKey(author.uid != null ? author.uid : "sec:" + author.secUid);
     }
 
-    private static void block(View cell, VideoAuthor author, String flight) {
+    private static void block(View cell, Object user, VideoAuthor author, String flight) {
         // The account that blocks is the one signed in at the tap, whatever happens meanwhile.
         String key = author.uid == null ? null : blockKey(author.uid);
         BlockAuthorService.block(author, result -> {
@@ -990,8 +1076,12 @@ public final class CommentTools {
             if (key != null) {
                 BLOCKED_UIDS.add(key);
             }
-            // The cell reads its current comment, so a recycled row is never mis-styled.
+            // The cell reads its current comment, so a recycled row is never mis-styled. A row
+            // that outlasts the removal below stays dimmed and a second tap still unblocks.
             applyBlockedEverywhere();
+            // Their comments leave the open list, as they do for a block from the comment's menu
+            // (#314). Undo doesn't bring them back until the sheet opens again, same as there.
+            CommentMenuBlock.removeComments(user);
 
             View root = cell.getRootView();
             BlockAuthorOverlay.showUndoBanner(root instanceof ViewGroup ? (ViewGroup) root : null,
@@ -1038,7 +1128,7 @@ public final class CommentTools {
             List<app.morphe.extension.tiktok.feedfilter.KeywordRules.Rule> keywords,
             List<String> users,
             List<app.morphe.extension.tiktok.feedfilter.KeywordRules.Rule> nameKeywords,
-            boolean media, String self) {
+            boolean media, boolean voice, boolean spam, String self) {
         int removed = 0;
         Iterator<?> iterator = comments.iterator();
         while (iterator.hasNext()) {
@@ -1047,7 +1137,7 @@ public final class CommentTools {
                 continue;
             }
 
-            if (matches(comment, keywords, users, nameKeywords, media, self)) {
+            if (matches(comment, keywords, users, nameKeywords, media, voice, spam, self)) {
                 try {
                     iterator.remove();
                     removed++;
@@ -1060,7 +1150,7 @@ public final class CommentTools {
 
             Object replies = Reflect.property(comment, "getReplyComments", "replyComments");
             if (replies instanceof List) {
-                removed += filterComments((List<?>) replies, keywords, users, nameKeywords, media, self);
+                removed += filterComments((List<?>) replies, keywords, users, nameKeywords, media, voice, spam, self);
             }
         }
         return removed;
@@ -1070,17 +1160,25 @@ public final class CommentTools {
             List<app.morphe.extension.tiktok.feedfilter.KeywordRules.Rule> keywords,
             List<String> users,
             List<app.morphe.extension.tiktok.feedfilter.KeywordRules.Rule> nameKeywords,
-            boolean media, String self) {
+            boolean media, boolean voice, boolean spam, String self) {
         // Your own stickers and images stay. Hiding comments with pictures is about what other
         // people post, and having your own disappear from a thread you are in reads as the
-        // comment having failed to send.
+        // comment having failed to send. The same goes for your own voice comments.
         if (media && hasMedia(comment) && !isOwnComment(comment, self)) {
+            return true;
+        }
+        if (voice && hasVoice(comment) && !isOwnComment(comment, self)) {
             return true;
         }
 
         String text = Reflect.string(comment, "getText", "text");
         // Plain phrases as before, plus "a" & "b" and "a" !& "b".
         if (app.morphe.extension.tiktok.feedfilter.KeywordRules.anyMatches(keywords, text)) {
+            return true;
+        }
+
+        if (spam && SpamComments.looksLikeSpam(text)
+                && !isVouchedFor(comment) && !isOwnComment(comment, self)) {
             return true;
         }
 
@@ -1109,6 +1207,17 @@ public final class CommentTools {
      * the model: the attached images, a sticker struct, and the post items a text-on-image
      * comment is built from.
      */
+    /**
+     * Whether TikTok shows this comment with the creator's backing: pinned or liked by them, or
+     * carrying a label, which is how the creator's own replies are marked. The spam filter keeps
+     * these, so a creator pointing to their own bio for part 2 still shows.
+     */
+    private static boolean isVouchedFor(Object comment) {
+        return Boolean.TRUE.equals(Reflect.property(comment, "isAuthorPin", "authorPin"))
+                || Boolean.TRUE.equals(Reflect.property(comment, "isAuthorDigged", "isAuthorDigged"))
+                || Reflect.string(comment, "getLabelText", "labelText") != null;
+    }
+
     /**
      * Whether this comment was written by the account that is signed in.
      *
@@ -1161,6 +1270,24 @@ public final class CommentTools {
         return Reflect.property(comment, "getStickerStruct", "stickerStruct") != null;
     }
 
+    /**
+     * Whether a comment is a voice recording. TikTok's own test, in getIsAudioContained: the
+     * audio struct names an uploaded clip or, for one still sending, a file on the phone. An
+     * audio struct with neither is not a voice comment, and getCommentMediaType agrees.
+     */
+    private static boolean hasVoice(Object comment) {
+        Object audio = Reflect.property(comment, "getAudioStruct", "audioStruct");
+        if (audio == null) {
+            return false;
+        }
+        String vid = Reflect.string(audio, "getVid", "vid");
+        if (vid != null && !vid.isEmpty()) {
+            return true;
+        }
+        String localPath = Reflect.string(audio, "getLocalPath", "localPath");
+        return localPath != null && !localPath.isEmpty();
+    }
+
     // ---- model access ------------------------------------------------------------------
 
     /*
@@ -1171,14 +1298,49 @@ public final class CommentTools {
     private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Object[]> COMMENT_FIELDS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** The bound comment is the manager field whose value answers to {@code getCid}. */
+    /* Classes the bind handed over as the comment itself rather than as a holder of one. */
+    private static final Set<Class<?>> COMMENT_TYPES =
+            Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean>());
+
+    /**
+     * Animated comments (#606): the comment's own words wear Animated text's pick. Posted like
+     * the links and the fold, the text isn't set during the bind, and ahead of them, since the
+     * fold no longer carries the whole comment.
+     */
+    private static void animateCommentText(View cell, Object manager) {
+        try {
+            Object comment = findComment(manager);
+            String raw = comment == null ? null : Reflect.string(comment, "getText", "text");
+            if (raw == null || raw.trim().isEmpty()) return;
+            cell.post(() -> {
+                try {
+                    TextView words = CommentFold.commentText(cell, raw);
+                    if (words != null) AnimatedText.wearChosen(words, AnimatedText.COMMENTS);
+                } catch (Throwable ex) {
+                    Logger.printException(() -> "Could not animate a comment's text", ex);
+                }
+            });
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not animate a comment's text", ex);
+        }
+    }
+
+    /**
+     * The bound comment: the object itself when it answers to {@code getCid} and {@code getUser}
+     * (the cell bind hands the comment over directly), otherwise the manager field whose value does.
+     */
     private static Object findComment(Object manager) throws IllegalAccessException {
+        if (COMMENT_TYPES.contains(manager.getClass())) return manager;
         // The field and the class of the comment the scan found in it: a value of that class has
         // already answered both checks, and any other value goes through the scan again.
         Object[] known = COMMENT_FIELDS.get(manager.getClass());
         if (known != null) {
             Object value = ((Field) known[0]).get(manager);
             if (value != null && value.getClass() == known[1]) return value;
+        }
+        if (Reflect.string(manager, "getCid", "cid") != null && hasMethod(manager.getClass(), "getUser")) {
+            COMMENT_TYPES.add(manager.getClass());
+            return manager;
         }
         Class<?> type = manager.getClass();
         while (type != null && type != Object.class) {

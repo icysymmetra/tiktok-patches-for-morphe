@@ -6,8 +6,9 @@
  */
 package app.morphe.patches.tiktok.interaction.sharesheet
 
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.inbox.MainActivityOnCreateFingerprint
@@ -35,9 +36,11 @@ val shareSheetToolsPatch = bytecodePatch(
         hookFinishedChannelRow()
         hookShareModes()
         hookShareContactBinds()
+        hookCommentSendToRow()
+        hookNewGroupButtonToggle()
         hookSharePanel()
         addOwnedShareAction(SHARE_BLOCK_AUTHOR)
-        hookShareButtonTap()
+        hookShareButtonTap { classDefByOrNull(it) }
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,
             "invoke-static {}, " +

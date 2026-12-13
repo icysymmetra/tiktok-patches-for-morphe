@@ -21,7 +21,6 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 28)
 public class BuildNamesTest {
     private static final String PACKAGE = "com.zhiliaoapp.musically";
-    private static final String PINEDRAMA = "com.ss.android.ttmd.video";
 
     @After
     public void tearDown() {
@@ -42,21 +41,6 @@ public class BuildNamesTest {
         assertNull(BuildNames.entryName("47.4.3:g8a", "47.4"));
         assertNull(BuildNames.entryName("47.4.3:g8a", "47.4.31"));
         assertNull(BuildNames.entryName("47.4.3:g8a", "147.4.3"));
-    }
-
-    /**
-     * PineDrama reports TikTok's version names with a resource table of its own: 76 of the 82
-     * view groups name an unrelated view or nothing there. A build's name never resolves in it,
-     * even when its version matches; a real name still does (#156).
-     */
-    @Test
-    public void aBuildsNameResolvesInTikTokAlone() {
-        BuildNames.setRunningAppForTests(PINEDRAMA, "47.4.3");
-        assertNull(BuildNames.entryName("47.4.3:g8a"));
-        assertEquals("desc", BuildNames.entryName("desc"));
-
-        BuildNames.setRunningAppForTests(PACKAGE, "47.4.3");
-        assertEquals("g8a", BuildNames.entryName("47.4.3:g8a"));
     }
 
     @Test

@@ -61,8 +61,8 @@ class CommentMenuBlockAnchorsTest {
             // menu's Report icon and the Block action answers the same getter.
             val icon = commentMenuBlockIcon(items, reportActions, blockAction)
             assertEquals("${apk.name}: the block glyph is an app resource", 0x7f, icon ushr 24)
-            // 47.4.3 asks User.isBlock() and returns 0x7f010062 when blocked.
-            assertEquals("${apk.name}: the not-blocked glyph", mapOf("47.4.3" to 0x7f01002c)[Fixtures.versionOf(apk)], icon)
+            // 47.5.3 asks User.isBlock() and returns 0x7f010062 when blocked, as 47.4.3 did.
+            assertEquals("${apk.name}: the not-blocked glyph", mapOf("48.1.3" to 0x7f01002c)[Fixtures.versionOf(apk)], icon)
             assertNotEquals("${apk.name}: the block glyph is not Report's", items.reportRowIcon(), icon)
 
             // The hook: the icon, then the rows through the extension and back into the parameter,
@@ -88,8 +88,10 @@ class CommentMenuBlockAnchorsTest {
 
             // The Report row's class: the six-argument constructor and the fields the extension reads.
             val instructions = items.implementation!!.instructions.toList()
+            // 47.9.3 loads the key with const-string/jumbo.
             val reportAt = instructions.indexOfFirst {
-                it.opcode == Opcode.CONST_STRING && it.getReference<StringReference>()?.string == "report"
+                (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                    it.getReference<StringReference>()?.string == "report"
             }
             val rowType = (reportAt downTo 0).map { instructions[it] }
                 .first { it.opcode == Opcode.NEW_INSTANCE }.getReference<TypeReference>()!!.type

@@ -34,14 +34,14 @@ class LocalProfileAppearanceBridgeTypesTest {
     }
 
     @Test fun `every owned bridge passes the verifier's argument and return typing`() {
-        val bridges = listOf(legacyAppearanceBridge(legacyGetter, original), nicknameAddNameBridge(), nicknameCachedBridge(),
-            noticeAppearanceBridge(getter)) +
+        val bridges = listOf(legacyAppearanceBridge(legacyGetter, original, "yr"), nicknameAddNameBridge(), nicknameCachedBridge(),
+            noticeAppearanceBridge(getter), nicknameMeasuredBridge("LJJLL")) +
             listOf(NICKNAME_OWNER, NAVBAR_NICKNAME_OWNER).flatMap { owner ->
                 listOf(nicknameAppearanceBridge(getter, owner), nicknameRenderBridge(owner), nicknameBeginBridge(getter, owner),
                     nicknameAppendBridge(getter, owner))
             } +
             listOf(NICKNAME_REPAINT, NAVBAR_NICKNAME_REPAINT, NAVBAR_ADD_NAME_REPAINT).map { nicknameCurrentBridge(getter, it) }
-        assertEquals(15, bridges.size)
+        assertEquals(16, bridges.size)
         for (bridge in bridges) {
             assertEquals("${bridge.definingClass}->${bridge.name}", emptyList<BridgeTypeFlow.Problem>(), BridgeTypeFlow.check(bridge))
         }

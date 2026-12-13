@@ -10,6 +10,9 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
+import com.ss.android.ugc.aweme.feed.component.BlockAuthorComponent.BlockUserEvent;
+import com.ss.android.ugc.aweme.feed.component.BlockAuthorComponent.UnblockUserEvent;
+import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -38,6 +41,8 @@ public class BlockFeedAdvanceTest {
         Settings.BLOCK_AUTHOR_BUTTON.save(false);
         Settings.NOT_INTERESTED_BUTTON.save(false);
         CurrentVideoAuthor.resetForTests();
+        BlockUserEvent.POSTED.clear();
+        UnblockUserEvent.POSTED.clear();
         owner = Robolectric.buildActivity(Activity.class).setup().visible().windowFocusChanged(true);
         Utils.setContext(owner.get());
         Utils.setActivity(owner.get());
@@ -72,6 +77,8 @@ public class BlockFeedAdvanceTest {
         dismiss.setAccessible(true);
         dismiss.invoke(null);
         CurrentVideoAuthor.resetForTests();
+        BlockUserEvent.POSTED.clear();
+        UnblockUserEvent.POSTED.clear();
         Utils.setActivity(null);
         owner.close();
     }
@@ -131,6 +138,8 @@ public class BlockFeedAdvanceTest {
         settleRequest();
         assertEquals(java.util.List.of("creator:1"), service.calls);
         assertEquals(1, pager.advances);
+        assertEquals("TikTok's own block event goes out once, for the feed's clean-up", 1, BlockUserEvent.POSTED.size());
+        assertEquals("creator", BlockUserEvent.POSTED.get(0).LIZ.getUid());
         ViewGroup root = owner.get().findViewById(android.R.id.content);
         TextView chip = (TextView) root.getChildAt(root.getChildCount() - 1);
         assertEquals("Unblock", chip.getText().toString());
@@ -140,6 +149,8 @@ public class BlockFeedAdvanceTest {
         settleRequest();
         assertEquals(java.util.List.of("creator:1", "creator:0"), service.calls);
         assertEquals(1, pager.advances);
+        assertEquals("the Undo takes the account off TikTok's blocked list too", 1, UnblockUserEvent.POSTED.size());
+        assertEquals("creator", UnblockUserEvent.POSTED.get(0).LIZ.getUid());
     }
 
     @Test public void rejectedAndUnreadableRepliesNeverAdvance() throws Exception {
@@ -151,6 +162,7 @@ public class BlockFeedAdvanceTest {
         tapBlock();
         settleRequest();
         assertEquals(0, pager.advances);
+        assertTrue("no block event without TikTok's yes", BlockUserEvent.POSTED.isEmpty());
         ViewGroup root = owner.get().findViewById(android.R.id.content);
         assertEquals(1, root.getChildCount()); // Only the native pager, no success chip.
     }
@@ -162,6 +174,54 @@ public class BlockFeedAdvanceTest {
         settleRequest();
         assertEquals(java.util.List.of("creator:1"), service.calls);
         assertEquals(0, pager.advances);
+    }
+
+    /** A block from the share sheet over the feed: the feed moves once the sheet has closed (#449). */
+    @Test public void aShareSheetBlockMovesTheFeedOnceTheSheetHasClosed() {
+        owner.windowFocusChanged(false);
+        assertNull("the overlay's capture still needs the feed's focus", BlockFeedAdvance.capture(CurrentVideoAuthor.get()));
+        BlockFeedAdvance pending = BlockFeedAdvance.captureUnderSheet(CurrentVideoAuthor.get());
+        assertNotNull(pending);
+        assertFalse("nothing moves while the sheet is up", pending.advance());
+        assertFalse(pending.advance());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, pager.advances);
+        owner.windowFocusChanged(true);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, pager.advances);
+        assertEquals(4, pager.current);
+        assertFalse(pending.advance());
+        owner.windowFocusChanged(false);
+        owner.windowFocusChanged(true);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("one wait, one move", 1, pager.advances);
+    }
+
+    @Test public void aShareSheetLeftOpenPastTheWaitLeavesTheFeedWhereItIs() {
+        owner.windowFocusChanged(false);
+        BlockFeedAdvance pending = BlockFeedAdvance.captureUnderSheet(CurrentVideoAuthor.get());
+        assertFalse(pending.advance());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(BlockFeedAdvance.SHEET_WAIT_MS + 1, TimeUnit.MILLISECONDS);
+        owner.windowFocusChanged(true);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(pending.advance());
+        assertEquals(0, pager.advances);
+    }
+
+    @Test public void aSwipeWhileTheSheetClosesIsNotSkippedAgain() {
+        owner.windowFocusChanged(false);
+        BlockFeedAdvance pending = BlockFeedAdvance.captureUnderSheet(CurrentVideoAuthor.get());
+        assertFalse(pending.advance());
+        pager.current++;
+        owner.windowFocusChanged(true);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, pager.advances);
+    }
+
+    @Test public void aShareSheetForAnotherVideoNeverMovesTheFeed() {
+        owner.windowFocusChanged(false);
+        assertNull(BlockFeedAdvance.captureUnderSheet(new VideoAuthor("creator", null, null, "elsewhere")));
+        assertNull(BlockFeedAdvance.captureUnderSheet(null));
     }
 
     private static void tapBlock() throws Exception {

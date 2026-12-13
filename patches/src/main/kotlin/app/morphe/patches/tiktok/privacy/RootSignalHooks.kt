@@ -5,13 +5,10 @@
 package app.morphe.patches.tiktok.privacy
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.guardAtEntry
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -87,7 +84,7 @@ internal fun Method.isRootSignal(signal: RootSignal, owner: ClassDef): Boolean {
 }
 
 internal class RootSignalFingerprint(signal: RootSignal) : Fingerprint(
-    strings = signal.markers.map { string(it, StringComparisonType.CONTAINS) },
+    strings = signal.markers,
     parameters = signal.parameters,
     returnType = signal.returnType,
     custom = { method, owner -> method.isRootSignal(signal, owner) },
@@ -108,7 +105,7 @@ internal fun MutableMethod.guardRootSignal(signal: RootSignal) {
     guardAtEntry(ROOT, "invoke-static {}, $ROOT_GUARD->hideRoot()Z", answer)
 }
 
-internal fun BytecodePatchContext.hookRootSignals() {
+internal fun hookRootSignals() {
     // Resolve all five before changing any. A collision or missing ABI aborts the patch.
     val matches = RootSignal.entries.associateWith { signal ->
         singleRootSignal(signal, RootSignalFingerprint(signal).matchAllOrNull().orEmpty())

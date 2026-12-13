@@ -1,3 +1,26 @@
+## 0.10.0 (2026-11-11)
+
+* **TikTok:** keep Burn-in guard's restore and tap notes in step with the screen, closes [#191](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/191)
+* **TikTok:** refine Simplified Chinese translations
+
+
+* **TikTok:** make Burn-in guard ignore scrolling and fix the 47.4.3 rail column, closes [#191](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/191)
+
+## 0.9.0 (2026-11-10)
+
+* **build:** verify Linux tools and generate release metadata
+* **build:** verify the official Patcher 2.0 package
+* **TikTok:** preserve comment editor libraries and recycled video layout
+* **TikTok:** preserve widget lift after native strip height reset, closes [#195](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/195)
+* **TikTok:** prevent download quality recursion and capture menu stalls
+* **TikTok:** reject stale comment responses across videos
+* **TikTok:** repair comment links, share persistence and cover transitions, closes [#3](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/3) [#158](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/158) [#195](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/195) [#204](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/204)
+* **TikTok:** retain Java-loaded libraries used by photo comments, closes [#201](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/201) [#201](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/201)
+* **TikTok:** settle see-through bar layout before drawing, closes [#195](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/195)
+
+
+* **TikTok:** add expanded 47.4.3 patches on Patcher 2.0
+
 ## 0.8.1 (2026-10-15)
 
 * **TikTok:** avoid final-field writes when rejecting cached posts

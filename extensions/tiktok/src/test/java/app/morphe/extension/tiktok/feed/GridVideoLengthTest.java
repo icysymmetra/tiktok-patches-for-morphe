@@ -68,6 +68,26 @@ public class GridVideoLengthTest {
         @Override public String getAid() { return "1"; }
     }
 
+    /**
+     * TikTok Lite's Aweme (#588) has no getImageInfos or getPhotoModeTextInfo, so asking fails the
+     * way a missing method does on the phone, and a photo post says so through isImage.
+     */
+    public static final class LiteCell extends Aweme {
+        final Clip video;
+        final boolean image;
+        LiteCell(Clip video, boolean image) {
+            this.video = video;
+            this.image = image;
+        }
+        public Object getVideo() { return video; }
+        public boolean isImage() { return image; }
+        @Override public List getImageInfos() { throw new NoSuchMethodError("getImageInfos"); }
+        @Override public PhotoModeImageInfo getPhotoModeImageInfo() { return null; }
+        @Override public PhotoModeTextInfo getPhotoModeTextInfo() { throw new NoSuchMethodError("getPhotoModeTextInfo"); }
+        @Override public long getCreateTime() { return POSTED; }
+        @Override public String getAid() { return "1"; }
+    }
+
     private Locale locale;
     private TimeZone zone;
     private boolean publishDateEnabled;
@@ -136,6 +156,13 @@ public class GridVideoLengthTest {
         assertNull(GridVideoLength.gridLength("not a video"));
         assertNull(GridVideoLength.gridLength(null));
         assertEquals("12.3K", ProfileGridCount.text("12.3K", Cell.video(0)));
+    }
+
+    @Test public void aTikTokLiteVideoGetsItsLengthAndALitePhotoPostNone() {
+        Settings.VIDEO_LENGTH_ON_GRID.save(true);
+        assertEquals("12.3K\n0:42", ProfileGridCount.text("12.3K", new LiteCell(new Clip(42_000), false)));
+        assertNull("a photo post's length is its sound's",
+                GridVideoLength.gridLength(new LiteCell(new Clip(15_000), true)));
     }
 
     @Test public void pauseAndAMissingPatchLeaveTheCountAlone() {

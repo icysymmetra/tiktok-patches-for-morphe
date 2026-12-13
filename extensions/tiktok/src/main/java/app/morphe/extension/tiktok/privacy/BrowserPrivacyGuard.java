@@ -16,6 +16,7 @@ import android.webkit.WebView;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.follow.VerifyTraffic;
 import app.morphe.extension.tiktok.settings.Settings;
 
 import java.lang.ref.WeakReference;
@@ -66,10 +67,20 @@ public final class BrowserPrivacyGuard {
      * the puzzle CAPTCHA's folder there is trusted: that's what LIVEs and the Shop open
      * (lf16-cdn-tos.tiktokcdn-us.com/obj/static-tx/oec-captcha-ttweb/..., read off a 47.1.4 LIVE
      * on 2026-10-11). The puzzle answers TikTok through its bridge, so withholding it there left
-     * a check that could never pass (#87).
+     * a check that could never pass (#87). 48.1.3 serves the same frontend from two more folders,
+     * for its va, sg and in regions: sf16-website-login.neutral.ttwstatic.com under
+     * tiktok_web_login_static, and sf16-website-login.neutral.tiktokcdn-eu.com under
+     * tiktok_web_login_static_eu (#612). Outside the US those were the puzzle's pages, and the
+     * bridge was withheld from them.
      */
-    private static final String[] STATIC_CDN_DOMAINS = {"tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com"};
-    private static final String STATIC_FRONTEND = "/obj/static-tx/oec-captcha-ttweb/";
+    private static final String[] STATIC_CDN_DOMAINS = {
+            "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "ttwstatic.com",
+    };
+    private static final String[] STATIC_FRONTENDS = {
+            "/obj/static-tx/oec-captcha-ttweb/",
+            "/obj/tiktok_web_login_static/oec-captcha-ttweb/",
+            "/obj/tiktok_web_login_static_eu/oec-captcha-ttweb/",
+    };
 
     /** How long a request thread waits for the decision to reach the WebView's own thread. */
     private static final long DECISION_WAIT_MS = 250;
@@ -232,13 +243,21 @@ public final class BrowserPrivacyGuard {
             Logger.printInfo(() -> "Browser privacy guard: JavaScript bridge "
                     + (allowed ? "restored for " : "withheld from ") + destination);
         }
+        if (enabled && VerifyTraffic.isVerifyPage(url)) {
+            if (allowed) {
+                VerifyTraffic.letThrough("Protect external pages in TikTok's browser left the puzzle page TikTok's bridge");
+            } else {
+                VerifyTraffic.changed("Protect external pages in TikTok's browser withheld TikTok's bridge from a puzzle page it doesn't know");
+            }
+        }
     }
 
     private static boolean isEnabled() {
         return Utils.getContext() != null && Settings.BLOCK_WEBVIEW_JS_INTERFACES.get();
     }
 
-    static boolean isTrustedAppPage(String url) {
+    /** Whether {@code url} is one of TikTok's own pages. Use system font reads it too. */
+    public static boolean isTrustedAppPage(String url) {
         if (url == null) return false;
         final Uri parsed;
         try {
@@ -274,7 +293,15 @@ public final class BrowserPrivacyGuard {
      * those to resolve: plain characters, no escapes, no empty or dot segment.
      */
     private static boolean isStaticFrontend(String path) {
-        if (path == null || !path.startsWith(STATIC_FRONTEND) || path.contains("//")) return false;
+        if (path == null || path.contains("//")) return false;
+        boolean frontend = false;
+        for (String folder : STATIC_FRONTENDS) {
+            if (path.startsWith(folder)) {
+                frontend = true;
+                break;
+            }
+        }
+        if (!frontend) return false;
         if (!path.matches("[A-Za-z0-9._~/-]+")) return false;
         for (String segment : path.split("/")) {
             if (segment.equals(".") || segment.equals("..")) return false;

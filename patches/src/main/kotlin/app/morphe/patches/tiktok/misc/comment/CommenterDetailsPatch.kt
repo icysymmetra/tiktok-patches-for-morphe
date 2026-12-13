@@ -11,7 +11,7 @@ package app.morphe.patches.tiktok.misc.comment
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -26,6 +26,7 @@ import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.util.namedRegisters
+import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -97,7 +98,7 @@ val commenterDetailsPatch = bytecodePatch(
     category("Comments")
     dependsOn(settingsPatch, sharedExtensionPatch)
 
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -174,19 +175,18 @@ val commenterDetailsPatch = bytecodePatch(
             )
         }
 
-        // The time: stamped right after each write. Highest first, so the earlier indexes hold.
+        // The time: stamped right after each write, with the comment read back from the cell's
+        // getter. Highest first, so the earlier indexes hold.
+        val timeGetter = CommentTimeWriteFingerprint.originalClassDef.commentGetter()
         CommentTimeWriteFingerprint.method.apply {
-            commentTimeSites().sortedByDescending { it.writeIndex }.forEach { site ->
+            commentTimeSites(timeGetter).sortedByDescending { it.writeIndex }.forEach { site ->
                 addInstructions(
                     site.writeIndex + 1,
-                    callThroughLocals(
-                        WHAT,
-                        "invoke-static",
-                        "$COMMENTER_DETAILS->onCommentTime(Ljava/lang/Object;$TEXT_VIEW)V",
-                        false,
-                        objectIn("v${site.commentRegister}"),
-                        objectIn("v${site.viewRegister}"),
-                    ),
+                    """
+                        invoke-virtual {p0}, $COMMENT_CELL->$timeGetter()$COMMENT_MODEL
+                        move-result-object v${site.commentRegister}
+                        invoke-static {v${site.commentRegister}, v${site.viewRegister}}, $COMMENTER_DETAILS->onCommentTime(Ljava/lang/Object;$TEXT_VIEW)V
+                    """,
                 )
             }
         }
@@ -201,7 +201,7 @@ internal data class ReplyLabelSite(val callIndex: Int, val textRegister: Int, va
 
 /**
  * Where one time view gets the comment's time: the setText at [writeIndex], on [viewRegister],
- * with [commentRegister] still holding the comment the time was read from.
+ * with [commentRegister] a local nothing reads after the write, free to read the comment back into.
  */
 internal data class TimeSite(val writeIndex: Int, val commentRegister: Int, val viewRegister: Int)
 
@@ -215,12 +215,20 @@ private fun Instruction.calls(owner: String, name: String) =
     getReference<MethodReference>()?.let { it.definingClass == owner && it.name == name } == true
 
 /** TikTok's static helper that colours a text view and writes its text: (I, I, TextView, CharSequence)V. */
+private val COLORED_TEXT_WRITE_SHAPE = listOf("I", "I", TEXT_VIEW, CHAR_SEQUENCE)
+
 private fun Instruction.isColoredTextWrite() =
     (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
         getReference<MethodReference>()?.let { reference ->
             reference.returnType == "V" &&
-                reference.parameterTypes.map(CharSequence::toString) == listOf("I", "I", TEXT_VIEW, CHAR_SEQUENCE)
+                reference.parameterTypes.map(CharSequence::toString) == COLORED_TEXT_WRITE_SHAPE
         } == true
+
+/** The register a colored text write hands over as [type]: the view or the text. No parameter is wide. */
+private fun Instruction.coloredWriteArgument(type: String): Int? {
+    val position = getReference<MethodReference>()?.parameterTypes?.map(CharSequence::toString)?.indexOf(type)
+    return position?.takeIf { it >= 0 }?.let { namedRegisters().getOrNull(it) }
+}
 
 private fun Instruction.isTextWrite() =
     opcode == Opcode.INVOKE_VIRTUAL &&
@@ -245,7 +253,7 @@ internal fun Method.isCommentNameWrite(): Boolean {
     val body = implementation ?: return false
     val name = body.registerCount - 1
     val helpers = body.instructions.filter { it.isColoredTextWrite() }
-    return helpers.size == 1 && helpers.single().namedRegisters().getOrNull(3) == name &&
+    return helpers.size == 1 && helpers.single().coloredWriteArgument(CHAR_SEQUENCE) == name &&
         body.instructions.none { writes(it, name) }
 }
 
@@ -260,7 +268,7 @@ internal fun Method.nameColorSite(): NameColorSite {
     val writes = instructions.indices.filter { instructions[it].isColoredTextWrite() }
     val call = writes.singleOrNull()
         ?: throw PatchException("$WHAT: expected one name write, found ${writes.size}.")
-    val view = instructions[call].namedRegisters().getOrNull(2)
+    val view = instructions[call].coloredWriteArgument(TEXT_VIEW)
         ?: throw PatchException("$WHAT: the name write names no view.")
     if (ControlFlow.of(this).normal[call] != listOf(call + 1) ||
         instructions.getOrNull(call + 1)?.opcode != Opcode.RETURN_VOID
@@ -311,9 +319,9 @@ internal fun Method.replyLabelSite(): ReplyLabelSite {
     val helpers = instructions.indices.filter { instructions[it].isColoredTextWrite() }
     val call = helpers.singleOrNull()
         ?: throw PatchException("$WHAT: expected one reply label write, found ${helpers.size}.")
-    val text = instructions[call].namedRegisters().getOrNull(3)
+    val text = instructions[call].coloredWriteArgument(CHAR_SEQUENCE)
         ?: throw PatchException("$WHAT: the reply label write names no text.")
-    val view = instructions[call].namedRegisters().getOrNull(2)
+    val view = instructions[call].coloredWriteArgument(TEXT_VIEW)
         ?: throw PatchException("$WHAT: the reply label write names no view.")
 
     val comment = body.registerCount - 1
@@ -335,22 +343,29 @@ internal fun Method.replyLabelSite(): ReplyLabelSite {
 }
 
 /**
- * Each place the cell writes a comment's time: `comment.getCreateTime()` read from a register
- * that a call answering a Comment just filled, then the first `TextView.setText(CharSequence)`
- * after it. The hook runs right after that write and reads the comment from the same register,
- * so nothing between the comment's load and the write may write the register, nothing outside
- * that stretch may jump into it, and the write has to fall through to the hook. A jump straight
- * to the instruction after the write skips the hook, which is the cell's own path for a missing
- * time view.
+ * Each place the cell writes a comment's time: `comment.getCreateTime()` on the comment the cell's
+ * own [getter] just answered, then the first `TextView.setText(CharSequence)` after it. The hook
+ * runs right after that write and asks the getter again, into a local nothing reads from there on,
+ * so it gets the comment the time was read from without needing a register to hold it across the
+ * write: 47.9.3 reuses the comment's register for a flag and a Context before its second layout's
+ * write. That getter call has to sit on every path to the write, the cell (p0) is never written,
+ * and the write has to fall through to the hook. A jump straight to the instruction after the
+ * write skips the hook, which is the cell's own path for a missing time view.
  */
-internal fun Method.commentTimeSites(): List<TimeSite> {
+internal fun Method.commentTimeSites(getter: String): List<TimeSite> {
     val instructions = implementation?.instructions?.toList()
         ?: throw PatchException("$WHAT: the time row has no code.")
     val reads = instructions.indices.filter {
         instructions[it].opcode == Opcode.INVOKE_VIRTUAL && instructions[it].calls(COMMENT_MODEL, "getCreateTime")
     }
     if (reads.isEmpty()) throw PatchException("$WHAT: the time row never reads a comment's time.")
+    val cell = p0Register
+    if (instructions.any { writes(it, cell) }) {
+        throw PatchException("$WHAT: the time row writes over the cell it reads the comment from.")
+    }
+    if (cell > 15) throw PatchException("$WHAT: the cell, v$cell, doesn't fit a short invoke.")
     val flow = ControlFlow.of(this)
+    val liveness = RegisterLiveness.of(this)
 
     return reads.map { read ->
         val comment = (instructions[read] as FiveRegisterInstruction).registerC
@@ -360,27 +375,36 @@ internal fun Method.commentTimeSites(): List<TimeSite> {
 
         val load = (read - 1 downTo 0).firstOrNull { writes(instructions[it], comment) }
             ?: throw PatchException("$WHAT: the comment at $read comes from nowhere.")
-        val source = instructions.getOrNull(load - 1)?.getReference<MethodReference>()
-        if (instructions[load].opcode != Opcode.MOVE_RESULT_OBJECT || source?.returnType != COMMENT_MODEL) {
-            throw PatchException("$WHAT: the comment at $read isn't one a call just answered.")
+        val source = instructions.getOrNull(load - 1)
+        val reference = source?.getReference<MethodReference>()
+        val fromGetter = source is FiveRegisterInstruction && source.opcode == Opcode.INVOKE_VIRTUAL &&
+            source.registerC == cell && reference != null && reference.definingClass == COMMENT_CELL &&
+            reference.name == getter && reference.returnType == COMMENT_MODEL && reference.parameterTypes.isEmpty()
+        if (instructions[load].opcode != Opcode.MOVE_RESULT_OBJECT || !fromGetter) {
+            throw PatchException("$WHAT: the comment at $read isn't the one the cell's $getter just answered.")
         }
-        if ((load + 1..write).any { writes(instructions[it], comment) }) {
-            throw PatchException("$WHAT: the comment's register is written before its time is shown at $write.")
-        }
-        instructions.indices.forEach { from ->
-            if (from in load..write) return@forEach
-            (flow.normal[from] + flow.exceptional[from]).forEach { to ->
-                if (to in load + 1..write) {
-                    throw PatchException("$WHAT: instruction $from jumps into the comment time write at $to.")
-                }
-            }
+        if (write in flow.reachableAvoiding(load - 1)) {
+            throw PatchException("$WHAT: the comment time write at $write is reached without the cell's comment read.")
         }
         if (flow.normal[write] != listOf(write + 1)) {
             throw PatchException("$WHAT: the comment time write at $write doesn't fall through to the hook.")
         }
-        if (comment > 15 || view > 15) {
-            throw PatchException("$WHAT: v$comment or v$view doesn't fit a short invoke.")
-        }
-        TimeSite(write, comment, view)
+        val live = liveness.liveInto(write + 1)
+        val local = (0 until minOf(cell, 16)).firstOrNull { it != view && it !in live }
+            ?: throw PatchException("$WHAT: no local is free after the comment time write at $write.")
+        if (view > 15) throw PatchException("$WHAT: v$view doesn't fit a short invoke.")
+        TimeSite(write, local, view)
     }
+}
+
+/** Every instruction reachable from the method's entry along paths that never run [avoided]. */
+private fun ControlFlow.reachableAvoiding(avoided: Int): Set<Int> {
+    val seen = mutableSetOf<Int>()
+    val pending = ArrayDeque<Int>()
+    if (avoided != 0) { seen += 0; pending += 0 }
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        (normal[at] + exceptional[at]).forEach { if (it != avoided && seen.add(it)) pending += it }
+    }
+    return seen
 }

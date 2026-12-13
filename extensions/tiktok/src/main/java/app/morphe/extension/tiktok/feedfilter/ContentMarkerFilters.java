@@ -345,6 +345,42 @@ public final class ContentMarkerFilters {
         }
     }
 
+    /**
+     * TikTok Subs posts only a creator's subscribers can watch, the ones with a lock on the grid
+     * (#219). Aweme's is_sub_only_video flag (isSubOnlyVideo on 47.4.3) is the whole test. These
+     * mostly sit on creator profiles, so the profile routes run this rule too.
+     */
+    public static class SubscriberOnlyFilter implements IFilter {
+        @Override
+        public boolean getEnabled() {
+            return Settings.HIDE_SUBSCRIBER_ONLY.get();
+        }
+
+        @Override
+        public boolean getFiltered(Aweme item) {
+            return Boolean.TRUE.equals(Reflect.property(item, "isSubOnlyVideo", "isSubOnlyVideo"));
+        }
+    }
+
+    /**
+     * The mini games tagged "Playable" that For You serves as posts (#486). TikTok marks one by
+     * its aweme type alone: its own check, the static Aweme to boolean that the Playable tag, the
+     * game preloader and the repost guard all ask, is getAwemeType() == 260.
+     */
+    public static class PlayableGameFilter implements IFilter {
+        static final int AWEME_TYPE_PLAYABLE = 260;
+
+        @Override
+        public boolean getEnabled() {
+            return Settings.HIDE_PLAYABLE_GAMES.get();
+        }
+
+        @Override
+        public boolean getFiltered(Aweme item) {
+            return item.getAwemeType() == AWEME_TYPE_PLAYABLE;
+        }
+    }
+
     /** Videos from verified accounts. */
     public static class VerifiedFilter implements IFilter {
         @Override

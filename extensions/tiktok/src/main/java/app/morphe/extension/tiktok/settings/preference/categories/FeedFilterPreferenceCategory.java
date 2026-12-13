@@ -20,10 +20,11 @@ import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.AdoptSeenVideoHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearSeenVideoHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.ImportSeenVideoHistoryPreference;
+import app.morphe.extension.tiktok.settings.preference.LocalWatchHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.SeenHistoryFilePreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.CreatorListPreference;
-import app.morphe.extension.tiktok.settings.preference.CalmFeedPresetPreference;
+import app.morphe.extension.tiktok.settings.preference.SearchTabChecklistPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 import app.morphe.extension.tiktok.feedfilter.AdvancedFeedRules;
@@ -58,7 +59,6 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         // Each patch's rows go behind its own flag. The page is reachable when any of them
         // is in the bundle, and a page reachable because of one of them must not offer the
         // others' settings, which would sit there doing nothing.
-        if (SettingsStatus.feedFilterEnabled) addQuickSetup(context);
         if (SettingsStatus.feedFilterEnabled) addAds(context);
         if (SettingsStatus.feedFilterEnabled) addKindsOfPost(context);
         if (SettingsStatus.feedFilterEnabled) addLimits(context);
@@ -66,31 +66,40 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         if (SettingsStatus.feedFilterEnabled) addWordsAndCountries(context);
         if (SettingsStatus.feedFilterEnabled && SettingsStatus.liveFeedFilterEnabled) addLiveFeed(context);
         if (SettingsStatus.seenVideoFilterEnabled) addSeenVideoRules(context);
-        if (SettingsStatus.feedFilterEnabled) addAdvanced(context);
+        // Offline videos and the count are hooked only by TikTok's own Feed filter (#48).
+        if (SettingsStatus.feedFilterEnabled && SettingsStatus.fullFeedFilterEnabled) addAdvanced(context);
     }
 
-    private void addQuickSetup(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Quick setup"));
-        addPreference(new CalmFeedPresetPreference(context));
-    }
 
     private void addKindsOfPost(Context context) {
         addPreference(new SectionHeadingPreference(context, "Kinds of post"));
         addPreference(new TogglePreference(
                 context,
-                "Hide TikTok Shop", "Hide TikTok Shop posts from the feed.",
+                "Hide TikTok Shop", "Hide TikTok Shop posts from the feed, and the shop buttons under captions.",
                 Settings.HIDE_SHOP
         ));
-        addPreference(new TogglePreference(
-                context,
-                "Hide TikTok Shop in search", "Hide the Products block and product cards in search results.",
-                Settings.HIDE_SEARCH_SHOP
-        ));
+        // TikTok Lite's Feed filter (#48) never sees search, the Friends tab or Following's order.
+        boolean full = SettingsStatus.fullFeedFilterEnabled;
+        if (full) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide TikTok Shop in search", "Hide the Products block and product cards in search results.",
+                    Settings.HIDE_SEARCH_SHOP
+            ));
+            addPreference(new SearchTabChecklistPreference(context));
+        }
         addPreference(new TogglePreference(
                 context,
                 "Hide LIVE videos", "Hide LIVE videos from the feed.",
                 Settings.HIDE_LIVE
         ));
+        addPreference(new InputTextPreference(context, "Keep LIVEs from these creators",
+                "With Hide LIVE videos on, these creators' LIVEs stay when TikTok sends them. "
+                        + "Separate handles or user IDs with commas.",
+                Settings.LIVE_KEPT_CREATORS)
+                .withCheck(CreatorExceptions::entryProblem)
+                .withNote(CreatorExceptions::conflictNote)
+                .withNameKeyboard());
         addPreference(new TogglePreference(context, "Hide LIVE replays", "Hide recorded LIVE broadcasts from the feed.", Settings.HIDE_LIVE_REPLAYS));
         addPreference(new TogglePreference(
                 context,
@@ -98,12 +107,20 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 "Uses TikTok's unpersonalized fill-in marker. Covers full batches and cached copies.",
                 Settings.HIDE_UNPERSONALIZED_FOR_YOU
         ));
-        addPreference(new TogglePreference(
-                context,
-                "Show only mutual friends on the Friends tab",
-                "On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.",
-                Settings.FRIENDS_MUTUALS_ONLY
-        ));
+        if (full) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show only mutual friends on the Friends tab",
+                    "On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.",
+                    Settings.FRIENDS_MUTUALS_ONLY
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Latest first on Following",
+                    "Play the Following feed newest post first. A newer post that loads later moves up to right after the video you're watching, and nothing you've already scrolled past moves. Ads and LIVEs keep their place.",
+                    Settings.FOLLOWING_LATEST_FIRST
+            ));
+        }
         addPreference(new TogglePreference(
                 context,
                 "Hide stories", "Hide stories from the feed.",
@@ -144,6 +161,18 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 "Hide playlist videos",
                 "Hide videos posted as part of a playlist.",
                 Settings.HIDE_PLAYLIST_VIDEOS
+        ));
+        addPreference(new TogglePreference(
+                context,
+                "Hide subscriber-only videos",
+                "Hide posts only a creator's subscribers can watch, the ones with a lock, on the feed and on profiles.",
+                Settings.HIDE_SUBSCRIBER_ONLY
+        ));
+        addPreference(new TogglePreference(
+                context,
+                "Hide playable games",
+                "Hide the mini games you can play right in the For You feed.",
+                Settings.HIDE_PLAYABLE_GAMES
         ));
         // A kind of post, not an ad: its summary says it goes even when the badge isn't paid.
         addPreference(new TogglePreference(context, "Filter location-tagged videos",
@@ -262,9 +291,36 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 .withSamplePreview(app.morphe.extension.tiktok.settings.L10n.t("Sample caption to test"),
                         app.morphe.extension.tiktok.feedfilter.KeywordRulePreview.MAX_SAMPLE_CHARS,
                         app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::result));
+        addPreference(new InputTextPreference(context, "Only show videos with these words",
+                "For You only. Separate words or phrases with commas, like #recipe, cooking. A "
+                        + "video stays only when its caption or hashtags match one, with the same "
+                        + "rules as Blocked caption words. A batch with no match keeps one video so "
+                        + "the feed keeps moving. Leave it empty to show everything.",
+                Settings.KEPT_CAPTION_WORDS)
+                .withCheck(app.morphe.extension.tiktok.feedfilter.KeywordRules::problem)
+                .withSamplePreview(app.morphe.extension.tiktok.settings.L10n.t("Sample caption to test"),
+                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview.MAX_SAMPLE_CHARS,
+                        app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::result));
         addPreference(new TogglePreference(context, "Match text stickers too",
                 "Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.",
                 Settings.BLOCKED_WORDS_IN_STICKERS));
+        if (SettingsStatus.promoSkipEnabled) {
+            // Skip promo lines (#493): the same list editor, matched against each caption line.
+            addPreference(new TogglePreference(context, "Skip promo lines",
+                    "Skips the part of a video where a caption line has a word from Promo words, "
+                            + "like a casino or promo code plug, and shows Undo. It reads the "
+                            + "video's own captions, so a video without any plays as usual.",
+                    Settings.SKIP_PROMO_LINES));
+            addPreference(new InputTextPreference(context, "Promo words",
+                    "Separate words or phrases with commas, like casino, promo code. Capital "
+                            + "letters don't matter, and \"a\" & \"b\" or \"a\" !& \"b\" work as "
+                            + "they do for Blocked caption words.",
+                    Settings.SKIP_PROMO_WORDS)
+                    .withCheck(app.morphe.extension.tiktok.feedfilter.KeywordRules::problem)
+                    .withSamplePreview(app.morphe.extension.tiktok.settings.L10n.t("Sample caption to test"),
+                            app.morphe.extension.tiktok.feedfilter.KeywordRulePreview.MAX_SAMPLE_CHARS,
+                            app.morphe.extension.tiktok.feedfilter.KeywordRulePreview::result));
+        }
         addPreference(new InputTextPreference(context, "Only from these countries",
                 "Separate country codes with commas, like GB, IE. Videos posted from anywhere "
                         + "else are hidden. Leave empty for all countries.",
@@ -353,6 +409,33 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         addPreference(new ClearSeenVideoHistoryPreference(context));
         int unowned = SeenVideoHistory.unownedCount();
         if (unowned > 0) addPreference(new AdoptSeenVideoHistoryPreference(context, unowned));
+        // Who posted a video and its caption come from the block button's record of the video.
+        if (SettingsStatus.blockAuthorEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep my own watch history",
+                    "Lists the videos you watch on this phone, with who posted each one and its caption. "
+                            + "It stays on your phone.",
+                    Settings.LOCAL_WATCH_HISTORY
+            ));
+            addPreference(new LocalWatchHistoryPreference(context));
+            addPreference(new TogglePreference(
+                    context,
+                    "Long press on For You opens my watch history",
+                    "Instead of these settings. The list has a button that brings you back here.",
+                    Settings.FOR_YOU_HOLD_OPENS_WATCH_HISTORY
+            ));
+            // The hold on Profile comes with the feed tab patch; For You's is in every bundle.
+            if (SettingsStatus.feedNavigationEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Long press on Profile opens my watch history",
+                        "Instead of TikTok's Watch history. A tap on Profile works as before. "
+                                + "If holding Profile switches accounts for you, this takes that press.",
+                        Settings.PROFILE_HOLD_OPENS_LOCAL_WATCH_HISTORY
+                ));
+            }
+        }
     }
 
     private void addAdvanced(Context context) {

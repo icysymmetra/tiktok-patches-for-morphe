@@ -507,7 +507,8 @@ public final class FeedCapture {
     static String plays(Aweme item) {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return "-";
-        long count = statistics.getPlayCount();
+        long count = VideoStats.plays(statistics);
+        if (count == VideoStats.UNREAD) return "-";
         if (count <= 0) return "0";
         if (count < 1_000L) return "1-999";
         if (count < 10_000L) return "1K+";

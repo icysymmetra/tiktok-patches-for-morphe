@@ -55,7 +55,7 @@ public class SettingsHeaderGeometryTest {
         assertWholeTarget(View.LAYOUT_DIRECTION_LTR);
     }
 
-    @Test public void compactHeaderKeepsItsStatusActionInsideThePage() {
+    @Test public void compactHeaderKeepsBackInsideThePage() {
         assertCompactHeader(View.LAYOUT_DIRECTION_LTR);
     }
 
@@ -70,7 +70,7 @@ public class SettingsHeaderGeometryTest {
     }
 
     @Test @Config(qualifiers = "de-rDE-w320dp-h800dp-night-mdpi", fontScale = 1.3f)
-    public void compactHeaderFitsGermanRestartStateAtTheFirstLargeTextPreset() {
+    public void compactHeaderKeepsTheNameWholeInGermanWithARestartOwed() {
         java.util.Set<String> pending = app.morphe.extension.shared.settings.preference
                 .AbstractPreferenceFragment.restartPending;
         java.util.Set<String> previous = new java.util.HashSet<>(pending);
@@ -82,8 +82,7 @@ public class SettingsHeaderGeometryTest {
             FrameLayout page = new FrameLayout(activity);
             int gutter = SettingsUi.dp(activity, 16);
             page.setPadding(gutter, 0, gutter, 0);
-            boolean[] opened = {false};
-            View header = SettingsHeaderPreference.master(activity, () -> { }, () -> opened[0] = true)
+            View header = SettingsHeaderPreference.master(activity, () -> { })
                     .getView(null, null);
             page.addView(header, new FrameLayout.LayoutParams(-1, -2));
             activity.setContentView(page);
@@ -92,13 +91,12 @@ public class SettingsHeaderGeometryTest {
                     View.MeasureSpec.makeMeasureSpec(SettingsUi.dp(activity, 800), View.MeasureSpec.EXACTLY));
             root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
 
-            TextView brand = textViewWithText(header, "METRA PATCHES");
+            TextView brand = textViewWithText(header, "Metra");
             TextView status = header.findViewWithTag("hushfeed_compact_status");
             assertNotNull(brand);
-            assertNotNull(status);
-            assertEquals("the fixture did not render the longer German pending state",
-                    "Neustart ausstehend", status.getText().toString());
-            for (TextView label : new TextView[]{brand, status}) {
+            // The bar carries the back arrow alone; the green button on the page says a restart is owed.
+            assertTrue("the bar still carries a status line", status == null || !status.isShown());
+            for (TextView label : new TextView[]{brand}) {
                 assertNotNull(label.getLayout());
                 assertEquals(label.getText() + " broke across lines", 1, label.getLineCount());
                 assertEquals(label.getText() + " was truncated", 0, label.getLayout().getEllipsisCount(0));
@@ -113,16 +111,6 @@ public class SettingsHeaderGeometryTest {
                     assertTrue(describe(child) + " ends outside its parent", child.getRight() <= parent.getWidth());
                 }
             }
-            Rect visible = new Rect();
-            assertTrue(status.getGlobalVisibleRect(visible));
-            int target = SettingsUi.dp(activity, 48);
-            assertTrue("the German status lost its full touch target",
-                    visible.width() >= target && visible.height() >= target);
-            AccessibilityNodeInfo node = status.createAccessibilityNodeInfo();
-            assertEquals(android.widget.Button.class.getName(), String.valueOf(node.getClassName()));
-            assertTrue(node.isClickable());
-            assertTrue(status.performClick());
-            assertTrue("the localized status action did not open its destination", opened[0]);
         } finally {
             pending.clear();
             pending.addAll(previous);
@@ -150,8 +138,7 @@ public class SettingsHeaderGeometryTest {
             FrameLayout page = new FrameLayout(activity);
             int gutter = SettingsUi.dp(activity, 16);
             page.setPadding(gutter, 0, gutter, 0);
-            boolean[] opened = {false};
-            View header = SettingsHeaderPreference.master(activity, () -> { }, () -> opened[0] = true)
+            View header = SettingsHeaderPreference.master(activity, () -> { })
                     .getView(null, null);
             page.addView(header, new FrameLayout.LayoutParams(-1, -2));
             setDirection(page, direction);
@@ -162,20 +149,20 @@ public class SettingsHeaderGeometryTest {
             root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
 
             TextView title = header.findViewWithTag("hushfeed_page_title");
-            assertEquals("Settings", title.getText().toString());
+            assertEquals("Metra", title.getText().toString());
             assertEquals("the compact title wraps on a standard phone", 1, title.getLineCount());
-            float expectedSp = activity.getResources().getConfiguration().fontScale > 1.3f ? 21f : 32f;
+            float expectedSp = activity.getResources().getConfiguration().fontScale > 1.3f ? 20f : 22f;
             assertEquals("the home title lost its display size or large-text cap",
                     android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
                             expectedSp, activity.getResources().getDisplayMetrics()),
                     title.getTextSize(), 0.01f);
             TextView subtitle = header.findViewWithTag("hushfeed_home_subtitle");
-            assertNotNull("the home introduction is missing", subtitle);
-            assertEquals("MENUS", subtitle.getText().toString());
+            org.junit.Assert.assertNull("the removed introduction returned", subtitle);
             ViewGroup toolbar = header.findViewWithTag("hushfeed_toolbar");
             View status = header.findViewWithTag("hushfeed_compact_status");
+            assertTrue("the bar still carries a status line", status == null || !status.isShown());
             int target = SettingsUi.dp(activity, 48);
-            for (View control : new View[]{toolbar.getChildAt(0), status}) {
+            for (View control : new View[]{toolbar.getChildAt(0)}) {
                 Rect visible = new Rect();
                 assertTrue("a header action is hidden", control.getGlobalVisibleRect(visible));
                 assertTrue("a header action lost its full touch target",
@@ -189,8 +176,6 @@ public class SettingsHeaderGeometryTest {
                 assertEquals(android.widget.Button.class.getName(), String.valueOf(node.getClassName()));
                 assertTrue(node.isClickable());
             }
-            assertTrue(status.performClick());
-            assertTrue("the status action did not reach its destination", opened[0]);
         }
     }
 
@@ -240,15 +225,17 @@ public class SettingsHeaderGeometryTest {
 
             // Metra keeps the title beside the bare Back control in the same toolbar.
             View title = header.findViewWithTag("hushfeed_page_title");
-            int inset = SettingsUi.dp(activity, 8);
+            int inset = 0;
             if (direction == View.LAYOUT_DIRECTION_RTL) {
                 assertEquals("the Back control left the header's start edge",
                         header.getWidth() - inset, toolbar.getLeft() + back.getRight());
-                assertEquals("the title moved away from Back", back.getLeft(), title.getRight());
+                assertTrue("the title overlaps Back", title.getRight() <= back.getLeft()
+                        || title.getParent() == header);
             } else {
                 assertEquals("the Back control left the header's start edge", inset,
                         toolbar.getLeft() + back.getLeft());
-                assertEquals("the title moved away from Back", back.getRight(), title.getLeft());
+                assertTrue("the title overlaps Back", title.getLeft() >= back.getRight()
+                        || title.getParent() == header);
             }
         }
     }

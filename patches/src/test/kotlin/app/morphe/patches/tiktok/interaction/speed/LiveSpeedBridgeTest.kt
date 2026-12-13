@@ -1,6 +1,8 @@
 package app.morphe.patches.tiktok.interaction.speed
 
 import app.morphe.appendFixtureInstructions
+
+import app.morphe.util.addInstructions as patcherAddInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.cloneMutable
@@ -35,7 +37,7 @@ class LiveSpeedBridgeTest {
     private val extension = "Lapp/morphe/extension/tiktok/speed/PlaybackSpeedPatch;"
     private val controller = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;"
     private val aweme = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
-    private val selection = "LX/08IB;"
+    private val selection = "LX/0ANh;"
 
     private val awemeGetter = ImmutableMethodReference(controller, "LLJJJIL", emptyList(), aweme)
     private val setSpeed = ImmutableMethodReference(controller, "LJJIJLIJ", listOf("F"), "V")

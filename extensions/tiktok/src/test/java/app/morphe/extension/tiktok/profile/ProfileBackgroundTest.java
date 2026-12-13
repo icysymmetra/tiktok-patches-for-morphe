@@ -98,6 +98,50 @@ public class ProfileBackgroundTest {
         }
     }
 
+    /**
+     * A cover kept with Local edits on other profiles is a profile's banner, which takes TikTok's
+     * background layout, so it opens the gate for profiles while Profile background is off. Edit
+     * profile stays TikTok's call (#549).
+     */
+    @Test public void aKeptCoverOpensTheGateForProfilesOnly() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        String uid = "6754285743049982982";
+        app.morphe.extension.tiktok.SignedInUser.idForTests = "me";
+        SettingsStatus.followStatusEnabled = true;
+        try {
+            Settings.LOCAL_OTHER_PROFILES.save(true);
+            LocalOtherProfiles.reset(context, uid);
+            assertFalse("no cover kept", ProfileBackground.openGate(false));
+
+            LocalOtherProfiles.reset(context, uid);
+            java.io.File cover = LocalOtherProfiles.file(context, uid, LocalOtherProfiles.Picture.COVER);
+            assertTrue(cover.getParentFile().mkdirs() || cover.getParentFile().isDirectory());
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(cover)) {
+                out.write(new byte[]{1, 2, 3});
+            }
+            assertTrue(ProfileBackground.openGate(false));
+            assertFalse("Edit profile stays TikTok's call", ProfileBackground.openGate(true));
+
+            Settings.LOCAL_OTHER_PROFILES.save(false);
+            assertFalse("the switch off", ProfileBackground.openGate(false));
+        } finally {
+            LocalOtherProfiles.reset(context, uid);
+            Settings.LOCAL_OTHER_PROFILES.resetToDefault();
+            SettingsStatus.followStatusEnabled = false;
+            app.morphe.extension.tiktok.SignedInUser.idForTests = null;
+        }
+    }
+
+    /** The banner an account set comes from its own field, never from a kept cover standing in (#549). */
+    @Test public void theBannerIsTheAccountsOwnWebAddress() {
+        com.ss.android.ugc.aweme.profile.model.User user = new com.ss.android.ugc.aweme.profile.model.User();
+        assertNull(ProfileBackground.bannerUrl(user));
+        assertNull(ProfileBackground.bannerUrl(null));
+        user.profileBackgroundImageUrlList = java.util.Arrays.asList(
+                "file:///data/user/0/x/files/hushfeed_local_profiles/1_cover.jpg", "", "https://p16.example.com/bg.jpeg");
+        assertEquals("https://p16.example.com/bg.jpeg", ProfileBackground.bannerUrl(user));
+    }
+
     @Test public void withoutAContextTheGateIsTikToks() {
         Settings.PROFILE_BACKGROUND.save(true);
         Utils.setContext(null);

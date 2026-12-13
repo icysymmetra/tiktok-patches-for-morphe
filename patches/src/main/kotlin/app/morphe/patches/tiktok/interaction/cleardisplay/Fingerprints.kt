@@ -5,21 +5,22 @@
 package app.morphe.patches.tiktok.interaction.cleardisplay
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.patcher.fieldAccess
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+
+private const val MESSAGE = "Landroid/os/Message;"
 
 internal object OnClearDisplayEventFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("/ClearModePanelComponent;") && method.name == "onClearModeEvent"
-    },
+    definingClass = "Lcom/ss/android/ugc/feed/platform/panel/clearmode/ClearModePanelComponent;",
+    name = "onClearModeEvent",
 )
 
 internal object ClearDisplayCellFingerprint : Fingerprint(
     definingClass = "/feed/adapter/VideoViewCell;",
     returnType = "V",
     parameters = listOf("Z", "Z"),
-    strings = listOf("exit_clearmode", "scene_key_", "event_enter_clear_mode").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("exit_clearmode", "scene_key_", "event_enter_clear_mode"),
 )
 
 /**
@@ -61,4 +62,32 @@ internal object ClearModeLogStateFingerprint : Fingerprint(
         "I",
         "I",
     ),
+    // The handler it takes is how it waits: it numbers a Message (101 on 47.6.3) and posts it a
+    // second later. Message is Android's, so the write is named in full and the patcher's index
+    // finds the methods that make it.
+    filters = listOf(fieldAccess(definingClass = MESSAGE, name = "what", opcode = Opcode.IPUT)),
+)
+
+/**
+ * TikTok's video pager telling its listeners a new video is picked (`LJIJJLI` on 47.5.3), which it
+ * does as a swipe lets go and the pager starts settling. The boolean says whether it tells them at
+ * all. Its own log line names it.
+ */
+internal object FeedPagerPageSelectedFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/common/widget/VerticalViewPager;",
+    returnType = "V",
+    parameters = listOf("I", "Z"),
+    strings = listOf("VerticalViewPagercheckMultiInvokePageSelected>>>pos:"),
+)
+
+/**
+ * The feed panel acting on a single tap: TikTok's tap timer posts message 0 after the double-tap
+ * timeout and this pauses or plays the video (#501). Its own log line names it.
+ */
+internal object FeedTapMessageFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;",
+    name = "handleMsg",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Message;"),
+    strings = listOf("try resume play or try pause play for tap"),
 )

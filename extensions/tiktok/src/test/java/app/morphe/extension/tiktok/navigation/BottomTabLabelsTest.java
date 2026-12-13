@@ -5,11 +5,14 @@
 package app.morphe.extension.tiktok.navigation;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Matrix;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -27,6 +30,9 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /** The names under the bottom tab icons: hidden or renamed, and held there before each frame. */
 @RunWith(RobolectricTestRunner.class)
@@ -204,6 +210,42 @@ public class BottomTabLabelsTest {
         frame();
         assertEquals("Home", label.getText().toString());
         assertEquals(View.VISIBLE, label.getVisibility());
+    }
+
+    /**
+     * On a shorter bar the switch refits the tab as it flips: the icon keeps TikTok's size while
+     * its name is hidden and shrinks with the tab once the name is back.
+     */
+    @Test public void flippingTheSwitchOnAShorterBarRefitsTheTab() {
+        Settings.BOTTOM_BAR_HEIGHT.save(BottomBarHeight.SHORTER);
+        BottomBarHeight.resetForTests();
+        BottomBarHeight.Drawing real = BottomBarHeight.drawing;
+        Map<View, Matrix> drawn = new IdentityHashMap<>();
+        BottomBarHeight.drawing = (view, matrix) -> {
+            drawn.put(view, new Matrix(matrix));
+            return true;
+        };
+        try {
+            FrameLayout cell = new FrameLayout(activity);
+            bar.addView(cell);
+            BottomBarHeight.onBarCell(cell);
+            FrameLayout tabIcon = new FrameLayout(activity);
+            BottomTabLabels.tabCreated(tabIcon, "HOME");
+            cell.addView(tabIcon, new FrameLayout.LayoutParams(60, 60, Gravity.TOP));
+            assertFalse(drawn.get(tabIcon).isIdentity());
+
+            Settings.HIDE_BOTTOM_TAB_LABELS.save(true);
+            label(tabIcon, "Home");
+            assertTrue(drawn.get(tabIcon).isIdentity());
+
+            Settings.HIDE_BOTTOM_TAB_LABELS.save(false);
+            frame();
+            assertFalse(drawn.get(tabIcon).isIdentity());
+        } finally {
+            BottomBarHeight.drawing = real;
+            Settings.BOTTOM_BAR_HEIGHT.resetToDefault();
+            BottomBarHeight.resetForTests();
+        }
     }
 
     @Test public void theExportNamesTheFamilyOnceItWasReached() {

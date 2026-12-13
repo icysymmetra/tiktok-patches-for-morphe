@@ -169,7 +169,7 @@ public class SeekbarTimePlacementTest {
     }
 
     @Test
-    public void aboveUnclipsExactlyTheViewsBetweenTheRowAndTheStripThatHoldsTheSpot() {
+    public void aboveUnclipsTheViewsFromTheRowUpToTheStripThatHoldsTheSpotAndNoFurther() {
         Settings.SEEKBAR_TIME.save(true);
         Settings.SEEKBAR_TIME_PLACEMENT.save("above");
         build();
@@ -178,8 +178,10 @@ public class SeekbarTimePlacementTest {
 
         assertFalse("the row", bar.getClipChildren());
         assertFalse("the box around the row", inner.getClipChildren());
-        assertTrue("the strip holds the spot and keeps clipping", container.getClipChildren());
-        assertTrue(window.getClipChildren());
+        // A group clips each child at the child's own edge, so a strip that kept clipping cut the
+        // time off at the box's top (S22, 2026-10-21).
+        assertFalse("the strip holds the spot and clips the box", container.getClipChildren());
+        assertTrue("the strip is whole inside the window", window.getClipChildren());
         assertTrue("the box draws over the feed beside it", inner.getTranslationZ() > 0f);
         assertNull("without a shadow", inner.getOutlineProvider());
         assertEquals(0f, bar.getTranslationZ(), 0f);
@@ -204,6 +206,41 @@ public class SeekbarTimePlacementTest {
         layoutAll();
 
         assertFalse(tick().isAbove());
+    }
+
+    @Test
+    public void anIconOverTheBarsEndKeepsTheTimeBesideOnceTheLabelHasLaidOutBesideIt() {
+        Settings.SEEKBAR_TIME.save(true);
+        build();
+        // Beside the bar the label holds the row's end and the frame stops short of it, so a spot
+        // measured from the frame sat a label's width too far left. It found the Tako button's
+        // spot free, the time went above onto it, and the next check sent it back, every other
+        // check (Login2 emulator, 2026-10-22).
+        SeekbarTimeLabel label = tick();
+        assertFalse(label.isAbove());
+        int width = label.getWidth();
+        assertTrue("the frame stops short of the row's end", frame.getRight() <= WIDTH - width);
+        android.widget.ImageView tako = new android.widget.ImageView(context);
+        tako.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xffffffff));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                Math.max(1, width / 2), 95, Gravity.TOP | Gravity.END);
+        params.topMargin = 1850;
+        window.addView(tako, params);
+        layoutAll();
+
+        Settings.SEEKBAR_TIME_PLACEMENT.save("above");
+        long later = SystemClock.uptimeMillis() + 10 * SeekbarTimePlacement.RECHECK_MS;
+        for (int check = 1; check <= 3; check++) {
+            label.place(true, later + check * 10 * SeekbarTimePlacement.RECHECK_MS);
+            layoutAll();
+            label.onPreDraw();
+            assertFalse("check " + check, label.isAbove());
+        }
+
+        window.removeView(tako);
+        layoutAll();
+        label.place(true, later + 40 * SeekbarTimePlacement.RECHECK_MS);
+        assertTrue("the spot is free again", label.isAbove());
     }
 
     @Test
@@ -232,6 +269,7 @@ public class SeekbarTimePlacementTest {
         assertEquals(0f, label.getTranslationY(), 0f);
         assertTrue("clipping is given back", bar.getClipChildren());
         assertTrue(inner.getClipChildren());
+        assertTrue(container.getClipChildren());
     }
 
     @Test
@@ -285,7 +323,7 @@ public class SeekbarTimePlacementTest {
         assertEquals(0f, label.getTranslationX(), 0f);
         assertEquals(0f, label.getTranslationY(), 0f);
         assertEquals(Gravity.END, label.getGravity() & Gravity.END);
-        assertTrue(bar.getClipChildren() && inner.getClipChildren());
+        assertTrue(bar.getClipChildren() && inner.getClipChildren() && container.getClipChildren());
 
         Settings.SEEKBAR_TIME_PLACEMENT.save("above");
         SeekbarTimeLabel again = SeekbarTimeLabel.find(bar);
@@ -297,7 +335,8 @@ public class SeekbarTimePlacementTest {
         SeekbarTime.onBarProgress(bar, 52f);
         assertEquals(1, bar.getChildCount());
         assertSame(original, frame.getLayoutParams());
-        assertTrue("off puts clipping back", bar.getClipChildren() && inner.getClipChildren());
+        assertTrue("off puts clipping back",
+                bar.getClipChildren() && inner.getClipChildren() && container.getClipChildren());
     }
 
     @Test
@@ -312,7 +351,7 @@ public class SeekbarTimePlacementTest {
         SeekbarTime.onBarProgress(bar, 53f);
 
         assertEquals(1, bar.getChildCount());
-        assertTrue(bar.getClipChildren() && inner.getClipChildren());
+        assertTrue(bar.getClipChildren() && inner.getClipChildren() && container.getClipChildren());
     }
 
     @Test

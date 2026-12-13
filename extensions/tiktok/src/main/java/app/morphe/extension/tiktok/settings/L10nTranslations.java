@@ -24,7 +24,7 @@ public final class L10nTranslations {
     }
 
     /** The language tags with a table, lower case, in the order they are tried. */
-    static final String[] LANGUAGES = {"az", "de", "es", "in", "it", "pt-rbr", "ru", "tr", "zh-hans"};
+    static final String[] LANGUAGES = {"ar", "az", "bg", "de", "es", "in", "it", "pt-rbr", "ru", "th", "tr", "vi", "zh-hans"};
 
     /**
      * The table for one language tag, or null when nothing was translated into it.
@@ -33,8 +33,12 @@ public final class L10nTranslations {
      */
     static Map<String, String> of(String language) {
         switch (language) {
+            case "ar":
+                return L10nTranslationsAr.build();
             case "az":
                 return L10nTranslationsAz.build();
+            case "bg":
+                return L10nTranslationsBg.build();
             case "de":
                 return L10nTranslationsDe.build();
             case "es":
@@ -48,8 +52,12 @@ public final class L10nTranslations {
                 return L10nTranslationsPt_rBR.build();
             case "ru":
                 return L10nTranslationsRu.build();
+            case "th":
+                return L10nTranslationsTh.build();
             case "tr":
                 return L10nTranslationsTr.build();
+            case "vi":
+                return L10nTranslationsVi.build();
             case "zh-hans":
                 return L10nTranslationsZh_Hans.build();
             default:

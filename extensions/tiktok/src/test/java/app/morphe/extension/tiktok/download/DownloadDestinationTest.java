@@ -57,7 +57,8 @@ public class DownloadDestinationTest {
         assertEquals("Pictures/Clips", DownloadDestination.validate("/Pictures/Clips/", DownloadDestination.Kind.PHOTO));
     }
 
-    @Test public void collectionUriUsesFilesForSharedRootsOnModernAndroid() {
+    // On Android 10's classes, since MediaStore.Downloads is new there.
+    @Test @Config(sdk = 29) public void collectionUriUsesFilesForSharedRootsOnModernAndroid() {
         int originalSdk = android.os.Build.VERSION.SDK_INT;
         try {
             ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 28);
@@ -66,11 +67,42 @@ public class DownloadDestinationTest {
             assertEquals(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     DownloadDestination.collectionUri("Pictures/TikTok", false));
 
+            // Android 10 renames only in its well-defined collections, so Download goes in
+            // through Downloads there (#564). Documents has none and stays in Files.
             ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 29);
             Uri files = android.provider.MediaStore.Files.getContentUri(
                     android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            Uri downloads = android.provider.MediaStore.Downloads.getContentUri(
+                    android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            assertEquals(downloads, DownloadDestination.collectionUri("Download/TikTok", true));
+            assertEquals(downloads, DownloadDestination.collectionUri("downloads/TikTok", false));
+            assertEquals(files, DownloadDestination.collectionUri("Documents/TikTok", false));
+            assertEquals(downloads, DownloadDestination.sidecarCollectionUri("Download/TikTok"));
+            assertEquals(files, DownloadDestination.sidecarCollectionUri("Documents/TikTok"));
+
+            ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 30);
             assertEquals(files, DownloadDestination.collectionUri("Download/TikTok", true));
             assertEquals(files, DownloadDestination.collectionUri("Documents/TikTok", false));
+            assertEquals(files, DownloadDestination.sidecarCollectionUri("Download/TikTok"));
+        } finally {
+            ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", originalSdk);
+        }
+    }
+
+    @Test @Config(sdk = 29) public void aSidecarLeavesAMediaFolderOnlyOnAndroid10() {
+        int originalSdk = android.os.Build.VERSION.SDK_INT;
+        try {
+            ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 29);
+            assertEquals("Download/TikTok", DownloadDestination.sidecarPath("DCIM/TikTok"));
+            assertEquals("Download/TikTok/Saved", DownloadDestination.sidecarPath("Movies/TikTok/Saved"));
+            assertEquals("Download", DownloadDestination.sidecarPath("Pictures"));
+            assertEquals("Download/TikTok", DownloadDestination.sidecarPath("Download/TikTok"));
+            assertEquals("Documents/TikTok", DownloadDestination.sidecarPath("Documents/TikTok"));
+
+            ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 30);
+            assertEquals("DCIM/TikTok", DownloadDestination.sidecarPath("DCIM/TikTok"));
+            ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 28);
+            assertEquals("DCIM/TikTok", DownloadDestination.sidecarPath("DCIM/TikTok"));
         } finally {
             ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", originalSdk);
         }

@@ -17,3 +17,13 @@ internal object ShareUrlTrackerFingerprint : Fingerprint(
             method.parameterTypes.count { it == "Ljava/lang/String;" } >= 2
     },
 )
+
+/**
+ * TikTok Lite's share link builders (#588), the one its video share uses and its share service's,
+ * each taking the link first. In Lite the fingerprint above finds the QR code link instead.
+ */
+internal object LiteShareLinkFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    strings = listOf("client_share", "share_link_id"),
+    custom = { method, _ -> method.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" },
+)

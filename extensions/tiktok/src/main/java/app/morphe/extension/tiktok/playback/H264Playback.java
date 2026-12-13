@@ -52,7 +52,7 @@ public final class H264Playback {
      * second pass changes nothing, and the hooks on one setter agree whichever of them runs
      * first. Playback quality picks among what this leaves.
      */
-    static List<?> preferredGears(List<?> original) {
+    public static List<?> preferredGears(List<?> original) {
         return SdrPlayback.dropHdr(keepH264(original));
     }
 

@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.tiktok.misc.voicecomments
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -17,19 +16,20 @@ internal const val VOICE_COMMENTS_SWITCH = "Lapp/morphe/extension/tiktok/comment
 
 /**
  * The gate answers yes only while the switch is on, which starts off, so TikTok reads its own
- * value until the reader asks for voice comments. Nobody here has seen what the entry points do
- * on a real account: whether a voice comment records, publishes and plays back is a device check.
+ * value until the reader asks for voice comments. Seen on 2026-12-02 (TikTok 48.0.4, Android 16
+ * emulator): the test account recorded and posted a voice comment, and a signed-out TikTok on a
+ * second emulator, with the switch off, opened the comments and played it through.
  */
 @Suppress("unused")
 val enableVoiceCommentsPatch = bytecodePatch(
     name = "Enable voice comments",
     description = "Lets you turn on TikTok's voice comments, so you can record and post a " +
-        "spoken comment, for accounts that don't have them yet. It hasn't been tried on a real " +
-        "account, so it may not work. Starts off. Turn it on in Metra settings > Comments and translation.",
+        "spoken comment, for accounts that don't have them yet. Other people can play the ones " +
+        "you post. Starts off. Turn it on in Metra settings > Comments.",
 ) {
     category("Comments")
     dependsOn(sharedExtensionPatch, settingsPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         installVoiceCommentSwitch()
@@ -41,8 +41,7 @@ val enableVoiceCommentsPatch = bytecodePatch(
 }
 
 /** The patch's hook, without its settings row, so a test can put it on a build with no extension. */
-context(patchContext: BytecodePatchContext)
 internal fun installVoiceCommentSwitch() {
-    patchContext.resolveVoiceCommentPublishGate()
+    resolveVoiceCommentPublishGate()
         .returnBooleanWhenOn("Enable voice comments", VOICE_COMMENTS_SWITCH, true)
 }

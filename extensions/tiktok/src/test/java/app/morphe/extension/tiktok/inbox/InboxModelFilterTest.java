@@ -71,6 +71,32 @@ public class InboxModelFilterTest {
         assertFalse(InboxModelFilter.isBulletinBoard(null));
         assertTrue(InboxModelFilter.isBulletinBoard(new Cell(InboxModelFilter.BULLETIN_BOARD_CELL_ID)));
     }
+    /**
+     * #558, Keep out of the Inbox: New followers is followers, the System notifications cell is
+     * system notices, a cell filed under a LIVE group is LIVE, and a row of several kinds or none
+     * is no kind, so ticking a kind never takes Activity, Tako, a Bulletin board or a chat.
+     */
+    @Test public void aRowIsTheKindItsModelNames() {
+        assertSame(NoticeKinds.Kind.FOLLOWERS, InboxModelFilter.kindFor(new Pod(Kind.FOLLOWER)));
+        assertNull(InboxModelFilter.kindFor(new Pod(Kind.ACTIVITY)));
+        assertNull(InboxModelFilter.kindFor(new Pod(Kind.SHOP)));
+        assertSame(NoticeKinds.Kind.FOLLOWERS, InboxModelFilter.kindFor(new Entrance(2)));
+        assertSame(NoticeKinds.Kind.OTHER, InboxModelFilter.kindFor(new Entrance(3, 1)));
+        assertNull("Activity holds every kind", InboxModelFilter.kindFor(new Entrance(1, 3)));
+        assertNull(InboxModelFilter.kindFor(new Entrance(9, 260)));
+        assertNull(InboxModelFilter.kindFor(new Entrance(15, 260)));
+        assertSame(NoticeKinds.Kind.LIVE, InboxModelFilter.kindFor(new Entrance(40, 260)));
+        assertSame(NoticeKinds.Kind.LIKES, InboxModelFilter.kindFor(new Entrance(41, 3)));
+        assertNull("a group nothing names isn't taken for other", InboxModelFilter.kindFor(new Entrance(42, 500)));
+        assertNull("chats have their own switch", InboxModelFilter.kindFor(new Entrance(43, 99)));
+        assertNull("the default group is no kind", InboxModelFilter.kindFor(new Entrance(44, 602)));
+        assertNull(InboxModelFilter.kindFor(new Object()));
+        assertNull(InboxModelFilter.kindFor(null));
+        assertNull(InboxModelFilter.kindFor(new Archive()));
+    }
+    private static final class Archive {
+        public String itemUniqueId() { return "archive_entrance"; }
+    }
     private List<Boolean> hidden(List<?> rows) {
         return rows.stream().map(row -> {
             var setting = InboxModelFilter.settingFor(row);
@@ -87,15 +113,19 @@ public class InboxModelFilterTest {
     }
     private static final class Entrance {
         public final Cell entranceCell;
-        Entrance(int id) { entranceCell = new Cell(id); }
+        Entrance(int id) { entranceCell = new Cell(id, 0); }
+        Entrance(int id, int group) { entranceCell = new Cell(id, group); }
     }
-    /** InboxEntranceCell keeps its server id in an int field named cellId. */
+    /** InboxEntranceCell keeps its server id in an int field named cellId, its notice group in group. */
     private static final class Cell {
         private final int id;
         public final int cellId;
-        Cell(int id) { this.id = id; this.cellId = id; }
+        public final int group;
+        Cell(int id) { this(id, 0); }
+        Cell(int id, int group) { this.id = id; this.cellId = id; this.group = group; }
         public boolean isFollower() { return id == 2; }
         public boolean isActivity() { return id == 1; }
+        public boolean isSystemNoticeBox() { return id == 3; }
         public boolean isTako() { return id == 9; }
     }
 }

@@ -8,15 +8,21 @@ import android.content.Context;
 import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.tiktok.privacy.AccountCleanupSources.Kind;
 import app.morphe.extension.tiktok.privacy.BenchmarkRuns;
+import app.morphe.extension.tiktok.privacy.DeviceIdentity;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.preference.AccountCleanupPreference;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.CleanupRangePreference;
+import app.morphe.extension.tiktok.settings.preference.CommentPickerPreference;
 import app.morphe.extension.tiktok.settings.preference.DeviceIdentityPreference;
 import app.morphe.extension.tiktok.settings.preference.GhostModePreference;
 import app.morphe.extension.tiktok.settings.preference.HookStatusPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
+import app.morphe.extension.tiktok.settings.preference.LocalLikesPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 
@@ -34,7 +40,8 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
 
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
-        return SettingsStatus.appLockEnabled || hasTracking() || hasDeviceAccess() || hasLinks();
+        return SettingsStatus.appLockEnabled || hasTracking() || hasDeviceAccess() || hasLinks()
+                || SettingsStatus.accountCleanupEnabled;
     }
 
     private static boolean hasTracking() {
@@ -88,7 +95,8 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     context,
                     "Stop analytics and tracking",
                     "Stops TikTok from sending usage reports, ad tracking and crash reports. "
-                            + "TikTok's own diagnostic tools go quiet too.",
+                            + "TikTok's own diagnostic tools go quiet too. The settings TikTok "
+                            + "downloads to check its own requests still come through.",
                     Settings.DISABLE_ANALYTICS
             ));
         }
@@ -106,12 +114,70 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             addPreference(new GhostModePreference(context));
             addPreference(new TogglePreference(
                     context,
+                    "Hide story views",
+                    "You stay off the viewer list of stories you watch. Needs Ghost mode on.",
+                    Settings.GHOST_HIDE_STORY_VIEWS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide profile visits",
+                    "You stay off the Profile views list of people whose profile you open. Needs "
+                            + "Ghost mode on.",
+                    Settings.GHOST_HIDE_PROFILE_VISITS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide typing",
+                    "People you chat with won't see that you're typing. Needs Ghost mode on.",
+                    Settings.GHOST_HIDE_TYPING
+            ));
+            addPreference(new TogglePreference(
+                    context,
                     "Hide online status",
                     "Friends won't see a green dot or Active now while you're in TikTok. Needs "
                             + "Ghost mode on. Their status may stop updating for you, and your "
                             + "last status can linger.",
                     Settings.GHOST_HIDE_ONLINE_STATUS
             ));
+            // TikTok Lite's Ghost mode has neither of these two (#502).
+            if (SettingsStatus.ghostModeLiveViewsEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Watch LIVEs unseen",
+                        "You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let "
+                                + "that host see you. Needs Ghost mode on.",
+                        Settings.GHOST_HIDE_LIVE_VIEWS
+                ));
+                addPreference(new TogglePreference(
+                        context,
+                        "Double tap to let the host see you",
+                        "No eye on the video. Double tap a LIVE to let that host see you, and the "
+                                + "next LIVE you open hides you again. Needs Watch LIVEs unseen on.",
+                        Settings.GHOST_LIVE_DOUBLE_TAP
+                ));
+            }
+            if (SettingsStatus.ghostModeLocalLikesEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Keep likes on this phone",
+                        "A like you give a video stays on this phone. The heart turns red, but TikTok "
+                                + "isn't told, so the creator never sees it. Your own Liked videos "
+                                + "tab shows it first, on this phone only. Needs Ghost mode on.",
+                        Settings.GHOST_LOCAL_LIKES
+                ));
+                addPreference(new LocalLikesPreference(context));
+            }
+            if (SettingsStatus.ghostModePrivateLinksEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Open shared links privately",
+                        "A TikTok link you open from another app loses the parts that say who "
+                                + "shared it, so TikTok isn't told whose share you opened. Short links "
+                                + "are opened on this phone first, without your account. Needs Ghost "
+                                + "mode on.",
+                        Settings.GHOST_PRIVATE_LINKS
+                ));
+            }
             HookStatusPreference diagnostics = new HookStatusPreference(context);
             diagnostics.setKey("action_ghost_mode_diagnostics");
             diagnostics.setTitle(L10n.t(context, "Ghost mode diagnostics"));
@@ -198,6 +264,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     Settings.HIDE_ROOT
             ));
             addPreference(new DeviceIdentityPreference(context));
+            if (DeviceIdentity.hasIdentity(context)) addPreference(DeviceIdentityPreference.ownIds(context));
         }
         if (SettingsStatus.resourceGovernorEnabled) {
             addPreference(new TogglePreference(
@@ -278,6 +345,27 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     Settings.BLOCK_WEBVIEW_JS_INTERFACES
             ));
         }
-
+        if (SettingsStatus.accountCleanupEnabled) {
+            // Actions, not switches: each tap counts down with Cancel, then runs (#332).
+            addPreference(new SectionHeadingPreference(context, "Clean up your account"));
+            // Which items the whole-list removals take, by date (#598).
+            addPreference(new CleanupRangePreference(context));
+            addPreference(new AccountCleanupPreference(context, Kind.REPOSTS));
+            addPreference(new AccountCleanupPreference(context, Kind.LIKES));
+            addPreference(new AccountCleanupPreference(context, Kind.FAVORITES));
+            if (SettingsStatus.quickRemoveEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Tap a video to remove it",
+                        "In your own Liked videos, Favorites and Reposts, a tap takes the video off "
+                                + "that list instead of opening it.",
+                        Settings.TAP_TO_REMOVE
+                ));
+            }
+            // Your comments, all of them or the ones picked from your history (#442).
+            addPreference(new AccountCleanupPreference(context, Kind.COMMENTS));
+            addPreference(new CommentPickerPreference(context));
+            addPreference(new AccountCleanupPreference(context, Kind.NOT_FOLLOWING_BACK));
+        }
     }
 }

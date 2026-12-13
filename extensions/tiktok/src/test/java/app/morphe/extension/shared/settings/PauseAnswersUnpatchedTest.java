@@ -20,6 +20,7 @@ import app.morphe.extension.tiktok.navigation.NavigationTabsFilter;
 import app.morphe.extension.tiktok.seekbar.SeekbarPatch;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsBackup;
+import app.morphe.extension.tiktok.settings.SettingsSearchHistory;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 import app.morphe.extension.tiktok.share.ShareModelFilter;
 import app.morphe.extension.tiktok.share.ShareSurface;
@@ -63,8 +64,6 @@ public class PauseAnswersUnpatchedTest {
             "morphe_check_environment_warnings_issued", "morphe_language", "morphe_show_menu_icons",
             "morphe_last_time_app_was_launched", "morphe_experimental_app_target_confirmed",
             "hushfeed_paused", "hushfeed_safe_mode",
-            // The Quick setups card the reader hid stays hidden; a pause would bring it back.
-            "hushfeed_hide_quick_setups",
             // A timed diagnostic capture logs while paused, like the switch it stands beside.
             "hushfeed_debug_capture",
             // Guests need their saved settings entry to resume Hushfeed after closing settings.
@@ -73,7 +72,8 @@ public class PauseAnswersUnpatchedTest {
             "bottom_navigation_observed_tabs", "down_path", "download_paths_migrated",
             "remembered_speed_v2", "session_budget_state", "block_author_button_position",
             "local_hide_button_position", "block_sound_button_position",
-            "not_interested_button_position", "feed_mute_button_position", "share_action_catalog",
+            "not_interested_button_position", "feed_mute_button_position",
+            "download_button_position", "share_action_catalog",
             "diagnostic_report_salt",
             // Which translate toggle Hushfeed's button turned on, so a pause can answer it off.
             "comment_translate_button_turned_on",
@@ -81,10 +81,18 @@ public class PauseAnswersUnpatchedTest {
             "profile_shortcut_catalog",
             // The popup labels TikTok has tried to show, recorded for the checklist the same way.
             "popup_label_catalog",
+            // The search result tabs TikTok has served, recorded for the checklist the same way.
+            "search_tab_catalog",
+            // The Settings and privacy rows TikTok has listed, recorded for the checklist the same way.
+            "settings_row_catalog",
             // The budget's day is worked out from this hour, paused or not.
             "session_budget_reset_hour",
             // The day the streak's message last went, so a pause can't send a second one.
             "auto_streak_state",
+            // Whether this phone already ran AMOLED dark mode's switch, saved paused or not (#521).
+            "amoled_switch_built_in",
+            // The settings screen's recent searches, which it still lists and adds to while paused.
+            "recent_settings_searches",
             // Downloads rewrite TikTok's folder and file name with no switch in front.
             "download_video_path", "download_photo_path", "download_sticker_path",
             "download_sticker_format", "download_video_filename_template",
@@ -313,6 +321,22 @@ public class PauseAnswersUnpatchedTest {
             Setting.setPausedForProcess(false);
             RememberClearDisplayPatch.rememberClearDisplayEvent(new ClearEvent(false, 0));
         }
+    }
+
+    @Test public void aSearchWhilePausedJoinsTheRecentSearchesInsteadOfReplacingThem() {
+        SettingsSearchHistory.clear();
+        SettingsSearchHistory.add("speed");
+        SettingsSearchHistory.add("ads");
+        Setting.setPausedForProcess(true);
+        try {
+            assertEquals("paused, the settings screen lost its recent searches",
+                    Arrays.asList("ads", "speed"), SettingsSearchHistory.recent());
+            SettingsSearchHistory.add("comments");
+            assertEquals(Arrays.asList("comments", "ads", "speed"), SettingsSearchHistory.recent());
+        } finally {
+            Setting.setPausedForProcess(false);
+        }
+        assertEquals(Arrays.asList("comments", "ads", "speed"), SettingsSearchHistory.recent());
     }
 
     /** TikTok's clear-display event, by the two field names the hook reads. */

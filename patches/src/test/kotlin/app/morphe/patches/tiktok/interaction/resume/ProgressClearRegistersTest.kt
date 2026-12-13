@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.tiktok.interaction.resume
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.getReference
@@ -32,9 +32,9 @@ import org.junit.Test
  * mid-method write.
  */
 class ProgressClearRegistersTest {
-    private val holder = "LX/0Lze;"
-    private val record = "LX/0LxV;"
-    private val lazy = "LX/01xP;"
+    private val holder = "LX/195L;"
+    private val record = "LX/0Paz;"
+    private val lazy = "LX/01v8;"
 
     @Test
     fun `the three registers are the ones the put names`() {

@@ -1,6 +1,8 @@
 /*
  * Forked from:
- * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/tiktok/misc/telemetry/Fingerprints.kt
+ * https://github.com/hxreborn/hxreborn-tiktok-patches/blob/56a335ce780de6da2d03d2b6dd8b00b98f22e26c/patches/src/main/kotlin/app/morphe/patches/tiktok/misc/telemetry/Fingerprints.kt
+ * (GPL-3.0, a fork of tiktok-patches-for-morphe). Its header cites a ReVanced path that never
+ * held this file.
  * Npth task selectors adapted from kveld9/kveld-morphe-patches at
  * fcb1768620b8f98a6dd31e801074589ce9a63356 (GPL-3.0):
  * https://github.com/kveld9/kveld-morphe-patches/tree/fcb1768620b8f98a6dd31e801074589ce9a63356
@@ -8,9 +10,10 @@
 package app.morphe.patches.tiktok.misc.telemetry
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val APP_LOG_DESCRIPTOR = "Lcom/bytedance/applog/AppLog;"
 private const val APPS_FLYER_LIB_DESCRIPTOR = "Lcom/appsflyer/AppsFlyerLib;"
@@ -87,7 +90,7 @@ internal object AppLogOnActivityPauseFingerprint : Fingerprint(
 
 internal object InitAppsFlyerClassFingerprint : Fingerprint(
     name = "<clinit>",
-    strings = listOf("XY8Lpakui8g4kBcposRgxA").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("XY8Lpakui8g4kBcposRgxA"),
 )
 
 internal object InitAppsFlyerRunFingerprint : Fingerprint(
@@ -214,7 +217,7 @@ internal object NpthSecondInitTaskFingerprint : Fingerprint(
  */
 internal object AppLogSendPackFingerprint : Fingerprint(
     returnType = "I",
-    strings = listOf("ss_app_log", "applog_forward").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("ss_app_log", "applog_forward"),
     custom = { method, _ ->
         method.parameterTypes.size == 10 && method.parameterTypes[1].toString() == "[B"
     },
@@ -224,12 +227,12 @@ internal object AppLogSendPackFingerprint : Fingerprint(
  * The AppLog forward send. The forward worker reads the events flagged for forwarding out of
  * its own table, deletes them, and posts each pack to the forward hosts straight through the
  * SDK's network client, never through the pack send above. On 47.0.3 it is
- * LX/0Aom;->LJII(I, List, JSONObject)V. Named by its own log line, which the SDK has kept
+ * LX/08hP;->LJII(I, List, JSONObject)V. Named by its own log line, which the SDK has kept
  * across builds, and by its shape.
  */
 internal object AppLogForwardSendFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("trySendForward start requestId={}, url={}").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("trySendForward start requestId={}, url={}"),
     custom = { method, _ ->
         method.parameterTypes.size == 3 &&
             method.parameterTypes[1].toString() == "Ljava/util/List;" &&
@@ -260,10 +263,67 @@ internal object AppLogPrioritySendFingerprint : Fingerprint(
  */
 internal object InstallActiveCheckFingerprint : Fingerprint(
     returnType = "Z",
-    strings = listOf("Register#active http error = ").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("Register#active http error = "),
     custom = { method, _ ->
         method.parameterTypes.size == 6 &&
             method.parameterTypes[1].toString() == "Ljava/lang/String;" &&
             method.parameterTypes[5].toString() == "Ljava/util/HashMap;"
+    },
+)
+
+internal const val ORBU_LOG_PARAMS = "Lttp/orbu/sdk/logging/LogParams;"
+internal const val ORBU_LOG_BODY = "Lttp/orbu/sdk/network/request/APIPutLogsDetailsBody;"
+internal const val RESOLVER_LOOKUP_HOST = "whoami.akamai.net"
+
+/**
+ * The Orbu SDK's log upload: the suspend call that builds a put-logs body and posts it to
+ * proxy.telemetry.us-ashburn-1.oci.oraclecloud.com, the host #379's DNS log shows being called
+ * thousands of times a day. The SDK's classes are renamed but its model classes keep their
+ * names. Only this implementation builds the body (47.9.3: Lttpobfuscated/ld;->a).
+ */
+internal object OrbuLogSendFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(ORBU_LOG_PARAMS, "L"),
+    custom = { method, _ -> buildsOrbuLogBody(method) },
+)
+
+internal fun buildsOrbuLogBody(method: Method): Boolean =
+    method.implementation?.instructions?.any {
+        it.getReference<MethodReference>()?.returnType == ORBU_LOG_BODY
+    } == true
+
+/**
+ * The lookups of whoami.akamai.net, TikTok's way of learning which DNS resolver the phone uses.
+ * Seven copies on 47.9.3, in the video and upload libraries and two renamed classes.
+ */
+internal object ResolverLookupFingerprint : Fingerprint(strings = listOf(RESOLVER_LOOKUP_HOST))
+
+internal const val ORBU_SERVER_TYPE = "Lttp/orbu/sdk/configuration/model/ServerAPIType;"
+internal const val ORBU_SERVER_CONFIG = "Lttp/orbu/sdk/configuration/model/ServerConfig;"
+
+/**
+ * The default base URL of each Orbu server type (#379). LOGGING, SAMPLING and CHALLENGE all
+ * default to proxy.telemetry.us-ashburn-1.oci.oraclecloud.com, and this getter is the only
+ * reader of the field. The SDK's model classes keep their names.
+ */
+internal object OrbuServerTypeBaseUrlFingerprint : Fingerprint(
+    definingClass = ORBU_SERVER_TYPE,
+    name = "getBaseUrl",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)
+
+/**
+ * The one constructor of an Orbu server config (#379), the base URL the SDK's interceptor
+ * rewrites every request's host to. Defaults, fallbacks and remote configs parsed from JSON all
+ * come through it, with the base URL second after the server type.
+ */
+internal object OrbuServerConfigInitFingerprint : Fingerprint(
+    definingClass = ORBU_SERVER_CONFIG,
+    name = "<init>",
+    custom = { method, _ ->
+        method.parameterTypes.size >= 2 &&
+            method.parameterTypes[0].toString() == ORBU_SERVER_TYPE &&
+            method.parameterTypes[1].toString() == "Ljava/lang/String;"
     },
 )

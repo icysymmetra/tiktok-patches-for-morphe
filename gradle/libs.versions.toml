@@ -1,28 +1,83 @@
 [versions]
-# Patcher 2.0 dev channel. An older Manager rejects this bundle's Patcher-Version.
-morphe-patcher = "2.0.0"
-# First stable Manager release that bundled the patcher above. The release fact check holds the
-# README's stated floor to this value.
-manager-floor = "2.0.0"
+# Align with morphe-patches-template (Compatibility / Manager display names). Hold the patcher
+# at the version the stable Morphe Manager bundles: a newer pin trips the manager's
+# Patcher-Version gate and it refuses the bundle: the gate is patcher's own
+# PatchBundleManifest.requiresNewerPatcher, a full semantic-version compare, so even a patch-level
+# step is refused (patcher 2.8.0's gate, run 2026-12-02, refuses a bundle that declares 2.8.1).
+# Stable Manager 2.10.2 and morphe-desktop/cli 2.6.3 bundle 2.8.2 (2026-12-03; Manager 2.10.1 had 2.8.1). 2.8.2 only moves
+# smali to a68ae1212f; 2.8.1 accepts a label after the last instruction of an inserted snippet
+# again. Every other dependency is 2.8.0's.
+# Stable Manager 2.10.0 and morphe-desktop 2.6.0 bundle 2.8.0 (2026-12-02); desktop 2.6.1 bundles
+# 2.8.1. 2.8.0 keeps 2.7.0's smali, ARSCLib and every other
+# dependency. It turns addInstructions(index, smali) into a vararg of ExternalLabel (the old
+# three-argument form stays only as a hidden bridge, so a bundle built here calls a method
+# Manager 2.9.0 lacks) and deprecates addInstructionsWithLabels. It also rejects a label on the
+# last line of an inserted snippet, which 2.7.0 pointed at the instruction after it: 2.8.0 reads
+# that label as the first external label and, with none given, fails the patch with "Index 0 out
+# of bounds for length 0" (#603; 2.8.1 accepts the form again). Point such a label at the
+# instruction with an ExternalLabel instead. Stable Manager 2.9.0 bundles 2.7.0, and so do
+# morphe-desktop 2.5.0 and morphe-cli 2.5.0 (all stable 2026-11-30). 2.7.0 moves smali to
+# aee934e659 and ARSCLib to e016e76dcc, removes BytecodeMode (PatcherConfig loses that
+# parameter; every PatcherConfig here is the two-argument form), stops bringing kotlin-reflect
+# and kotlinx-serialization-json, refuses bundles cut short and, under --validate, checks a
+# target's minSdk against the APK. It adds MutableClass.addMethod() from smali. Manager 2.8.0,
+# desktop 2.4.0 and cli 2.4.0 bundle 2.6.0. 2.6.0 moves smali to
+# 5a5249e22f and ARSCLib to 6435903152, drops the FULL bytecode mode (nothing here used it) and
+# carries the baseline profile over to the patched DEX files. Manager 2.7.0 and desktop 2.3.0
+# bundle 2.5.0. 2.5.0 keeps 2.4.0's smali, ARSCLib and apksig and
+# only adds API (replaceStrings, keeping the original v1/v2 signatures); it moves
+# kotlinx-serialization to 1.13.0. Manager 2.6.0 and desktop 2.2.0 bundle 2.4.0 (Manager 2.5.0 and
+# desktop 2.1.1 stay on 2.3.0). Patcher 2.4.0 went stable
+# on 2026-11-15: smali moves to 5eaff5a2c9 and ARSCLib to 50418a07a8 (ValueType becomes the
+# DataType constants, setValueAs*/getValueAs* become setDataAs*/getDataAs*), PackageMetadata's
+# constructor takes the bundle's OBB files after the signature block, DEX files are compressed
+# unless the app runs them from the APK, and every APK it writes is signed with v2 alone. 2.3.0
+# replaced the typed patch builders with patch().
+morphe-patcher = "2.8.2"
+# First stable Manager release that bundled the patcher above. Nothing reads it since the release
+# fact check went (9f6217088), so the README's install step and the bug form have to match by hand.
+manager-floor = "2.10.2"
 # Read by the app.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to match whatever the
-# patcher above was built against, because a mismatch puts two copies of dexlib2 on the R8
-# classpath and buildAndroid fails with "Classpath type already present".
+# patcher above was built against (2.8.2 asks for a68ae1212f, 2.8.0 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 asked for 5eaff5a2c9, 2.0.1 to 2.3.0 asked for ac700e1942,
+# 2.0.0 for 4220ae75f7), because a mismatch puts two copies of dexlib2 on the R8 classpath and
+# buildAndroid fails with "Classpath type already present".
 #noinspection GradleDependency
-smali = "4220ae75f7"
+smali = "a68ae1212f"
 # The Android Gradle plugin and Kotlin come from the app.morphe.patches settings plugin
-# (1.3.4 brings AGP 9.1.0 and Kotlin 2.4.10); nothing here pins them.
+# (2.0.0 to 2.1.2 bring AGP 9.1.0 and Kotlin 2.4.21); nothing here pins them.
 annotation = "1.10.0"
-gson = "2.14.0"
+gson = "2.15.0"
+# LAME as pure Java, LGPL 2.1 or later. Shipped inside the extension for the MP3 sound format; the
+# 1.0.5 jar and pom were checked against the SHA-1 Maven Central serves before their SHA-256 went
+# into verification-metadata.xml. Class files are Java 6, well under the bundle's Java 17 ceiling.
+jump3r = "1.0.5"
 # Every com.google.guava:guava request in this build is rewritten to this, on the settings
 # classpath (settings.gradle.kts spells it out) and in every project graph (build.gradle.kts).
-# GHSA-xxph-c9ww-hj94 (CVE-2026-102554) covers 4.0 to 33.7.1: CompactHashMap, CompactHashSet
-# and MapMaker deserialization sized its arrays from the stream, so 72 bytes could ask for
-# gigabytes. 33.7.2 (2026-09-29) is the fix. The graphs asked for 32.0.1, 33.3.1, 33.5.0,
+# CVE-2026-102554 (google/guava's repository advisory GHSA-xxph-c9ww-hj94, which GitHub's
+# global advisory database didn't carry as of 2026-10-23) covers 4.0 to 33.7.1:
+# CompactHashMap, CompactHashSet and MapMaker deserialization sized its arrays from the
+# stream, so 72 bytes could ask for gigabytes. 33.7.2 (2026-09-29) is the fix. The graphs asked for 32.0.1, 33.3.1, 33.5.0,
 # 33.6.0 and this pin's old 33.7.1. Build and patching classpath only: no Guava reaches TikTok.
-guava = "33.7.2-jre"
+# CVE-2026-118042 (GHSA-v5x9-67m3-7m56, low, 2026-10-31) then covered 13.0 to 33.7.2: HashBiMap
+# and LinkedHashMultimap built from attacker-chosen keys went quadratic. 33.8.0 is its fix, and
+# moves error_prone_annotations from 2.50.0 to 2.52.0; failureaccess, jspecify and j2objc stay.
+# 33.8.0 reached Maven Central on 2026-11-02, inside the two weeks a new release normally waits;
+# it is taken early because it is the only release outside CVE-2026-118042. The pin also goes
+# into lint's own classpath through build.gradle.kts's component rule.
+guava = "33.8.0-jre"
+# Every io.netty request on Netty's 4.1 train is rewritten to this in every project graph, lint's
+# included (build.gradle.kts); netty-tcnative versions on its own train and is left alone, and a
+# request for another train would keep its own version. Only the
+# Android plugin's unified test platform asks for Netty here: its core asked for 4.1.93 and its
+# emulator control for 4.1.110, and both sit inside GHSA-c4c3-7fpv-j4q5 (netty-handler SNI
+# routing, critical, fixed in 4.1.137) plus dozens of netty-codec-http and netty-codec-http2
+# advisories. GitHub's advisory database listed none for 4.1.137 to 4.1.139 on 2026-11-08.
+# 4.1.139 (2026-10-06) is the newest 4.1 release more than two weeks old then. Nothing here
+# reaches TikTok.
+netty = "4.1.139.Final"
 # Every org.bouncycastle request in this build is rewritten to this, in :extensions:tiktok's
 # test graph and in :patches' build graph. It has to be a version that publishes all three
 # modules: 1.85.2 is a bcprov-only patch release, so forcing bcpkix and bcutil to it resolved
@@ -41,6 +96,7 @@ bouncycastle = "1.86"
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+jump3r = { module = "de.sciss:jump3r", version.ref = "jump3r" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 
 [plugins]

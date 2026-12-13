@@ -69,7 +69,7 @@ public class DmTranslationPreviewTest {
     private Assem assem;
     private final List<Call> calls = new ArrayList<>();
 
-    public static final class Assem { public EditText LLJLLL; }
+    public static final class Assem { public EditText LLJJIJIL; }
     private static final class Input { EditText editor; int sends; }
     private static final class Session { String conversation = "conversation-a", peer = "peer-a"; boolean single = true, preview, report; }
     private static final class Composer { Input input; Session session; int sends; }
@@ -102,7 +102,7 @@ public class DmTranslationPreviewTest {
             Composer composer = (Composer) actualVm;
             Session chat = (Session) actualSession;
             return composer.input == actualInput && composer.session == actualSession && ((Input) actualInput).editor == actualEditor
-                    && ((Assem) actualAssem).LLJLLL == actualEditor && chat.single && !chat.preview && !chat.report
+                    && ((Assem) actualAssem).LLJJIJIL == actualEditor && chat.single && !chat.preview && !chat.report
                     ? new DmTranslationPreview.Identity(chat.conversation, chat.peer) : null;
         };
         activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
@@ -114,7 +114,7 @@ public class DmTranslationPreviewTest {
         input = new Input(); input.editor = editor;
         session = new Session();
         vm = new Composer(); vm.input = input; vm.session = session;
-        assem = new Assem(); assem.LLJLLL = editor;
+        assem = new Assem(); assem.LLJJIJIL = editor;
         DmTranslationPreview.bindInput(input, editor);
         DmTranslationPreview.inputReady(assem);
         DmTranslationPreview.composerCreated(vm, input, session);
@@ -218,7 +218,7 @@ public class DmTranslationPreviewTest {
         AlertDialog failure = start();
         calls.get(1).finish(null);
         assertFalse(failure.isShowing());
-        assertEquals("Couldn't translate this draft. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Couldn't translate this draft. Try again.", ShadowToast.getTextOfLatestToast());
         assertEquals("draft original", editor.getText().toString());
     }
 
@@ -484,7 +484,7 @@ public class DmTranslationPreviewTest {
         assertNotSame(owned, editor.getCustomSelectionActionModeCallback());
         AlertDialog rebound = start(); Call reboundCall = calls.get(1);
         EditText replacement = new EditText(activity); replacement.setText("replacement draft"); root.addView(replacement);
-        input.editor = replacement; assem.LLJLLL = replacement;
+        input.editor = replacement; assem.LLJJIJIL = replacement;
         DmTranslationPreview.bindInput(input, replacement); DmTranslationPreview.inputReady(assem);
         reboundCall.finish("old editor answer"); assertFalse(rebound.isShowing());
         assertNull(editor.getCustomSelectionActionModeCallback());
@@ -525,7 +525,7 @@ public class DmTranslationPreviewTest {
 
     @Test public void aRepeatedNativeViewBindInvalidatesAReadyPreviewEvenForTheSameEditor() {
         AlertDialog retired = start(); Call old = calls.get(0); old.finish("old binding answer");
-        Assem replacement = new Assem(); replacement.LLJLLL = editor;
+        Assem replacement = new Assem(); replacement.LLJJIJIL = editor;
         DmTranslationPreview.inputReady(replacement);
         assertFalse(retired.isShowing()); assertFalse(old.guard.current());
         assem = replacement;
@@ -557,7 +557,7 @@ public class DmTranslationPreviewTest {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         assertEquals("draft original", editor.getText().toString());
         assertFalse(dialog.isShowing());
-        assertEquals("Couldn't translate this draft. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Couldn't translate this draft. Try again.", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void aStatefulNativeFilterIsRolledBackExactlyAndRemainsInstalled() {
@@ -575,7 +575,7 @@ public class DmTranslationPreviewTest {
         assertEquals(2, editor.getSelectionStart()); assertEquals(7, editor.getSelectionEnd());
         assertSame(stateful, editor.getFilters()[0]);
         assertEquals(1, invocations[0]);
-        assertEquals("Couldn't translate this draft. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Couldn't translate this draft. Try again.", ShadowToast.getTextOfLatestToast());
         assertFalse(dialog.isShowing());
     }
 
@@ -609,7 +609,7 @@ public class DmTranslationPreviewTest {
         AlertDialog dialog = start(); calls.get(0).finish("translated draft");
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         assertEquals("draft original", editor.getText().toString());
-        assertEquals("Couldn't translate this draft. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Couldn't translate this draft. Try again.", ShadowToast.getTextOfLatestToast());
         assertFalse(dialog.isShowing());
     }
 

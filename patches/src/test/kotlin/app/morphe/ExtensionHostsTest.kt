@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * What the README's Privacy section says about the extension, held to its source: which web
- * addresses the code names, and the two places that open a connection by themselves.
+ * addresses the code names, and the four places that open a connection by themselves.
  *
  * <p>Comments don't count. Licence headers and design notes name hosts the code never contacts,
  * so string literals and code are read apart first, which also stops the `//` inside a URL from
@@ -34,12 +34,14 @@ class ExtensionHostsTest {
     }
 
     @Test
-    fun `only the media transport and the proxy check open connections themselves`() {
+    fun `only the media transport, the proxy check, the proxy relay and the update check open connections themselves`() {
         val openers = sources().filter { (_, source) -> NETWORK.containsMatchIn(split(source).second) }
             .map { it.first }.toSortedSet()
         assertEquals(
-            "The README says the extension goes online by itself only through the media transport " +
-                "and Network proxy's check that the proxy answers. These files open connections",
+            "The README says the extension goes online by itself only through the media transport, " +
+                "Network proxy's check that the proxy answers, the loopback relay that signs in to a " +
+                "proxy with a password and the opt-in check for a newer Metra release. These files " +
+                "open connections",
             OPENERS.toSortedSet(),
             openers,
         )
@@ -97,16 +99,37 @@ class ExtensionHostsTest {
 
     private companion object {
         /** The hosts the README's Privacy section names. */
-        val ALLOWED_HOSTS = setOf("github.com", "ko-fi.com", "gitlab.com", "www.gnu.org", "www.tiktok.com", "music.youtube.com")
+        val ALLOWED_HOSTS = setOf(
+            "github.com", "api.github.com", "ko-fi.com", "gitlab.com", "www.gnu.org", "www.tiktok.com",
+            "music.youtube.com", "git.iem.at", "central.sonatype.com", "www.apache.org",
+            "accounts.spotify.com", "amp.shazam.com", "localhost", "openfontlicense.org",
+            // TikTok's help page for banned accounts, which the settings' suspended account row opens on a tap.
+            "support.tiktok.com",
+            // Links to other apps in bios: public pages a tap opens in that app or the browser (#549).
+            "www.instagram.com", "www.snapchat.com", "www.youtube.com", "x.com", "www.twitch.tv",
+            "www.threads.com", "www.facebook.com",
+            // TikTok's short link hosts. Copy the full link for short links and Open shared links
+            // privately (#613) open them through the media transport for their redirect alone.
+            "vm.tiktok.com", "vt.tiktok.com",
+        )
         /**
          * The media transport (the client, and the connection it pins to a checked address), and
          * Network proxy's check, which asks the proxy the user set for a greeting or a tunnel and
-         * hangs up on the answer.
+         * hangs up on the answer, and the relay on the phone's own loopback address that signs
+         * TikTok in to a proxy with a password, and Check for Hushfeed updates, which asks
+         * api.github.com for the latest release at most once a day after the user turns it on, and
+         * Identify the song, which sends a sound's fingerprint to amp.shazam.com only on the
+         * gesture (the README's Privacy section names all of them). Open shared links privately
+         * (#613) opens nothing itself: its one request for a short link's redirect goes through
+         * the media transport's location(), with no cookie for a host that isn't TikTok's API.
          */
         val OPENERS = setOf(
             "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/MediaTransport.java",
             "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/PinnedMediaConnection.java",
             "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/network/NetworkProxy.java",
+            "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/network/ProxyRelay.java",
+            "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/UpdateNotice.java",
+            "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/download/SongRecognition.java",
         )
         val URL = Regex("""(?:https?|wss?)://([A-Za-z0-9.-]+)""")
         val NETWORK = Regex(

@@ -157,8 +157,7 @@ public class SettingsPreferenceOwnershipTest {
                 assertTrue("the older Downloads listener erased the newly enabled saved value",
                         Setting.preferences.preferences.getBoolean(Settings.DOWNLOAD_AUDIO_TRACK.key, false));
                 assertAudio(newer.get(), true);
-                newer.get().onBackPressed();
-                assertTrue(newer.get().isFinishing());
+                leave(newer.get());
             }
             resume(older);
             assertAudio(older.get(), true);
@@ -182,13 +181,11 @@ public class SettingsPreferenceOwnershipTest {
                 assertAudio(newer.get(), false);
                 assertFalse("the default should not leave an explicit stored value",
                         Setting.preferences.preferences.contains(Settings.DOWNLOAD_AUDIO_TRACK.key));
-                newer.get().onBackPressed();
-                assertTrue(newer.get().isFinishing());
+                leave(newer.get());
             }
             resume(older);
             assertAudio(older.get(), false);
-            older.get().onBackPressed();
-            assertTrue(older.get().isFinishing());
+            leave(older.get());
         }
     }
 
@@ -304,6 +301,17 @@ public class SettingsPreferenceOwnershipTest {
             }
         }
         fail("the actual preference list has no " + key + " row");
+    }
+
+    /** Back from the Downloads page returns to the main page, and Back there leaves the settings. */
+    private static void leave(SettingsActivity activity) {
+        activity.onBackPressed();
+        settle(activity);
+        assertFalse("Back on the Downloads page left the settings", activity.isFinishing());
+        assertFalse("Back left the Downloads page open", ((app.morphe.extension.tiktok.settings.preference
+                .SettingsMenuPreference) page(activity).findPreference("section_downloads")).isExpanded());
+        activity.onBackPressed();
+        assertTrue(activity.isFinishing());
     }
 
     private static void settle(SettingsActivity activity) {

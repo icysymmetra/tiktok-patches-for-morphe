@@ -10,6 +10,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -19,36 +20,21 @@ internal object MultiCommentTranslationStartFingerprint : Fingerprint(
     filters = listOf(
         methodCall(
             definingClass = "Lcom/ss/android/ugc/aweme/comment/translation/MultiTranslationBody;",
-        ),
-    ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<MethodReference>()?.definingClass ==
-                "Lcom/ss/android/ugc/aweme/comment/translation/MultiTranslationBody;"
-        } == true
-    },
+        )
+    )
 )
 
 internal object BaseCommentCellBindFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/BaseCommentCell;",
     returnType = "V",
     parameters = listOf("L"),
-    strings = listOf("comment_panel").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("comment_panel"),
     filters = listOf(
         methodCall(
-            definingClass = "this",
+            definingClass = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/BaseCommentCell;",
             returnType = "Lcom/ss/android/ugc/aweme/comment/model/Comment;",
         ),
     ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass ==
-                    "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/BaseCommentCell;" &&
-                    reference.returnType == "Lcom/ss/android/ugc/aweme/comment/model/Comment;"
-            } == true
-        } == true
-    },
 )
 
 internal object CommentListLoadedFingerprint : Fingerprint(
@@ -79,4 +65,11 @@ internal object FeedTranslationReverseFingerprint : Fingerprint(
     parameters = listOf(),
     strings = listOf(FEED_TRANSLATION_REVERSE).map { string(it, StringComparisonType.CONTAINS) },
     custom = { method, _ -> method.feedTranslationReverseRead() != null },
+)
+
+/** TikTok's Always translate state, the getter that reads the user's own choice first (#194). */
+internal object MasterTranslationStateFingerprint : Fingerprint(
+    parameters = listOf(),
+    strings = listOf(MASTER_TRANSLATION_KEY),
+    custom = { method, _ -> method.isMasterTranslationState() },
 )

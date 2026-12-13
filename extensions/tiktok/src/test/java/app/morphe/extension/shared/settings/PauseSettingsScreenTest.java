@@ -8,7 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -220,7 +219,7 @@ public class PauseSettingsScreenTest {
             assertTrue(marker.getParentFile().exists() || marker.getParentFile().mkdirs());
             assertTrue(marker.createNewFile());
             HushfeedPause.pauseForTests(HushfeedPause.Reason.MARKER_FILE);
-            assertEquals("A file named hushfeed-safe-mode in TikTok's folder under Android/data paused "
+            assertEquals("A file named metra-safe-mode in TikTok's folder under Android/data paused "
                     + "Metra. Your settings stay as they are.",
                     String.valueOf(new SettingsStatusPreference(activity, () -> {}).getSummary()));
             assertTrue(marker.delete());
@@ -249,38 +248,31 @@ public class PauseSettingsScreenTest {
         }
     }
 
-    @Test public void theCompactHomeStatusFollowsPauseAndRestartState() {
+    /**
+     * The bar carries the back arrow alone now, so the page says it: the status card whether
+     * Hushfeed is on or paused, and the green button whether a restart is owed.
+     */
+    @Test public void theHomePageSaysWhetherHushfeedIsOnAndWhetherARestartIsOwed() {
         HushfeedPause.pauseForTests(HushfeedPause.Reason.NONE);
         AbstractPreferenceFragment.restartPending.clear();
         try (var owner = Robolectric.buildActivity(SettingsPagesTest.PageActivity.class).setup().visible()) {
-            Activity activity = owner.get();
-            Utils.setContext(activity);
-            TikTokPreferenceFragment home = new TikTokPreferenceFragment();
-            activity.getFragmentManager().beginTransaction().replace(android.R.id.content, home).commit();
-            activity.getFragmentManager().executePendingTransactions();
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            TextView status = home.getView().findViewWithTag("hushfeed_compact_status");
-            assertNotNull(status);
-            assertEquals("Active", status.getText().toString());
-            assertEquals("Metra is active", String.valueOf(status.getContentDescription()));
+            TikTokPreferenceFragment home = openHome(owner.get());
+            View status = home.getView().findViewWithTag("hushfeed_compact_status");
+            assertTrue("the bar still carries a status line", status == null || !status.isShown());
+            assertEquals("Metra is active",
+                    String.valueOf(home.findPreference(SettingsStatusPreference.KEY).getTitle()));
+            assertNull("a restart is offered with nothing owed", home.findPreference(RestartPendingPreference.KEY));
 
             BaseSettings.PAUSED.save(true);
             HushfeedPause.pauseForTests(HushfeedPause.Reason.SWITCH);
-            AbstractPreferenceFragment.restartPending.clear();
-            home.onResume();
-            assertEquals("Paused", status.getText().toString());
-            assertEquals("Metra is paused", String.valueOf(status.getContentDescription()));
-
             AbstractPreferenceFragment.restartPending.add(BaseSettings.PAUSED.key);
             home.onResume();
-            assertEquals("Restart pending", status.getText().toString());
-            assertEquals("Restart pending", String.valueOf(status.getContentDescription()));
-
-            // The press scrolls down to the status card on this same page.
-            assertTrue(status.performClick());
-            activity.getFragmentManager().executePendingTransactions();
-            assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
-            assertNotNull(home.findPreference(SettingsStatusPreference.KEY));
+            assertNotNull("the owed restart has no button", home.findPreference(RestartPendingPreference.KEY));
+        }
+        try (var owner = Robolectric.buildActivity(SettingsPagesTest.PageActivity.class).setup().visible()) {
+            TikTokPreferenceFragment home = openHome(owner.get());
+            assertEquals("Metra is paused",
+                    String.valueOf(home.findPreference(SettingsStatusPreference.KEY).getTitle()));
         }
     }
 

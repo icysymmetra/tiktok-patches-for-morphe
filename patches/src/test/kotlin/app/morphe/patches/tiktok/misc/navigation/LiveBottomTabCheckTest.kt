@@ -1,7 +1,7 @@
 package app.morphe.patches.tiktok.misc.navigation
 
 import app.morphe.Fixtures
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.takes
 import app.morphe.patcher.util.getReference
@@ -39,7 +39,7 @@ class LiveBottomTabCheckTest {
             addInstructionsWithLabels(
                 0,
                 """
-                    sget-object v0, LX/03wG;->LIZJ:$list
+                    sget-object v0, LX/08zI;->LIZJ:$list
                     invoke-virtual { v0 }, $list->isEmpty()Z
                     move-result v0
                     const/4 v1, 0x1

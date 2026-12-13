@@ -5,9 +5,6 @@
 package app.morphe.patches.tiktok.misc.commentsort
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.shared.readsLazyAb
 import app.morphe.patches.tiktok.shared.resolveLazyAbGate
@@ -35,7 +32,7 @@ internal const val COMMENT_SORT_STYLE_KEY = "comment_sort_opt_style"
  */
 internal object CommentSortOptionStyleFingerprint : Fingerprint(
     returnType = "L",
-    strings = listOf(COMMENT_SORT_STYLE_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(COMMENT_SORT_STYLE_KEY),
     custom = { method, _ ->
         method.parameterTypes.size <= 1 && method.parameterTypes.all { it.startsWith("L") }
     },
@@ -44,12 +41,12 @@ internal object CommentSortOptionStyleFingerprint : Fingerprint(
 /**
  * The per-post eligibility check.
  *
- * <p>Its class was written here as `LX/0nmj;` and it carries no string of its own, so there was
+ * <p>Its class was written here as `LX/0nos;` and it carries no string of its own, so there was
  * nothing to hold on to but that name. What it does have is a lazily read AB value, and the key
  * that value reads is `comment_sort_opt_style`, the same one the style fingerprint above is
  * anchored on. That key is TikTok's own name and is on all three builds.
  */
-internal fun BytecodePatchContext.resolveCommentSortEligibility(): MutableMethod =
+internal fun resolveCommentSortEligibility(): MutableMethod =
     resolveLazyAbGate("Comment sort controls", COMMENT_SORT_STYLE_KEY) { method, owner ->
         method.returnType == "Z" &&
             method.parameterTypes.map(CharSequence::toString) ==

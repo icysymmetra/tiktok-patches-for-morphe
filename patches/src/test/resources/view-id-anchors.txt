@@ -14,8 +14,11 @@
 #          method-string:<text>, one method that loads both the id and a semantic string;
 #          layout-method-string:<text>, one method naming a semantic string loads a layout that
 #          sets the id (for a layout an obfuscated class inflates); or
-#          class-method:<name>, a class that declares a real method name and loads the id. Use -
-#          only where none exists. A dynamic feature module's classes count: its code ships as
+#          class-method:<name>, a class that declares a real method name and loads the id, with
+#          +<name> for each further name that class must declare too; or class-string:<text>,
+#          a class whose code names a semantic string (a log tag R8 keeps) loads the id somewhere
+#          in that class, for an obfuscated class with no real method names. Use - only where none
+#          exists. A dynamic feature module's classes count: its code ships as
 #          lib/<abi>/libdex_<module>.so, which the test reads
 # tell     what tells the id from the other ids the same owner loads, since an owner that loads
 #          many ids would pass any of them. on:<type>[#n], the id is set on, cast to or stored
@@ -26,7 +29,7 @@
 #          order of their ids; to:<class>, the id is handed to a method of that class other than
 #          a find or setId; at:<n>, the n-th distinct id the owner loads, for an id nothing else
 #          tells apart. A type may be written in full or by its simple name, never by an R8 name
-#          (X.05y1 is a different name on every build). - only where the owner loads one id.
+#          (X.0AaU is a different name on every build). - only where the owner loads one id.
 #          A method-string owner's order is that of the one method; a class-method owner's is
 #          the whole class's
 #
@@ -37,87 +40,112 @@
 # names a group to read off the new build's live view tree again. An owner shared by two groups
 # (VideoDiggAssem holds the like button and its count) shows both ids are still its own, not
 # which is which, so two names swapped between such groups pass; read those pairs off the tree.
-feed/VideoOverlayHider.java|VISUAL_SEARCH_LAYER_IDS|47.4.3:fr|df_search_biz|com.ss.android.ugc.aweme.search.entry.visualsearch.v2.ui.SearchVisualSearchContainerComponentV2|-
-feed/VideoOverlayHider.java|VISUAL_SEARCH_PILL_IDS|d4|df_search_biz|com.ss.android.ugc.aweme.search.entry.visualsearch.v2.tagv3.impl.AlgoVTagProcessorV3|on:View#1
-feed/VideoOverlayHider.java|LIVE_ENTRANCE_IDS|47.4.3:k_d|app|com.bytedance.tiktok.homepage.mainfragment.inflate.HomepageIconServiceImpl|on:TuxIconView#1
+feed/VideoOverlayHider.java|VISUAL_SEARCH_LAYER_IDS|48.1.3:lk|df_search_biz|com.ss.android.ugc.aweme.search.entry.visualsearch.v2.ui.SearchVisualSearchContainerComponentV2|-
+feed/VideoOverlayHider.java|VISUAL_SEARCH_PILL_IDS|48.1.3:if|df_search_biz|com.ss.android.ugc.aweme.search.entry.visualsearch.v2.tagv3.impl.AlgoVTagProcessorV3|on:View#1
+feed/VideoOverlayHider.java|LIVE_ENTRANCE_IDS|48.1.3:kfs|app|com.bytedance.tiktok.homepage.mainfragment.inflate.HomepageIconServiceImpl|on:TuxIconView#1
+feed/VideoOverlayHider.java|LIVE_CAPTION_IDS|48.1.3:o8d|app|com.ss.android.ugc.aweme.feed.adapter.widget.survey.LiveSurveyWidgetV2|at:1
 feed/VideoOverlayHider.java|CAPTION_IDS|desc|app|com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem|on:View
-feed/VideoOverlayHider.java|MUSIC_IDS|47.4.3:o7a|app|com.ss.android.ugc.aweme.feed.assem.music.VideoMusicTitleAssem|on:LinearLayout#1
-feed/VideoOverlayHider.java|ACTION_BAR_IDS|47.4.3:mud|app|com.ss.android.ugc.feed.platform.cell.interact.InteractAreaComponent|on:View#4
-feed/VideoOverlayHider.java|SURVEY_IDS|47.4.3:f92|app|layout:com.by.andInflater.common_feed_item_feed|tag:RelativeLayout#1
-feed/VideoOverlayHider.java|TAB_STRIP_IDS|47.4.3:uwq|app|com.ss.android.ugc.aweme.homepage.ui.view.tab.top.TopTabLayoutAbility|on:View
-feed/VideoOverlayHider.java|BOTTOM_TABS_IDS|47.4.3:onp|app|com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase|-
-feed/VideoOverlayHider.java|BOTTOM_TABS_DIVIDER_IDS|47.4.3:cnj|app|com.bytedance.tiktok.homepage.mainpagefragment.assem.MainPageSeekAssem|on:View#2
-feed/VideoOverlayHider.java|LOADING_LINE_IDS|47.4.3:nf6|app|com.by.andInflater.common_feed_view_video_progress_bar|on:LineProgressBar
-feed/VideoOverlayHider.java|FOLLOWING_STORY_IDS|47.4.3:wr5|app|com.by.andInflater.friends_tab_social_friends_tab_fragment_layout|on:FrameLayout#3
-feed/VideoOverlayHider.java|CLEAR_EXIT_IDS|47.4.3:e_3|app|com.by.andInflater.common_feed_immersive_clear_mode_bottom_interact_area|on:RelativeLayout
-feed/VideoOverlayHider.java|CLEAR_PLAYBACK_IDS|47.4.3:l6j|app|com.by.andInflater.common_feed_immersive_clear_mode_bottom_interact_area|on:LinearLayout
+feed/VideoOverlayHider.java|MUSIC_IDS|48.1.3:oaw|app|com.ss.android.ugc.aweme.feed.assem.music.VideoMusicTitleAssem|on:LinearLayout#1
+feed/VideoOverlayHider.java|ACTION_BAR_IDS|48.1.3:llj|app|com.ss.android.ugc.feed.platform.cell.interact.InteractAreaComponent|on:View#7
+feed/VideoOverlayHider.java|SURVEY_IDS|48.1.3:ffk|app|layout:com.by.andInflater.common_feed_item_feed|tag:RelativeLayout#1
+feed/VideoOverlayHider.java|INTEREST_BUTTONS_IDS|48.1.3:lmr|app|layout-method-string:last_interest_feedback_show_time|tag:FrameLayout
+feed/VideoOverlayHider.java|TAB_STRIP_IDS|48.1.3:v2v|app|com.ss.android.ugc.aweme.homepage.ui.view.tab.top.TopTabLayoutAbility|on:View
+feed/VideoOverlayHider.java|BOTTOM_TABS_IDS|48.1.3:osk|app|com.ss.android.ugc.aweme.main.assems.mainfragment.BottomTabAssemBase|-
+feed/VideoOverlayHider.java|BOTTOM_TABS_DIVIDER_IDS|48.1.3:cvk|app|com.bytedance.tiktok.homepage.mainpagefragment.assem.MainPageSeekAssem|on:View#2
+feed/VideoOverlayHider.java|LOADING_LINE_IDS|48.1.3:ngr|app|com.by.andInflater.common_feed_view_video_progress_bar|on:LineProgressBar
+feed/VideoOverlayHider.java|FOLLOWING_STORY_IDS|48.1.3:wzt|app|com.by.andInflater.friends_tab_social_friends_tab_fragment_layout|on:FrameLayout#3
+feed/VideoOverlayHider.java|SKYLIGHT_IDS|48.1.3:ij8|app|com.by.andInflater.feed_skylight_container_layout|on:FrameLayout#1
+feed/VideoOverlayHider.java|CLEAR_EXIT_IDS|48.1.3:ego|app|com.by.andInflater.common_feed_immersive_clear_mode_bottom_interact_area|on:RelativeLayout
+feed/VideoOverlayHider.java|CLEAR_PLAYBACK_IDS|48.1.3:l8u|app|com.by.andInflater.common_feed_immersive_clear_mode_bottom_interact_area|on:LinearLayout
 feed/VideoOverlayHider.java|CLEAR_SEEK_BAR_IDS|video_seek_bar|app|com.by.andInflater.detail_feed_video_seek_bar|at:9
-feed/VideoOverlayHider.java|CLEAR_PHOTO_EXIT_IDS|47.4.3:uym|app|layout:com.ss.android.ugc.aweme.feed.adapter.VideoViewCell|tag:RelativeLayout
-feed/VideoOverlayHider.java|ANCHOR_IDS|47.4.3:bqr|app|com.by.andInflater.common_feed_info_area_feed|on:InteractFrameLayout
+feed/VideoOverlayHider.java|CLEAR_PHOTO_EXIT_IDS|48.1.3:v4p|app|layout:com.ss.android.ugc.aweme.feed.adapter.VideoViewCell|tag:RelativeLayout
+feed/VideoOverlayHider.java|ANCHOR_IDS|48.1.3:c0r|app|com.by.andInflater.common_feed_info_area_feed|on:InteractFrameLayout
 feed/VideoOverlayHider.java|MUSIC_COVER_IDS|videomusiccoverblock|app|com.by.andInflater.common_feed_interaction_area_feed|at:6
-feed/VideoOverlayHider.java|SEARCH_BAR_IDS|47.4.3:ljb|app|com.by.andInflater.common_feed_interaction_area_feed|at:5
-feed/VideoOverlayHider.java|STATUS_BAR_SPACER_IDS|47.4.3:dus|app|com.by.andInflater.common_feed_video_container_area_feed|on:View#1
-feed/VideoOverlayHider.java|STATUS_BAR_SCRIM_IDS|47.4.3:wiz|app|com.by.andInflater.common_feed_item_feed|on:View#6
+feed/VideoOverlayHider.java|SEARCH_BAR_IDS|48.1.3:ll8|app|com.by.andInflater.common_feed_interaction_area_feed|at:5
+feed/VideoOverlayHider.java|STATUS_BAR_SPACER_IDS|48.1.3:e37|app|com.by.andInflater.common_feed_video_container_area_feed|on:View#1
+feed/VideoOverlayHider.java|STATUS_BAR_SCRIM_IDS|48.1.3:wrb|app|com.by.andInflater.common_feed_item_feed|on:View#6
 feed/VideoOverlayHider.java|PLAYER_VIEW_IDS|player_view|app|com.by.andInflater.common_feed_video_container_area_feed|at:5
 feed/VideoOverlayHider.java|COVER_STILL_ID|cover|app|com.by.andInflater.common_feed_video_container_area_feed|at:8
-feed/VideoOverlayHider.java|BOTTOM_SPACER_IDS|47.4.3:duc|app|com.by.andInflater.common_feed_video_container_area_feed|on:View#2
-feed/VideoOverlayHider.java|DETAIL_COMMENT_BAR_IDS|47.4.3:qox|app|com.ss.android.ugc.aweme.comment.service.CommentDetailInputLayoutIdsImpl|at:2
-feed/VideoOverlayHider.java|DETAIL_COMMENT_STRIP_IDS|47.4.3:cnc|app|com.by.andInflater.common_feed_fragment_feed_base_opt|on:View#2
-feed/VideoOverlayHider.java|DETAIL_MESSAGE_BAR_IDS|47.4.3:kyn|app|com.ss.android.ugc.aweme.im.sdk.chat.feature.reply.feature.feed.DetailFeedQuickDMFragment|at:1
-feed/VideoOverlayHider.java|TOP_SEARCH_BAR_IDS|47.4.3:j1z|app|com.by.andInflater.detail_feed_fragment_detail_page_opt|on:ConstraintLayout#1
-feed/VideoOverlayHider.java|TOP_SEARCH_SCRIM_IDS|47.4.3:g5g|app|com.by.andInflater.detail_feed_fragment_detail_page_opt|on:View#1
-feed/VideoOverlayHider.java|DETAIL_SEARCH_BOX_IDS|47.4.3:o94|app|com.ss.android.ugc.aweme.search.entry.core.viewmodel.DetailFeedSearchHelper|at:4
+feed/VideoOverlayHider.java|BOTTOM_SPACER_IDS|48.1.3:e2r|app|com.by.andInflater.common_feed_video_container_area_feed|on:View#2
+feed/VideoOverlayHider.java|FOLLOWING_BAND_IDS|48.1.3:wzs|app|com.ss.android.ugc.aweme.feed.ui.FeedFollowFragment|on:View#2
+feed/VideoOverlayHider.java|DETAIL_COMMENT_BAR_IDS|48.1.3:qtn|app|com.ss.android.ugc.aweme.comment.service.CommentDetailInputLayoutIdsImpl|at:2
+feed/VideoOverlayHider.java|DETAIL_COMMENT_STRIP_IDS|48.1.3:cve|app|com.by.andInflater.common_feed_fragment_feed_base_opt|on:View#2
+feed/VideoOverlayHider.java|DETAIL_MESSAGE_BAR_IDS|48.1.3:l1f|app|com.ss.android.ugc.aweme.im.sdk.chat.feature.reply.feature.feed.DetailFeedQuickDMFragment|at:1
+feed/VideoOverlayHider.java|DETAIL_SOUND_BAR_IDS|48.1.3:cq9|app|com.ss.android.ugc.aweme.detail.component.bottom.shoot.ShootButtonBottomComponent|at:2
+feed/VideoOverlayHider.java|TOP_SEARCH_BAR_IDS|48.1.3:j8x|app|com.by.andInflater.detail_feed_fragment_detail_page_opt|on:ConstraintLayout#1
+feed/VideoOverlayHider.java|TOP_SEARCH_SCRIM_IDS|48.1.3:gd6|app|com.by.andInflater.detail_feed_fragment_detail_page_opt|on:View#1
+feed/VideoOverlayHider.java|DETAIL_SEARCH_BOX_IDS|48.1.3:ocz|app|com.ss.android.ugc.aweme.search.entry.core.viewmodel.DetailFeedSearchHelper|at:4
+feed/VideoOverlayHider.java|DETAIL_BACK_BUTTON_IDS|48.1.3:c27|app|com.by.andInflater.detail_feed_fragment_detail_page_opt|at:8
 feed/VideoOverlayHider.java|CELL_ROOT_ID|view_rootview|app|com.ss.android.ugc.aweme.feed.adapter.VideoViewCell|at:3
 feed/VideoOverlayHider.java|PAGER_COLUMN_ID|viewpager_container|app|com.by.andInflater.common_feed_fragment_feed_base_opt|on:LinearLayout
 feed/VideoOverlayHider.java|WIDGET_LAYER_ID|widget_container|app|com.by.andInflater.common_feed_interaction_area_feed|on:InteractAreaRootLayout
-feed/VideoOverlayHider.java|LIKE_COUNT_ROW_IDS|47.4.3:g8c|app|com.by.andInflater.common_feed_layout_video_digg|on:InteractRelativeLayout
-feed/VideoOverlayHider.java|COMMENT_COUNT_ROW_IDS|47.4.3:ek4|app|com.by.andInflater.common_feed_layout_video_comment_count|on:InteractRelativeLayout
-feed/VideoOverlayHider.java|FAVORITE_COUNT_ROW_IDS|47.4.3:i8a|app|com.by.andInflater.common_feed_layout_video_favorite|on:InteractRelativeLayout
-feed/VideoOverlayHider.java|SHARE_COUNT_ROW_IDS|47.4.3:w70|app|com.by.andInflater.common_feed_layout_video_share|on:InteractRelativeLayout
-feed/VideoOverlayHider.java|LIKE_COUNT_TEXT_IDS|47.4.3:g8b|app|com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem|on:TuxTextView
-feed/VideoOverlayHider.java|COMMENT_COUNT_TEXT_IDS|47.4.3:ek3|app|com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem|on:TuxTextView#1
-feed/VideoOverlayHider.java|FAVORITE_COUNT_TEXT_IDS|47.4.3:i8_|app|com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem|on:TuxTextView
-feed/VideoOverlayHider.java|SHARE_COUNT_TEXT_IDS|47.4.3:w6z|app|com.by.andInflater.common_feed_layout_video_share|at:8
-feed/VideoOverlayHider.java|AVATAR_BUTTON_IDS|47.4.3:i_t|app|com.ss.android.ugc.aweme.feed.assem.avatar.FeedAvatarAssemWrap|to:ScrollHardwareLayerDelegateKt
-feed/VideoOverlayHider.java|LIKE_BUTTON_IDS|47.4.3:g8a|app|com.by.andInflater.common_feed_layout_video_digg|on:InteractFrameLayout
-feed/VideoOverlayHider.java|COMMENT_BUTTON_IDS|47.4.3:eq2|app|com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem|to:ScrollHardwareLayerDelegateKt
-feed/VideoOverlayHider.java|FAVORITE_BUTTON_IDS|47.4.3:i9a|app|com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem|to:ScrollHardwareLayerDelegateKt
-feed/VideoOverlayHider.java|MUSIC_BUTTON_IDS|47.4.3:pop|app|com.ss.android.ugc.aweme.feed.assem.music.VideoMusicCoverAssem|on:RelativeLayout
-feed/VideoOverlayHider.java|SHARE_BUTTON_IDS|47.4.3:w_s|app|com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem|to:ScrollHardwareLayerDelegateKt
-feed/VideoOverlayHider.java|RAIL_SLOT_ID|47.4.3:exj|app|com.ss.android.ugc.feed.platform.cell.RootCellComponent|at:1
+feed/VideoOverlayHider.java|LIVE_PREVIEW_NAME_ID|tv_live_nickname|app|com.ss.android.ugc.aweme.feed.adapter.widget.LivePreviewInteractionLayerWidget|on:View#5
+feed/VideoOverlayHider.java|LIVE_PREVIEW_TIPS_ID|tv_live_tips|app|class-method:getTvLiveTipsFromXml|at:14
+feed/VideoOverlayHider.java|DRAMA_TIPS_ID|tv_drama_tips|app|com.ss.android.ugc.aweme.series.commonfeed.holder.PaidContentImmersiveViewHolder|on:TuxTextView#1
+feed/VideoOverlayHider.java|CARD_SWIPE_HINT_ID|tv_swipe_up|app|com.ss.android.ugc.aweme.relation.feed.v4.RecSwipeUserCardRootAssem|at:6
+feed/VideoOverlayHider.java|LIKE_COUNT_ROW_IDS|48.1.3:gg2|app|com.by.andInflater.common_feed_layout_video_digg|on:InteractRelativeLayout
+feed/VideoOverlayHider.java|COMMENT_COUNT_ROW_IDS|48.1.3:erm|app|com.by.andInflater.common_feed_layout_video_comment_count|on:InteractRelativeLayout
+feed/VideoOverlayHider.java|FAVORITE_COUNT_ROW_IDS|48.1.3:ied|app|com.by.andInflater.common_feed_layout_video_favorite|on:InteractRelativeLayout
+feed/VideoOverlayHider.java|SHARE_COUNT_ROW_IDS|48.1.3:wef|app|com.by.andInflater.common_feed_layout_video_share|on:InteractRelativeLayout
+feed/VideoOverlayHider.java|LIKE_COUNT_TEXT_IDS|48.1.3:gg1|app|com.ss.android.ugc.aweme.feed.assem.digg.VideoDiggAssem|on:TuxTextView
+feed/VideoOverlayHider.java|COMMENT_COUNT_TEXT_IDS|48.1.3:erl|app|com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem|on:TuxTextView#1
+feed/VideoOverlayHider.java|FAVORITE_COUNT_TEXT_IDS|48.1.3:iec|app|com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem|on:TuxTextView
+feed/VideoOverlayHider.java|SHARE_COUNT_TEXT_IDS|48.1.3:wee|app|com.by.andInflater.common_feed_layout_video_share|at:8
+feed/VideoOverlayHider.java|AVATAR_BUTTON_IDS|48.1.3:igw|app|com.ss.android.ugc.aweme.feed.assem.avatar.FeedAvatarAssemWrap|to:ScrollHardwareLayerDelegateKt
+feed/VideoOverlayHider.java|LIKE_BUTTON_IDS|48.1.3:gg0|app|com.by.andInflater.common_feed_layout_video_digg|on:InteractFrameLayout
+feed/VideoOverlayHider.java|COMMENT_BUTTON_IDS|48.1.3:exn|app|com.ss.android.ugc.aweme.feed.assem.videocomment.VideoCommentAssem|to:ScrollHardwareLayerDelegateKt
+feed/VideoOverlayHider.java|FAVORITE_BUTTON_IDS|48.1.3:ife|app|com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem|to:ScrollHardwareLayerDelegateKt
+feed/VideoOverlayHider.java|MUSIC_BUTTON_IDS|48.1.3:psl|app|com.ss.android.ugc.aweme.feed.assem.music.VideoMusicCoverAssem|on:RelativeLayout
+feed/VideoOverlayHider.java|SHARE_BUTTON_IDS|48.1.3:wi8|app|com.ss.android.ugc.aweme.feed.assem.share.VideoShareAssem|to:ScrollHardwareLayerDelegateKt
+feed/VideoOverlayHider.java|RAIL_SLOT_ID|48.1.3:f5b|app|com.ss.android.ugc.feed.platform.cell.RootCellComponent|at:5
 feed/FeedOverlayControls.java|inline|view_rootview|app|com.ss.android.ugc.aweme.feed.adapter.VideoViewCell|at:3
 feed/FeedOverlayControls.java|inline|feed_multi_tag_layout|app|com.ss.android.ugc.aweme.fcpanchor.access.VideoFeedMultiTagAssem|at:1
 feed/AuthorRegion.java|NAME_ID|title|app|com.by.andInflater.common_feed_layout_video_title|at:4
 feed/AuthorRegion.java|POST_TIME_ID|tv_post_time|app|com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem|on:TuxTextView#1
+feed/CaptionLine.java|CAPTION_ID|desc|app|com.ss.android.ugc.aweme.feed.assem.desc.VideoDescAssem|on:View
 feed/LiveStatusBar.java|VIDEO_CONTAINER|video_view_container|app|com.bytedance.android.livesdk.chatroom.ui.LivePlayFragment|on:ViewGroup#2
-inbox/InboxFilter.java|LIST_IDS|47.4.3:l92|app|com.ss.android.ugc.aweme.inbox.BaseInboxFragment|at:2
-inbox/InboxFilter.java|SYSTEM_ROW_IDS|47.4.3:uyv|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:MultiSelectConstraintLayout
-inbox/InboxFilter.java|CHAT_ROW_IDS|47.4.3:w24|app|com.by.andInflater.im_item_session_inbox_single_chat_cell|on:MultiSelectConstraintLayout
+inbox/InboxFilter.java|LIST_IDS|48.1.3:l9s|app|com.ss.android.ugc.aweme.inbox.BaseInboxFragment|at:3
+inbox/InboxFilter.java|SYSTEM_ROW_IDS|48.1.3:v4y|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:MultiSelectConstraintLayout
+inbox/InboxFilter.java|CHAT_ROW_IDS|48.1.3:w__|app|com.by.andInflater.im_item_session_inbox_single_chat_cell|on:MultiSelectConstraintLayout
 inbox/InboxFilter.java|MESSAGE_REQUESTS_IDS|tv_request_unread_count|app|com.by.andInflater.im_item_session_inbox_message_request_cell|at:11
-inbox/InboxFilter.java|SAY_HI_ROW_IDS|47.4.3:omm|app|layout:com.ss.android.ugc.aweme.im.chatlist.impl.feature.maf.ui.MafChatListWidgetV2|tag:MultiSelectConstraintLayout
-inbox/InboxFilter.java|SYSTEM_ROW_TITLE_IDS|47.4.3:brh|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:TuxTextView#5
+inbox/InboxFilter.java|SAY_HI_ROW_IDS|48.1.3:orh|app|layout:com.ss.android.ugc.aweme.im.chatlist.impl.feature.maf.ui.MafChatListWidgetV2|tag:MultiSelectConstraintLayout
+inbox/InboxFilter.java|SYSTEM_ROW_TITLE_IDS|48.1.3:c1d|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:TuxTextView#5
 inbox/InboxFilter.java|USER_ROW_TITLE_IDS|user_name|app|com.by.andInflater.im_item_session_inbox_single_chat_cell|on:TuxTextView#1
-inbox/InboxFilter.java|STORIES_TITLE_IDS|47.4.3:wrv|app|layout:com.ss.android.ugc.aweme.story.inbox.view.StoryInboxCell|tag:TuxTextView#2
-inbox/InboxFilter.java|SUGGESTED_HEADER_IDS|47.4.3:q4f|app|com.ss.android.ugc.aweme.relation.usercard.impl.cell.TitleAreaCell|on:View#1
-inbox/InboxFilter.java|SUGGESTED_TITLE_IDS|47.4.3:u2n|app|com.ss.android.ugc.aweme.relation.feed.performanceui.PerformanceUserCardRootAssem|on:View#2
-inbox/InboxFilter.java|SUGGESTED_REMOVE_IDS|47.4.3:fy6|app|com.ss.android.ugc.aweme.relation.usercard.impl.cell.BaseSquareRecUserCell|on:TuxIconView
-inbox/InboxFilter.java|HEADER_ADD_PEOPLE_IDS|47.4.3:fhd|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#1
-inbox/InboxFilter.java|HEADER_SEARCH_IDS|47.4.3:kp7|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#2
-inbox/InboxFilter.java|HEADER_ACTIVITY_STATUS_IDS|47.4.3:l7j|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:LinearLayout#2
-share/ShareSheetTools.java|CONTACTS_SECTION_IDS|47.4.3:iq_|app|com.ss.android.ugc.aweme.share.core.ui.TuxSharePanelNewBehavior|on:View#3
-share/ShareSheetTools.java|CONTACTS_LIST_IDS|47.4.3:v47|app|com.ss.android.ugc.aweme.internalshare.impl.refactor.assem.SharePanelContactRootAssem|-
-share/ShareSheetTools.java|CHANNELS_LIST_IDS|47.4.3:dx6|app|com.ss.android.ugc.aweme.internalshare.impl.fragment.DownloadAndShareFragment|on:View#3
-share/ShareSheetTools.java|ACTIONS_LIST_IDS|47.4.3:a5x|app|method-string:share_panel_action|on:View#1
-blockauthor/FeedVisibility.java|HOME_TAB_RESOURCE_NAMES|47.4.3:onh|app|com.ss.android.ugc.aweme.homepage.ui.view.tab.bottom.hometab.HomeTabProtocol|-
-blockauthor/FeedVisibility.java|FRIENDS_TAB_RESOURCE_NAMES|47.4.3:ong|app|com.ss.android.ugc.aweme.tab.FriendsTabProtocol|at:2
-blockauthor/FeedVisibility.java|INBOX_TAB_RESOURCE_NAMES|47.4.3:oni|app|com.ss.android.ugc.aweme.notification.view.NotificationTabProtocol|-
-blockauthor/FeedVisibility.java|COMMENT_SHEET_RESOURCE_NAMES|47.4.3:pwm|app|layout:com.ss.android.ugc.aweme.commentv2.commentpage.commonvideo.DefaultCommentPageContainerFragment|tag:LinearLayout#1
-blockauthor/FeedVisibility.java|COMMENT_TITLE_RESOURCE_NAMES|47.4.3:wla|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:TuxTextView#1
+inbox/InboxFilter.java|STORIES_TITLE_IDS|48.1.3:x0b|app|layout:com.ss.android.ugc.aweme.story.inbox.view.StoryInboxCell|tag:TuxTextView#2
+inbox/InboxFilter.java|SUGGESTED_HEADER_IDS|48.1.3:q8r|app|com.ss.android.ugc.aweme.relation.usercard.impl.cell.TitleAreaCell|on:View#1
+inbox/InboxFilter.java|SUGGESTED_TITLE_IDS|48.1.3:u96|app|class-method:setDarkMode+setPreviousPage|on:TuxTextView
+inbox/InboxFilter.java|SUGGESTED_REMOVE_IDS|48.1.3:g6u|app|com.ss.android.ugc.aweme.relation.usercard.impl.cell.BaseSquareRecUserCell|on:TuxIconView
+inbox/InboxFilter.java|HEADER_ADD_PEOPLE_IDS|48.1.3:foz|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#1
+inbox/InboxFilter.java|HEADER_SEARCH_IDS|48.1.3:kve|app|com.ss.android.ugc.aweme.inbox.v2.InboxFragmentV2|on:TuxIconView#2
+inbox/InboxFilter.java|HEADER_ACTIVITY_STATUS_IDS|48.1.3:l9u|app|layout:com.ss.android.ugc.aweme.inbox.lego.PreloadInboxTask|tag:LinearLayout#2
+share/ShareSheetTools.java|CONTACTS_SECTION_IDS|48.1.3:ixh|app|com.ss.android.ugc.aweme.share.core.ui.TuxSharePanelNewBehavior|on:View#3
+share/ShareSheetTools.java|CONTACTS_LIST_IDS|48.1.3:v9m|app|com.ss.android.ugc.aweme.internalshare.impl.refactor.assem.SharePanelContactRootAssem|-
+share/ShareSheetTools.java|CHANNELS_LIST_IDS|48.1.3:e5i|app|com.ss.android.ugc.aweme.internalshare.impl.fragment.DownloadAndShareFragment|on:View#3
+share/ShareSheetTools.java|ACTIONS_LIST_IDS|48.1.3:ae1|app|method-string:share_panel_action|on:View#1
+blockauthor/FeedVisibility.java|HOME_TAB_RESOURCE_NAMES|48.1.3:osc|app|com.ss.android.ugc.aweme.homepage.ui.view.tab.bottom.hometab.HomeTabProtocol|-
+blockauthor/FeedVisibility.java|FRIENDS_TAB_RESOURCE_NAMES|48.1.3:osb|app|com.ss.android.ugc.aweme.tab.FriendsTabProtocol|at:2
+blockauthor/FeedVisibility.java|INBOX_TAB_RESOURCE_NAMES|48.1.3:osd|app|com.ss.android.ugc.aweme.notification.view.NotificationTabProtocol|-
+blockauthor/FeedVisibility.java|PROFILE_TAB_RESOURCE_NAMES|48.1.3:ose|app|com.ss.android.ugc.profile.platform.framework.aweme.profile.ui.profiletab.ProfileTabProtocol|-
+blockauthor/FeedVisibility.java|COMMENT_SHEET_RESOURCE_NAMES|48.1.3:q0y|app|layout:com.ss.android.ugc.aweme.commentv2.commentpage.commonvideo.DefaultCommentPageContainerFragment|tag:LinearLayout#1
+blockauthor/FeedVisibility.java|COMMENT_TITLE_RESOURCE_NAMES|48.1.3:wtx|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:TuxTextView#1
 blockauthor/FeedVisibility.java|STORY_PAGER_RESOURCE_NAME|vp_story_collection|app|com.by.andInflater.story_layout_immersive_play_area|at:2
-comment/CommentTools.java|DISLIKE_BUTTON_IDS|47.4.3:k11|app|class-method:setHateVisibility|to:RelativeLayout$LayoutParams
-comment/CommentTools.java|DISLIKE_ICON_IDS|47.4.3:mne|app|class-method:setHateVisibility|on:TuxIconView#4
-captions/CaptionStyle.java|TEXT_IDS|47.4.3:dm5|app|method-string:caption_balancer|at:1
-captions/CaptionStyle.java|BACKGROUND_IDS|47.4.3:dly|app|layout-method-string:caption_balancer|tag:ConstraintLayout
+comment/CommentTools.java|DISLIKE_BUTTON_IDS|48.1.3:k79|app|class-method:setHateVisibility|to:RelativeLayout$LayoutParams
+comment/CommentTools.java|DISLIKE_ICON_IDS|48.1.3:mp1|app|class-method:setHateVisibility|on:TuxIconView#4
+comment/CommentTools.java|LIKE_COUNT_IDS|tv_like_count|app|com.ss.android.ugc.aweme.comment.photocomment.CommentInnerDiggAssem|on:TuxTextView
+comment/CommentTools.java|AVATAR_IDS|48.1.3:irh|app|com.ss.android.ugc.aweme.commentv2.commentlist.powercell.BaseCommentCell|on:FrameLayout#2
+comment/CompactCommentHeader.java|BUTTON_ROW_ANCHOR|translate_intro_anchor|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:FrameLayout
+comment/CommentHeaderButtons.java|CLOSE_BUTTON_ID|48.1.3:c27|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:TuxIconView#4
+comment/CommentHeaderButtons.java|EXPAND_BUTTON_ID|48.1.3:i5c|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:TuxIconView#5
+comment/CommentHeaderButtons.java|TOP_BAR_HOLDER_ID|48.1.3:euv|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:ViewGroup#4
+comment/CommentHeaderButtons.java|SUGGESTION_HOLDER_ID|48.1.3:ewy|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:ViewGroup#5
+comment/CommentHeaderButtons.java|FILTER_ICON_ID|48.1.3:ew5|app|com.ss.android.ugc.aweme.commentv2.actionbar.CommentPageActionBarAssem|on:TuxIconView#3
+captions/CaptionStyle.java|TEXT_IDS|48.1.3:dvb|app|method-string:caption_balancer|at:1
+captions/CaptionStyle.java|BACKGROUND_IDS|48.1.3:dv5|app|layout-method-string:caption_balancer|tag:ConstraintLayout
+captions/CaptionStyle.java|SEEK_BAR_IDS|video_seek_bar|app|com.by.andInflater.detail_feed_video_seek_bar|at:9
 feedfilter/TakoAiFilter.java|SEARCH_TAB_ENTRANCE_ID|tv_tab_tako_entrance|app|layout:com.ss.android.ugc.aweme.search.pages.core.ui.fragment.SearchContainerFragment|tag:TuxTextView
-profile/ProfileTopBar.java|END_ROW_IDS|47.4.3:pu9|app|com.ss.android.ugc.profile.platform.business.navbar.assemble.sub.ProfileNavBarBaseComponent|at:2
-profile/ProfileTopBar.java|VIEWS_CAPSULE_IDS|47.4.3:t_v|app|class-method:getIvFootprintFromXml|at:1
+profile/ProfileTopBar.java|END_ROW_IDS|48.1.3:py4|app|com.ss.android.ugc.profile.platform.business.navbar.assemble.sub.ProfileNavBarBaseComponent|at:2
+profile/ProfileTopBar.java|VIEWS_CAPSULE_IDS|48.1.3:tgx|app|class-method:getIvFootprintFromXml|at:1
+live/LiveAutoTap.java|SEAT_ID|ttlive_link_layout_layer_mic_window|app|class-string:LayoutViewProviderImpl|at:4
+live/LiveAutoTap.java|BATTLE_ID|tv_pk_countdown_value|app|com.bytedance.android.live.liveinteract.multimatch.ui.MatchCountDownAssem|at:7
+interaction/GestureActions.java|FAVORITE_POPUP_ANCHOR_IDS|48.1.3:iea|app|com.by.andInflater.common_feed_layout_video_favorite|on:InteractFrameLayout#2
+interaction/GestureActions.java|FAVORITE_BUTTON_IDS|48.1.3:ife|app|com.by.andInflater.common_feed_layout_video_favorite|on:InteractFrameLayout#1

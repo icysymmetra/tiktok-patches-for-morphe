@@ -6,27 +6,30 @@
  */
 package app.morphe.patches.tiktok.interaction.looping
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.patcher.fieldAccess
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.tiktok.interaction.resume.FeedPlayCompletedFingerprint
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
-import app.morphe.patcher.util.findMutableMethodOf
-import app.morphe.patcher.util.getReference
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -41,9 +44,27 @@ import app.morphe.util.singleOrPatchException
 
 private const val EXTENSION = "Lapp/morphe/extension/tiktok/interaction/AutoAdvance;"
 private const val COMPONENT = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollComponent;"
+private const val RIGHT_COLUMN = "Lcom/ss/android/ugc/feed/platform/cell/interact/right/InteractRightAreaComponent;"
+private const val RAIL_SWITCH = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollSwitchAssem;"
+internal const val INDICATOR_BASE = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/BaseAutoScrollUIComponent;"
+internal const val TABLET_BUTTON = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/TabletDefaultAutoScrollComponent;"
+private const val TABLET_DEFAULT_KEY = "ITabletAutoScroll.isDefaultAutoScroll"
 private const val LAZY = "LAZY"
 private const val IMMEDIATE = "IMMEDIATE"
 private const val SEARCH_FLAG = "search_auto_scroll"
+private const val FEED_FLAG = "fyp_auto_scroll"
+
+private object LazyRegistrationFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(name = LAZY),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        instructions?.any {
+            it.opcode == Opcode.CONST_CLASS && it.getReference<TypeReference>()?.type == COMPONENT
+        } == true
+    },
+)
 
 /** Where the panel records how the host should load one of its components. */
 private class Registration(
@@ -67,31 +88,30 @@ private class Registration(
  * read, so every copy is taken. They are required to agree on the strategy type, because two
  * different ones would mean these are not copies of one registration after all.
  */
-private fun BytecodePatchContext.resolveLazyRegistrations(): List<Registration> {
+private fun resolveLazyRegistrations(): List<Registration> {
     val found = mutableListOf<Registration>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            val instructions = method.implementation?.instructions?.toList() ?: continue
-            val namesComponent = instructions.indexOfFirst {
-                it.opcode == Opcode.CONST_CLASS && it.getReference<TypeReference>()?.type == COMPONENT
-            }
-            if (namesComponent < 0) continue
-            instructions.forEachIndexed { index, instruction ->
-                // LAZY is a common name for a common idea: this build has it on a coroutine
-                // start and on two other enums as well. What tells the registration apart is
-                // that it writes the constant it just loaded straight into the entry beside
-                // the component it is registering.
-                if (index <= namesComponent) return@forEachIndexed
-                if (instruction.opcode != Opcode.SGET_OBJECT) return@forEachIndexed
-                val field = instruction.getReference<FieldReference>() ?: return@forEachIndexed
-                if (field.name != LAZY) return@forEachIndexed
-                val store = instructions.getOrNull(index + 1) ?: return@forEachIndexed
-                if (store.opcode != Opcode.IPUT_OBJECT) return@forEachIndexed
-                if ((store as TwoRegisterInstruction).registerA !=
-                    (instruction as OneRegisterInstruction).registerA) return@forEachIndexed
-                if (store.getReference<FieldReference>()?.type != field.type) return@forEachIndexed
-                found.add(Registration(classDef.type, method, index, field.type))
-            }
+    for (match in LazyRegistrationFingerprint.matchAll()) {
+        val method = match.originalMethod
+        val instructions = method.implementation?.instructions?.toList() ?: continue
+        val namesComponent = instructions.indexOfFirst {
+            it.opcode == Opcode.CONST_CLASS && it.getReference<TypeReference>()?.type == COMPONENT
+        }
+        if (namesComponent < 0) continue
+        instructions.forEachIndexed { index, instruction ->
+            // LAZY is a common name for a common idea: this build has it on a coroutine
+            // start and on two other enums as well. What tells the registration apart is
+            // that it writes the constant it just loaded straight into the entry beside
+            // the component it is registering.
+            if (index <= namesComponent) return@forEachIndexed
+            if (instruction.opcode != Opcode.SGET_OBJECT) return@forEachIndexed
+            val field = instruction.getReference<FieldReference>() ?: return@forEachIndexed
+            if (field.name != LAZY) return@forEachIndexed
+            val store = instructions.getOrNull(index + 1) ?: return@forEachIndexed
+            if (store.opcode != Opcode.IPUT_OBJECT) return@forEachIndexed
+            if ((store as TwoRegisterInstruction).registerA !=
+                (instruction as OneRegisterInstruction).registerA) return@forEachIndexed
+            if (store.getReference<FieldReference>()?.type != field.type) return@forEachIndexed
+            found.add(Registration(match.originalClassDef.type, method, index, field.type))
         }
     }
     if (found.isEmpty()) {
@@ -135,24 +155,150 @@ internal fun MutableMethod.chooseAutoAdvanceLoadStrategy(strategyIndex: Int, str
     )
 }
 
-private object Availability : Fingerprint(returnType = "Z", parameters = emptyList(), strings = listOf("fyp_auto_scroll"))
+// A string matches inside a longer one, and tablet_fyp_auto_scroll's own Z() reader ends with the
+// key, so the gate also has to load it exactly.
+internal object Availability : Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf(FEED_FLAG),
+    custom = { method, _ -> method.loadsExactly(FEED_FLAG) },
+)
 
-// The feed gate and the panel entry are two different flags. Both are anchored on the string
-// rather than on the class that reads it, because those names change every build. Parameter and
-// return types match by prefix, so "L" is any object: the factory that builds the panel entry
-// takes one and returns one, and the facade gate beside it takes none and returns Z.
+/**
+ * Sends each read of the feed gate in the video's right-hand column through the extension's rail
+ * answer, right after its result lands. The column adds TikTok's Auto scroll switch or button
+ * only when that read says yes. Returns how many reads it hooked.
+ */
+internal fun MutableMethod.answerRailGate(gate: Method): Int {
+    val instructions = implementationOrPatchException("Auto advance").instructions.toList()
+    check(instructions.any {
+        it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == RAIL_SWITCH
+    }) {
+        "Auto advance: the right column no longer adds TikTok's Auto scroll switch."
+    }
+    val reads = instructions.withIndex().filter { (_, instruction) ->
+        instruction.opcode == Opcode.INVOKE_STATIC &&
+            instruction.getReference<MethodReference>()?.let {
+                it.definingClass == gate.definingClass && it.name == gate.name &&
+                    it.parameterTypes.isEmpty() && it.returnType == "Z"
+            } == true
+    }
+    check(reads.isNotEmpty()) {
+        "Auto advance: the right column no longer reads the feed gate before its Auto scroll control."
+    }
+    reads.asReversed().forEach { (index, _) ->
+        val result = instructions[index + 1]
+        check(result.opcode == Opcode.MOVE_RESULT) {
+            "Auto advance: the right column's feed gate read at $index keeps no result."
+        }
+        val register = (result as OneRegisterInstruction).registerA
+        addInstructions(
+            index + 2,
+            """
+                invoke-static/range {v$register .. v$register}, $EXTENSION->railAvailable(Z)Z
+                move-result v$register
+            """,
+        )
+    }
+    return reads.size
+}
+
+// The tablet service's default auto scroll read, found by the trace label it loads first. The
+// interface the button calls it through is one the defining class implements.
+internal object TabletDefaultGate : Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf(TABLET_DEFAULT_KEY),
+    custom = { method, _ -> method.loadsExactly(TABLET_DEFAULT_KEY) },
+)
+
+/**
+ * Sends each of this method's reads of the tablet's default auto scroll answer through the
+ * extension's rail answer. The round button at the top right of an unfolded foldable's video
+ * shows itself when that read says yes and hides itself when it says no. Returns how many reads
+ * it hooked.
+ */
+internal fun MutableMethod.answerTabletGate(gateName: String, services: Collection<String>): Int {
+    val instructions = implementation?.instructions?.toList() ?: return 0
+    val reads = instructions.withIndex().filter { (_, instruction) ->
+        instruction.opcode == Opcode.INVOKE_INTERFACE &&
+            instruction.getReference<MethodReference>()?.let {
+                it.definingClass in services && it.name == gateName &&
+                    it.parameterTypes.isEmpty() && it.returnType == "Z"
+            } == true
+    }
+    reads.asReversed().forEach { (index, _) ->
+        val result = instructions[index + 1]
+        check(result.opcode == Opcode.MOVE_RESULT) {
+            "Auto advance: the tablet button's default auto scroll read at $index keeps no result."
+        }
+        val register = (result as OneRegisterInstruction).registerA
+        addInstructions(
+            index + 2,
+            """
+                invoke-static/range {v$register .. v$register}, $EXTENSION->railAvailable(Z)Z
+                move-result v$register
+            """,
+        )
+    }
+    return reads.size
+}
+
+// The feed gate and the panel entry are two different flags. The panel entry is anchored on the
+// string rather than on the class that reads it, because those names change every build.
+// Parameter and return types match by prefix, so "L" is any object: the factory that builds the
+// panel entry takes one and returns one. The bottom bar facade read the same flag through a ()Z
+// of its own through 47.5.3; 47.6.3 dropped that read, so the factory is the one place left.
 private object PanelAction : Fingerprint(returnType = "L", parameters = listOf("L"), strings = listOf("panel_auto_scroll"))
-private object PanelGate : Fingerprint(returnType = "Z", parameters = emptyList(), strings = listOf("panel_auto_scroll"))
 private object Completion : Fingerprint(definingClass = COMPONENT, name = "onPlayCompleted",
     returnType = "V", parameters = listOf("Ljava/lang/String;"))
 private object Stop : Fingerprint(definingClass = COMPONENT, returnType = "V",
     parameters = listOf("Ljava/lang/String;", "Z"), strings = listOf("turn_off_auto_scroll"))
 
-/** Whether [method] loads exactly the search flag's key, not one of the longer keys it begins. */
-private fun loadsSearchFlag(method: Method) = method.implementation?.instructions?.any {
+/** The source names of the indicator's two show methods, one animated and one not. */
+internal val INDICATOR_SHOWS = listOf("showContentView", "showContainerWithoutAnim")
+
+/**
+ * Whether [runnable] is the first runnable [method] posts, going by its trace label,
+ * `BaseAutoScrollUIComponent@<hash>.<method>$1`. The labels keep the source names R8 takes off
+ * the methods themselves. The hash changes with the build, and patcher 2.0 holds a `strings`
+ * entry to the whole literal, so the label is read here rather than through a fingerprint.
+ */
+internal fun isIndicatorTrace(runnable: ClassDef, method: String) = runnable.methods.any { run ->
+    run.name == "run" && run.returnType == "V" && run.parameterTypes.isEmpty() &&
+        run.implementation?.instructions?.any {
+            val text = it.getReference<StringReference>()?.string
+            text != null && text.startsWith("BaseAutoScrollUIComponent@") && text.endsWith(".$method\$1")
+        } == true
+}
+
+/**
+ * Which of the base class's [methods] are the show method named [method]: no parameters, no
+ * answer, and a runnable built inside that [classOf] says carries the method's trace label.
+ */
+internal fun <M : Method> indicatorShows(methods: Iterable<M>, method: String, classOf: (String) -> ClassDef?): List<M> =
+    methods.filter { candidate ->
+        candidate.returnType == "V" && candidate.parameterTypes.isEmpty() &&
+            candidate.implementation?.instructions?.any { instruction ->
+                instruction.opcode == Opcode.NEW_INSTANCE &&
+                    instruction.getReference<TypeReference>()?.type?.let(classOf)
+                        ?.let { isIndicatorTrace(it, method) } == true
+            } == true
+    }
+
+/** The indicator's show method named [method], on the base class every auto scroll component extends. */
+private fun indicatorShow(method: String): MutableMethod =
+    indicatorShows(mutableClassDefBy(INDICATOR_BASE).methods, method) { classDefByOrNull(it) }
+        .singleOrPatchException("Auto advance: indicator $method")
+
+/** Whether this method loads exactly [key], not only a longer key that holds it. */
+private fun Method.loadsExactly(key: String) = implementation?.instructions?.any {
     (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
-        it.getReference<StringReference>()?.string == SEARCH_FLAG
+        it.getReference<StringReference>()?.string == key
 } == true
+
+/** Whether [method] loads exactly the search flag's key, not one of the longer keys it begins. */
+private fun loadsSearchFlag(method: Method) = method.loadsExactly(SEARCH_FLAG)
 
 // Search results take auto scroll from a flag of their own. It's read in two places: the gate
 // search asks before it gives its feed auto scroll, and the search service's starting state.
@@ -161,7 +307,7 @@ private fun loadsSearchFlag(method: Method) = method.implementation?.instruction
 private object SearchGate : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
-    strings = listOf(SEARCH_FLAG).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(SEARCH_FLAG),
     custom = { method, _ -> loadsSearchFlag(method) },
 )
 // The starting state lived on AbsSearchService until 47.4.3 removed that class and moved it to
@@ -170,7 +316,7 @@ private object SearchGate : Fingerprint(
 private object SearchStartState : Fingerprint(
     returnType = "L",
     parameters = emptyList(),
-    strings = listOf(SEARCH_FLAG).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(SEARCH_FLAG),
     custom = { method, _ ->
         loadsSearchFlag(method) && method.implementation?.instructions?.any {
             it.getReference<FieldReference>()?.name == "AUTO_SCROLL_STATE_STOP"
@@ -238,7 +384,7 @@ internal val autoScrollAvailabilityPatch = bytecodePatch {
 val forceShowAutoScrollPatch = bytecodePatch(
     name = "Force show Auto scroll",
     description = "Makes TikTok's Auto scroll action available without starting it automatically. " +
-        "Control it in Metra settings > App behavior.",
+        "Control it in Metra settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, autoScrollAvailabilityPatch)
@@ -254,7 +400,7 @@ val autoAdvancePatch = bytecodePatch(
     name = "Automatic video advance",
     description = "Moves on to the next video by itself when one ends, so you can watch " +
         "hands-free. It can also turn on TikTok's auto scroll in search results. Starts off. Turn " +
-        "it on in Metra settings > App behavior.",
+        "it on in Metra settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, sharedExtensionPatch, autoScrollAvailabilityPatch)
@@ -365,15 +511,22 @@ val autoAdvancePatch = bytecodePatch(
             .addInstruction(0, "invoke-static/range {p0 .. p0}, $EXTENSION->onPageResume(Ljava/lang/Object;)V")
         completed.addInstruction(0,
             "invoke-static/range {p0 .. p1}, $EXTENSION->beforeCompletion(Ljava/lang/Object;Ljava/lang/String;)V")
-        // Search is an automatic-advance feature, not part of exposing the native action.
+        // A video opened from a profile plays on a page with no component to hook, and the player
+        // reports its end all the same (#311).
+        FeedPlayCompletedFingerprint.method.addInstruction(0,
+            "invoke-static/range { p1 .. p1 }, Lapp/morphe/extension/tiktok/interaction/DetailAutoAdvance;->onPlayCompleted(Ljava/lang/String;)V")
+        // With the screen off that page plays one video and stops, so it gets TikTok's queue (#292).
+        queueProfilePagesInBackground()
         SearchGate.method.answerSearchFlag()
         SearchStartState.method.answerSearchFlag()
+
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableAutoAdvance()V")
     }
 }
 
-private fun BytecodePatchContext.installAutoScrollAvailability() {
+/** Shared native availability hooks, applied once even when both patches are selected. */
+private fun installAutoScrollAvailability() {
         val available = Availability.method
         val returns = available.implementationOrPatchException("Auto advance").instructions
             .withIndex().filter { it.value.opcode == Opcode.RETURN }
@@ -388,12 +541,12 @@ private fun BytecodePatchContext.installAutoScrollAvailability() {
             """)
         }
         // TikTok's own Auto scroll action in the video panel hangs off a second flag, so an
-        // account outside the rollout never sees the entry however the feed gate answers. Both
-        // reads go through the same switch.
+        // account outside the rollout never sees the entry however the feed gate answers. That
+        // read goes through the same switch.
         val panelAction = PanelAction.method
         val panelInstructions = panelAction.implementationOrPatchException("Auto advance").instructions.toList()
         val panelStringIndex = panelInstructions.indexOfFirst {
-            it.opcode == Opcode.CONST_STRING &&
+            (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
                 it.getReference<StringReference>()?.string == "panel_auto_scroll"
         }
         check(panelStringIndex >= 0) {
@@ -413,21 +566,44 @@ private fun BytecodePatchContext.installAutoScrollAvailability() {
             """,
         )
 
-        val panelGate = PanelGate.method
-        val panelReturns = panelGate.implementationOrPatchException("Auto advance").instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN }
-        check(panelReturns.isNotEmpty()) {
-            "Auto advance: ${panelGate.name} returns nothing this can answer for."
+        // Tablets and unfolded foldables get TikTok's Auto scroll as a switch or button in the
+        // video's right-hand column, above or below the avatar. The column adds it only when the
+        // feed gate says yes, so that one read goes through the hide switch too (#234), and the
+        // gate's other readers keep their answer.
+        mutableClassDefBy(RIGHT_COLUMN).methods.filter {
+            it.name == "onViewCreated" && it.parameterTypes == listOf("Landroid/view/View;")
+        }.singleOrPatchException("Auto advance: right column onViewCreated(View)")
+            .answerRailGate(available)
+
+        // Unfolded, the video also gets a round Auto scroll button at its top right, which TikTok
+        // shows or hides on the tablet's default auto scroll read rather than on the feed gate.
+        // The button's own reads go through the same hide switch; the read's other callers keep
+        // their answer (#234).
+        val tabletGate = TabletDefaultGate.originalMethod
+        val tabletServices = TabletDefaultGate.originalClassDef.interfaces
+        val tabletReads = mutableClassDefBy(TABLET_BUTTON).methods
+            .sumOf { it.answerTabletGate(tabletGate.name, tabletServices) }
+        check(tabletReads > 0) {
+            "Auto advance: the tablet Auto scroll button no longer reads the default auto scroll answer."
         }
-        panelReturns.asReversed().forEach { (index, instruction) ->
-            val register = (instruction as OneRegisterInstruction).registerA
-            panelGate.addInstructionsAtControlFlowLabel(
-                index,
-                """
-                    invoke-static/range {v$register .. v$register}, $EXTENSION->panelAvailable(Z)Z
-                    move-result v$register
-                """,
+
+        // While auto scroll runs, TikTok puts an Auto scroll label at the video's top right: the
+        // component's own view, shown by one of two methods on its base class, one animated and
+        // one not. Auto-advance runs TikTok's auto scroll, so the label came up with it whatever
+        // the hide switch said (#342). Both only draw: the label, its first-run hint and the
+        // hint's countdown. Left GONE, the host's own hide returns at once, as it does for a
+        // label that was never shown.
+        for (method in INDICATOR_SHOWS) {
+            indicatorShow(method).guardAtEntry(
+                "Auto advance",
+                "invoke-static {}, $EXTENSION->indicatorHidden()Z",
+                "return-void",
             )
         }
 
+        // Search results' own flag, answered through the child switch. Their feed builds the
+        // same component, so the hooks above start it there once the flag lets it exist. The
+        // starting state read has to be answered too: left alone it says STOP, and the host's
+        // resume then turns a running search scroll off every time. What it restores on its own
+        // is claimed by the extension's resume hooks above, so the limit and holds still apply.
 }

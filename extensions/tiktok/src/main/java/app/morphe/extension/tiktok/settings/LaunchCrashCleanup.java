@@ -15,8 +15,8 @@ import java.util.Arrays;
 /**
  * TikTok's own recovery from crashes at launch. On the third launch crash in a row it deletes
  * every preferences file whose name isn't on its keep-list, and Hushfeed's weren't on it: a crash
- * loop erased every setting, the Lab's rules and the Calm feed undo one start before Hushfeed's
- * safe mode could pause anything.
+ * loop erased every setting and the Lab's rules one start before Hushfeed's safe mode could
+ * pause anything.
  *
  * <p>This runs where TikTok builds that list, which can be inside its crash handler and before
  * Hushfeed has a context, so it touches nothing but the array it is given. The names are
@@ -27,10 +27,22 @@ public final class LaunchCrashCleanup {
     static final String[] HUSHFEED_FILES = {
             Setting.PREFERENCES_NAME,
             FeatureGateLabStore.PREFS_NAME,
-            CalmFeedPreset.PREFERENCES,
             ReleaseNotes.PREFS_NAME,
             DeviceIdentity.PREFERENCES,
             BenchmarkRuns.STATE_FILE,
+            app.morphe.extension.tiktok.inbox.GroupChats.PREFS_NAME,
+            app.morphe.extension.tiktok.comment.StickerRecents.PREFS_NAME,
+            app.morphe.extension.tiktok.settings.preference.NewSettingDots.FILE,
+            app.morphe.extension.tiktok.ghostmode.StoryReads.PREFS_NAME,
+            app.morphe.extension.tiktok.playback.PictureInPicture.STATE,
+            app.morphe.extension.tiktok.ghostmode.LocalLikes.PREFS_NAME,
+            app.morphe.extension.tiktok.profile.ProfileChanges.PREFS_NAME,
+            app.morphe.extension.tiktok.feed.LiteVideoRegion.PREFS_NAME,
+            app.morphe.extension.tiktok.inbox.PushDeliveryReport.PREFS_NAME,
+            app.morphe.extension.tiktok.offline.OfflineVideoQuality.PREFS_NAME,
+            app.morphe.extension.tiktok.inbox.ActivityLog.PREFS_NAME,
+            app.morphe.extension.tiktok.download.SavedStickerSaves.PREFS_NAME,
+            app.morphe.extension.tiktok.interaction.LikeFollowCount.PREFS_NAME,
     };
 
     private LaunchCrashCleanup() {

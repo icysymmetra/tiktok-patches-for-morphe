@@ -6,6 +6,7 @@
 
 package app.morphe.extension.tiktok.settings;
 
+import android.app.Activity;
 import android.app.Fragment;
 import android.content.Context;
 import android.content.Intent;
@@ -14,9 +15,13 @@ import android.preference.PreferenceFragment;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import java.util.List;
+
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.BuildDetails;
+import app.morphe.extension.tiktok.navigation.ForYouTabSettingsShortcut;
+import app.morphe.extension.tiktok.navigation.HomeTabSettingsShortcut;
 import app.morphe.extension.tiktok.settings.preference.SettingsActionBanner;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
@@ -38,12 +43,66 @@ public class TikTokActivityHook {
     /** The page a restart left ({@link SettingsReturn}), opened over the home page. */
     private static final String SETTINGS_PAGE_EXTRA = "hushfeed_settings_page";
 
+    /**
+     * Whether Settings and privacy lists the Hushfeed row (#264). The patch asks each time the
+     * list is built, so the switch applies the next time that screen opens.
+     */
+    public static boolean showSettingsRow() {
+        try {
+            if (!Settings.HIDE_SETTINGS_ROW.get()) return true;
+            // Hidden only while a long press still opens the settings, so the switch can't lock
+            // anyone out: a hidden tab strip, For You sent to the watch history or a Home without
+            // its press brings the row back (#244).
+            boolean reachable = ForYouTabSettingsShortcut.opensSettingsNow()
+                    || HomeTabSettingsShortcut.opensSettingsNow();
+            if (!reachable) Logger.printInfo(() -> "No long press opens Metra settings, so its row stays");
+            return !reachable;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "showSettingsRow failure", failure);
+            return true;
+        }
+    }
+
+    /**
+     * Puts the Hushfeed row first in Settings and privacy unless {@link #showSettingsRow()} says
+     * no. The patch calls this rather than branching inside TikTok's list builder: that branch
+     * made ART's JIT crash (SIGSEGV in HScheduler::Schedule) compiling the builder once the
+     * switch was on, and TikTok then offered its "Restore your experience" safe mode. The list is
+     * the whole sorted page, so TikTok's own picked rows come out of it here first (#244).
+     */
+    public static void addSettingsRowFirst(List<Object> rows, Object row) {
+        SettingsRows.filter(rows);
+        if (showSettingsRow()) rows.add(0, row);
+    }
+
+    /**
+     * Same as {@link #addSettingsRowFirst} for builds that append the row at the end. That list
+     * holds only the support section's header when this runs, so nothing is picked out of it.
+     */
+    public static void addSettingsRowLast(List<Object> rows, Object row) {
+        if (showSettingsRow()) rows.add(row);
+    }
+
+    /**
+     * Whether the page opens in Hushfeed's own {@link HushfeedSettingsActivity} rather than in
+     * TikTok's ad personalisation screen. The Settings patch turns it on for TikTok Lite (#48),
+     * which has no such screen.
+     */
+    static boolean ownSettingsActivity() {
+        return false;
+    }
+
+    /** TikTok's ad personalisation screen, which the Settings patch hooks to show the page. */
+    public static boolean initialize(AdPersonalizationActivity base) {
+        return initialize((Activity) base);
+    }
+
     /***
      * Initialize the settings menu.
      * @param base The activity to initialize the settings menu on.
      * @return Whether the settings menu should be initialized.
      */
-    public static boolean initialize(AdPersonalizationActivity base) {
+    public static boolean initialize(Activity base) {
         Intent intent = base.getIntent();
         Bundle extras = intent.getExtras();
         if ((extras == null || !extras.getBoolean(SETTINGS_EXTRA, false)) && !SETTINGS_ACTION.equals(intent.getAction())) {
@@ -61,6 +120,10 @@ public class TikTokActivityHook {
         app.morphe.extension.tiktok.network.NetworkRoutes.install();
         // Which settings the reader changed, so an export answers "which switch is on" itself.
         ChangedSettingsReport.install();
+        // Whether TikTok runs on an identity made here, and how often it was wiped for one.
+        app.morphe.extension.tiktok.privacy.DeviceIdentity.installReport();
+        // What the Video bitrate limit did to the videos played since TikTok started.
+        app.morphe.extension.tiktok.playback.PlaybackQuality.installReport();
         // Build details and the full log export list the switches the patcher registered, read
         // here for the same reason. Both open from this screen.
         BuildDetails.setRegisteredSwitches(SettingsStatus.registered());
@@ -106,15 +169,15 @@ public class TikTokActivityHook {
             }
             base.getFragmentManager().beginTransaction()
                     .replace(fragmentId, preferenceFragment, SETTINGS_ROOT_TAG).commit();
-            // Back to the page a restart was pressed on, with the home page under it, so Back
-            // goes where it went before the restart rather than out of settings.
-            PreferenceFragment returned = section == null || section.isEmpty()
-                    ? TikTokPreferenceFragment.forPage(intent.getStringExtra(SETTINGS_PAGE_EXTRA)) : null;
-            if (returned != null) {
-                base.getFragmentManager().beginTransaction()
-                        .replace(fragmentId, returned)
-                        .addToBackStack("restart_return")
-                        .commit();
+            // A restart pressed in the Lab comes back to the Lab, over home so Back still lands
+            // there. The Lab finds its container by the page inside it, so it opens once the
+            // home page has been put in, which the post waits for.
+            if (TikTokPreferenceFragment.PAGE_LAB.equals(intent.getStringExtra(SETTINGS_PAGE_EXTRA))) {
+                settingsSurface.post(() -> {
+                    if (!base.isFinishing() && !base.isDestroyed()) {
+                        app.morphe.extension.tiktok.featuregatelab.FeatureGateLabFragment.open(base);
+                    }
+                });
             }
         }
 
@@ -130,6 +193,10 @@ public class TikTokActivityHook {
     }
 
     public static boolean handleBackPressed(AdPersonalizationActivity activity) {
+        return handleBackPressed((Activity) activity);
+    }
+
+    public static boolean handleBackPressed(Activity activity) {
         Intent intent = activity.getIntent();
         if (intent == null
                 || (!SETTINGS_ACTION.equals(intent.getAction())
@@ -140,6 +207,9 @@ public class TikTokActivityHook {
         if (activity.getFragmentManager().getBackStackEntryCount() > 0) {
             activity.getFragmentManager().popBackStack();
         } else {
+            Fragment root = activity.getFragmentManager().findFragmentByTag(SETTINGS_ROOT_TAG);
+            if (root instanceof TikTokPreferenceFragment
+                    && ((TikTokPreferenceFragment) root).closeInlineSearch()) return true;
             activity.finish();
         }
         return true;
@@ -175,7 +245,8 @@ public class TikTokActivityHook {
     private static void startSettingsActivity(String section, String settingKey, String page) {
         Context appContext = Utils.getContext();
         if (appContext != null) {
-            Intent intent = new Intent(appContext, AdPersonalizationActivity.class);
+            Intent intent = new Intent(appContext,
+                    ownSettingsActivity() ? HushfeedSettingsActivity.class : AdPersonalizationActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             intent.setAction(SETTINGS_ACTION);
             intent.putExtra(SETTINGS_EXTRA, true);

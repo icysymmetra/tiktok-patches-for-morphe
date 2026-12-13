@@ -1,6 +1,7 @@
 package app.morphe.patches.tiktok.misc.branding
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.tiktok.misc.theme.appendColorEntries
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -85,6 +86,30 @@ class CustomLauncherIconTest {
             val reread = parse(written).documentElement
             assertEquals(3, reread.getElementsByTagName("vector").length)
         }
+    }
+
+    @Test
+    fun `the styles that draw the note alone use the round one`() {
+        val foreground = parse(FOREGROUND.replace(WHITE_NOTE, TIKTOK_NOTE_PATH)).documentElement
+        for (style in listOf(IconStyle.WHITE_ON_BLACK, IconStyle.BLACK_ON_WHITE, IconStyle.MATERIAL_YOU)) {
+            val icon = parse(ADAPTIVE_ICON)
+            restyleAdaptiveIcon(icon, IconLayers(parse(BACKGROUND).documentElement, foreground), style)
+            val root = icon.documentElement
+            assertEquals(style.key, CLEAN_NOTE_PATH, paths(inlineVector(layer(root, "foreground"))).single().first)
+            assertEquals(style.key, CLEAN_NOTE_PATH, paths(inlineVector(layer(root, "monochrome"))).single().first)
+        }
+        assertEquals(
+            "TikTok's own drawable is read, never changed",
+            1,
+            paths(foreground).count { it.first == TIKTOK_NOTE_PATH },
+        )
+    }
+
+    @Test
+    fun `the round note's outline only has smooth joins and real corners`() {
+        fun shallow(data: String) = joinTurns(data).filter { it > 3.0 && it < 60.0 }
+        assertTrue("TikTok's note should show the dents this looks for", shallow(TIKTOK_NOTE_PATH).size >= 4)
+        assertEquals(emptyList<Double>(), shallow(CLEAN_NOTE_PATH))
     }
 
     @Test
@@ -191,6 +216,48 @@ class CustomLauncherIconTest {
     }
 
     @Test
+    fun `the notification icon keeps TikTok's note unless Metra's M is picked`() {
+        val option = customLauncherIconPatch.options["notificationIcon"]
+        assertEquals(NotificationIcon.TIKTOK.key, option.default)
+        assertFalse("older saved options have no value for it", option.required)
+        assertEquals(NotificationIcon.TIKTOK, notificationIcon(null))
+        assertEquals(NotificationIcon.TIKTOK, notificationIcon(" "))
+        assertEquals(NotificationIcon.HUSHFEED, notificationIcon("hushfeed"))
+        assertEquals(NotificationIcon.HUSHFEED, notificationIcon("Metra's M"))
+        assertThrows(PatchException::class.java) { notificationIcon("purple") }
+    }
+
+    @Test
+    fun `Metra's M is one white mirrored shape inside a status bar icon's middle`() {
+        val vector = parse(HUSHFEED_STATUS_ICON).documentElement
+        assertEquals("vector", vector.tagName)
+        assertEquals("24dp", vector.getAttribute("android:width"))
+        assertEquals("24", vector.getAttribute("android:viewportWidth"))
+        val (data, fill) = paths(vector).single()
+        assertEquals("Android draws only the shape, so it's white", GLYPH_FILL, fill)
+        // Walks the path's absolute moves and lines and keeps every corner it reaches.
+        var x = 0.0
+        var y = 0.0
+        val corners = Regex("""([MLHVz])([\d.,-]*)""").findAll(data).filter { it.groupValues[1] != "z" }.map { step ->
+            val numbers = step.groupValues[2].split(',').filter { it.isNotEmpty() }.map(String::toDouble)
+            when (step.groupValues[1]) {
+                "M", "L" -> { x = numbers[0]; y = numbers[1] }
+                "H" -> x = numbers[0]
+                "V" -> y = numbers[0]
+            }
+            x to y
+        }.toList()
+        assertEquals(12, corners.size)
+        assertTrue(data.trimEnd().endsWith("z"))
+        assertTrue(corners.toString(), corners.all { (cx, cy) -> cx in 2.0..22.0 && cy in 2.0..22.0 })
+        // An M reads the same in a mirror: every corner has a twin across the middle line.
+        val rounded = corners.map { (cx, cy) -> Math.round(cx * 10) to Math.round(cy * 10) }.toSet()
+        assertTrue(corners.toString(), rounded.all { (cx, cy) -> (240 - cx to cy) in rounded })
+        // The two outer legs are as wide as each other and reach the same baseline.
+        assertEquals(corners[0].second, corners[6].second, 0.0)
+    }
+
+    @Test
     fun `a picture replaces the note, keeps the style's background and drops the themed layer`() {
         val picture = "@drawable/$PICTURE_NAME"
         val kept = parse(ADAPTIVE_ICON.replace("<foreground android:drawable=\"@drawable/c27\"/>", "<foreground>$FOREGROUND_BODY</foreground>"))
@@ -214,6 +281,105 @@ class CustomLauncherIconTest {
         // The note isn't read when a picture takes its place.
         val noNote = parse(FOREGROUND.replace("#ffffffff", "#ff25f4ee")).documentElement
         restyleAdaptiveIcon(parse(ADAPTIVE_ICON), IconLayers(parse(BACKGROUND).documentElement, noNote), IconStyle.TIKTOK, picture)
+    }
+
+    @Test
+    fun `Material You draws the note and its background from colors the system fills in`() {
+        assertEquals(IconStyle.MATERIAL_YOU, iconStyle("Material You"))
+        assertEquals(IconStyle.MATERIAL_YOU, iconStyle("material-you"))
+        assertEquals("material-you", customLauncherIconPatch.options["iconStyle"].values!!["Material You"])
+
+        val icon = parse(ADAPTIVE_ICON)
+        assertTrue(restyleAdaptiveIcon(icon, layers(), IconStyle.MATERIAL_YOU))
+        val root = icon.documentElement
+        assertEquals(listOf(SQUARE to "@color/$ICON_BACKGROUND_COLOR"), paths(inlineVector(layer(root, "background"))))
+        assertEquals(listOf(WHITE_NOTE to "@color/$ICON_GLYPH_COLOR"), paths(inlineVector(layer(root, "foreground"))))
+        assertEquals(listOf(WHITE_NOTE to GLYPH_FILL), paths(inlineVector(layer(root, "monochrome"))))
+
+        // White on black before Android 12, then the system's own light and dark pairs.
+        assertEquals(listOf("values", "values-v31", "values-night-v31"), MATERIAL_YOU_COLORS.keys.toList())
+        assertEquals("#ff000000" to "#ffffffff", MATERIAL_YOU_COLORS["values"])
+        val system = Regex("@android:color/system_(accent|neutral)[12]_(100|700|800)")
+        for (folder in listOf("values-v31", "values-night-v31")) {
+            val (background, glyph) = MATERIAL_YOU_COLORS.getValue(folder)
+            assertTrue(background, system.matches(background))
+            assertTrue(glyph, system.matches(glyph))
+            assertTrue("the note stands out from its background in $folder", background != glyph)
+        }
+    }
+
+    @Test
+    fun `the Material You colors join each values folder's colors file, or start one`() {
+        val res = folder.newFolder("res")
+        write(res, "values/colors.xml", "<resources>\n    <color name=\"c1\">#ff161823</color>\n</resources>\n")
+        write(res, "values-night-v31/colors.xml", "<resources><color name=\"c2\">#ff000000</color></resources>")
+        val files = materialYouColorFiles(res)
+        assertEquals(MATERIAL_YOU_COLORS.keys.toList(), files.keys.toList())
+        assertFalse(files.getValue("values-v31").exists())
+
+        for ((folder, file) in files) appendColorEntries(file, materialYouColorEntries(folder))
+
+        for ((folder, pair) in MATERIAL_YOU_COLORS) {
+            val file = res.resolve("$folder/colors.xml")
+            assertEquals(folder, pair.first, colorValue(file, ICON_BACKGROUND_COLOR))
+            assertEquals(folder, pair.second, colorValue(file, ICON_GLYPH_COLOR))
+        }
+        assertEquals("TikTok's own colors stay", "#ff161823", colorValue(res.resolve("values/colors.xml"), "c1"))
+        assertEquals("#ff000000", colorValue(res.resolve("values-night-v31/colors.xml"), "c2"))
+
+        // A file that already has the colors, or can't take more, is refused before anything is written.
+        val again = assertThrows(PatchException::class.java) { materialYouColorFiles(res) }.message!!
+        assertTrue(again, again.contains("values/colors.xml") && again.contains("Nothing was changed"))
+        val broken = folder.newFolder("broken")
+        write(broken, "values/colors.xml", "<resources>")
+        assertThrows(PatchException::class.java) { materialYouColorFiles(broken) }
+        assertFalse(broken.resolve("values-v31").exists())
+    }
+
+    @Test
+    fun `the background color takes RRGGBB and refuses anything else`() {
+        val option = customLauncherIconPatch.options["iconBackground"]
+        assertNull(option.default)
+        assertFalse(option.required)
+        assertEquals("the default style is unchanged", IconStyle.TIKTOK.key, customLauncherIconPatch.options["iconStyle"].default)
+
+        assertNull(iconBackground(null))
+        assertNull(iconBackground("  "))
+        for (written in listOf("#1E88E5", "1e88e5", " #1e88e5 ", "#FF1E88E5", "ff1E88e5")) {
+            assertEquals(written, "#ff1e88e5", iconBackground(written))
+        }
+        for (wrong in listOf("blue", "#12345", "#1234567", "#GG88E5", "#801E88E5", "#1E88E5FF", "##1E88E5")) {
+            val message = assertThrows(wrong, PatchException::class.java) { iconBackground(wrong) }.message!!
+            assertTrue(message, message.contains("isn't a color") && message.contains("Nothing was changed"))
+        }
+    }
+
+    @Test
+    fun `a background color goes behind the note or the picture in any style`() {
+        val color = "#ff1e88e5"
+        val tiktok = parse(ADAPTIVE_ICON)
+        assertTrue(restyleAdaptiveIcon(tiktok, layers(), IconStyle.TIKTOK, background = color))
+        assertEquals(listOf(SQUARE to color), paths(inlineVector(layer(tiktok.documentElement, "background"))))
+        assertEquals("TikTok's colored note stays", "@drawable/c27", layer(tiktok.documentElement, "foreground").getAttribute("android:drawable"))
+        assertNotNull(layer(tiktok.documentElement, "monochrome"))
+
+        val materialYou = parse(ADAPTIVE_ICON)
+        restyleAdaptiveIcon(materialYou, layers(), IconStyle.MATERIAL_YOU, background = color)
+        assertEquals(listOf(SQUARE to color), paths(inlineVector(layer(materialYou.documentElement, "background"))))
+        assertEquals(listOf(WHITE_NOTE to "@color/$ICON_GLYPH_COLOR"), paths(inlineVector(layer(materialYou.documentElement, "foreground"))))
+
+        val picture = parse(ADAPTIVE_ICON)
+        restyleAdaptiveIcon(picture, layers(), IconStyle.BLACK_ON_WHITE, "@drawable/$PICTURE_NAME", color)
+        assertEquals(listOf(SQUARE to color), paths(inlineVector(layer(picture.documentElement, "background"))))
+        assertEquals("@drawable/$PICTURE_NAME", layer(picture.documentElement, "foreground").getAttribute("android:drawable"))
+
+        // A background that isn't a vector can't take the color either, and the refusal says which.
+        val untouched = parse(ADAPTIVE_ICON)
+        val refusal = assertThrows(PatchException::class.java) {
+            restyleAdaptiveIcon(untouched, IconLayers(null, parse(FOREGROUND).documentElement), IconStyle.TIKTOK, background = color)
+        }.message!!
+        assertTrue(refusal, refusal.contains("background color $color"))
+        assertEquals(serialize(parse(ADAPTIVE_ICON)), serialize(untouched))
     }
 
     @Test
@@ -345,7 +511,7 @@ class CustomLauncherIconTest {
         fun file(name: String, bytes: ByteArray) = folder.newFile(name).apply { writeBytes(bytes) }.path
 
         assertTrue(refusal(folder.root.resolve("gone.png").path).contains("there's no file at"))
-        assertTrue(refusal(folder.root.path).contains("there's no file at"))
+        assertTrue(refusal(folder.root.path).contains("there's no PNG in the folder"))
         assertTrue(refusal(file("photo.png", "not a png".toByteArray())).contains("isn't a PNG"))
         val blank = SIGNATURE + ihdr(432, 432, 8, 6) + chunk("IDAT", deflate(ByteArray(0))) + chunk("IEND", ByteArray(0))
         assertTrue(refusal(file("blank.png", blank)).contains("isn't a PNG, or it's damaged or cut short"))
@@ -364,6 +530,67 @@ class CustomLauncherIconTest {
             assertEquals(side, picture.side)
             assertArrayEquals(bytes, picture.bytes)
         }
+    }
+
+    @Test
+    fun `a folder from Manager's picker gives its only PNG, or icon png among several`() {
+        fun refusal(path: String): String = assertThrows(PatchException::class.java) { launcherPicture(path) }.message!!
+
+        val one = folder.newFolder("one")
+        val only = png(512, 512)
+        one.resolve("my picture.PNG").writeBytes(only)
+        one.resolve("notes.txt").writeText("not a picture")
+        assertArrayEquals(only, launcherPicture(one.path)!!.bytes)
+
+        val several = folder.newFolder("several")
+        val chosen = png(600, 600)
+        several.resolve("a.png").writeBytes(png(432, 432))
+        several.resolve("Icon.png").writeBytes(chosen)
+        several.resolve("z.png").writeBytes(png(1024, 1024))
+        val picked = launcherPicture(several.path)!!
+        assertEquals(600, picked.side)
+        assertArrayEquals(chosen, picked.bytes)
+
+        val unnamed = folder.newFolder("unnamed")
+        for (index in 1..10) unnamed.resolve("photo$index.png").writeBytes(png(432, 432))
+        val message = refusal(unnamed.path)
+        assertTrue(message, message.contains("holds 10 PNGs (photo1.png, photo10.png, photo2.png"))
+        assertTrue(message, message.contains("photo7.png and 2 more). Name the one to use icon.png"))
+        assertTrue(message, message.endsWith(" Nothing was changed."))
+
+        assertTrue(refusal(folder.newFolder("empty").path).contains("there's no PNG in the folder"))
+        assertArrayEquals(only, launcherPicture(one.resolve("my picture.PNG").path)!!.bytes)
+    }
+
+    @Test
+    fun `a Mac's hidden copy beside the picture doesn't count as a second PNG`() {
+        val copied = folder.newFolder("copied")
+        val picture = png(512, 512)
+        copied.resolve("logo.png").writeBytes(picture)
+        copied.resolve("._logo.png").writeBytes(byteArrayOf(0, 5, 22, 7))
+        copied.resolve(".hidden.png").writeBytes(png(432, 432))
+        assertArrayEquals(picture, launcherPicture(copied.path)!!.bytes)
+
+        val onlyHidden = folder.newFolder("only-hidden")
+        onlyHidden.resolve("._logo.png").writeBytes(byteArrayOf(0, 5, 22, 7))
+        val message = assertThrows(PatchException::class.java) { launcherPicture(onlyHidden.path) }.message!!
+        assertTrue(message, message.contains("there's no PNG in the folder"))
+    }
+
+    @Test
+    fun `a folder that can't be read says so instead of claiming it has no PNG`() {
+        val locked = folder.newFolder("locked")
+        locked.resolve("icon.png").writeBytes(png(512, 512))
+        val unreadable = object : File(locked.path) {
+            override fun listFiles(): Array<File>? = null
+        }
+        val message = assertThrows(IllegalStateException::class.java) {
+            pictureInFolder(unreadable) { throw IllegalStateException(it) }
+        }.message!!
+        assertEquals(
+            "the folder \"${locked.path}\" couldn't be read. Give Icon picture the file's full path instead.",
+            message,
+        )
     }
 
     private fun png(width: Int, height: Int): ByteArray = ByteArrayOutputStream().also {
@@ -416,12 +643,41 @@ class CustomLauncherIconTest {
     private fun paths(vector: Element): List<Pair<String, String>> =
         vector.getElementsByTagName("path").elements().map { it.getAttribute("android:pathData") to it.getAttribute("android:fillColor") }
 
+    /** How far the outline turns, in degrees, where each piece of an M, L, C and Z path meets the next. */
+    private fun joinTurns(data: String): List<Double> {
+        val tokens = Regex("[MLCZ]|-?[0-9.]+").findAll(data).map { it.value }.toList()
+        val pieces = ArrayList<List<Pair<Double, Double>>>()
+        var at = 0
+        var pen = 0.0 to 0.0
+        var start = pen
+        fun point() = (tokens[at].toDouble() to tokens[at + 1].toDouble()).also { at += 2 }
+        while (at < tokens.size) {
+            when (tokens[at++]) {
+                "M" -> { pen = point(); start = pen }
+                "L" -> { val end = point(); pieces += listOf(pen, end); pen = end }
+                "C" -> { val curve = listOf(pen, point(), point(), point()); pieces += curve; pen = curve.last() }
+                "Z" -> if (pen != start) { pieces += listOf(pen, start); pen = start }
+            }
+        }
+        fun heading(from: Pair<Double, Double>, to: Pair<Double, Double>) =
+            Math.toDegrees(Math.atan2(to.second - from.second, to.first - from.first))
+        return pieces.indices.map { index ->
+            val piece = pieces[index]
+            val next = pieces[(index + 1) % pieces.size]
+            Math.abs((heading(next[0], next[1]) - heading(piece[piece.size - 2], piece.last()) + 540.0) % 360.0 - 180.0)
+        }
+    }
+
     private fun write(res: File, path: String, text: String) {
         res.resolve(path).apply { parentFile.mkdirs() }.writeText(text)
     }
 
     private fun parse(xml: String): Document =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.trim().byteInputStream())
+
+    private fun colorValue(file: File, name: String): String? =
+        parse(file.readText()).getElementsByTagName("color").elements()
+            .singleOrNull { it.getAttribute("name") == name }?.textContent
 
     private fun serialize(document: Document): String = StringWriter().also {
         TransformerFactory.newInstance().newTransformer().transform(DOMSource(document), StreamResult(it))

@@ -19,8 +19,10 @@ import com.ss.android.ugc.aweme.feed.model.banner.BannerCommonKey;
 import com.ss.android.ugc.aweme.feed.model.banner.BannerCommonStruct;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class TakoAiFilter {
@@ -46,6 +48,17 @@ public final class TakoAiFilter {
 
         view.setVisibility(View.GONE);
         logBoundViewHide();
+    }
+
+    /**
+     * The Tako icon in the home top bar (PR #475). Asked right after TakoTopIconAssem's super
+     * onCreate: true leaves before the assem adds the config callback that puts the icon up.
+     */
+    public static boolean shouldHideTopIcon() {
+        boolean enabled = Settings.HIDE_TAKO_AI.get();
+        HookStatus.bound(HOOK_FAMILY,
+                "top bar icon " + (enabled ? "hidden" : "left"));
+        return enabled;
     }
 
     private static final String HOOK_FAMILY = "tako AI";
@@ -117,36 +130,78 @@ public final class TakoAiFilter {
      */
     private static final Set<String> TAKO_TAB_KEYS = Set.of("tako", "ask_tako", "tako_tab", "asktako");
 
+    private static final String PICKED_TABS_FAMILY = "search tabs";
+
     /**
      * The search results tab strip (Ask Tako, Top, Users, Videos, ...) arrives as a list of
      * dynamic tab infos whose only consumer, the strip's view model, reads it through two getters
-     * the patch filters here. With Hide the Tako bubble on the Ask Tako tab is dropped, so the
-     * strip is built without it and the other tabs keep their order; with it off, and when the
-     * tab is not in the list, the list goes back as it came. Fails open, the way the banners do.
+     * the patch filters here. With Hide the Tako bubble on the Ask Tako tab is dropped, and so is
+     * every tab picked in Hide search result tabs, so the strip is built without them and the
+     * other tabs keep their order; when nothing is to go the list goes back as it came. The tabs
+     * served are recorded for that checklist. Fails open, the way the banners do.
      */
     public static List filterSearchTabs(List tabs) {
         HookStatus.bound(HOOK_FAMILY, SEARCH_TABS_READ);
         if (tabs == null || tabs.isEmpty()) return tabs;
         try {
             noteSearchTabKeys(tabs);
+            SearchTabs.observe(tabs);
             boolean hide = Settings.HIDE_TAKO_AI.get();
+            Set<String> picked = SearchTabs.hiddenKeys();
             List kept = null;
             boolean seen = false;
+            int pickedHidden = 0;
             for (int i = 0; i < tabs.size(); i++) {
                 Object tab = tabs.get(i);
                 boolean tako = isTakoTab(tab);
                 if (tako) seen = true;
-                if (tako && hide) {
+                boolean drop = tako ? hide : picked.contains(SearchTabs.key(tab));
+                if (drop) {
                     if (kept == null) kept = new ArrayList(tabs.subList(0, i));
+                    if (!tako) pickedHidden++;
                 } else if (kept != null) {
                     kept.add(tab);
                 }
             }
             if (seen) HookStatus.bound(HOOK_FAMILY, hide ? SEARCH_TAB_HIDDEN : SEARCH_TAB_LEFT);
+            if (!picked.isEmpty()) {
+                HookStatus.bound(PICKED_TABS_FAMILY,
+                        pickedHidden > 0 ? "picked tabs hidden" : "picked tabs not served");
+            }
             return kept == null ? tabs : kept;
         } catch (Throwable failure) {
             // A build whose tab model moved: leave the strip as TikTok sent it and say so.
             HookStatus.threw(HOOK_FAMILY, "search tabs", failure);
+            return tabs;
+        }
+    }
+
+    /**
+     * TikTok's own default strip, filled each time a search page opens and kept whenever the
+     * served list doesn't hold as many tabs as it does (47.9.3). The tabs the served list loses
+     * go from this one too, so the two still line up and the strip TikTok falls back on is
+     * filtered as well. Its tabs keep their key in the name field. Fails open.
+     */
+    public static List filterDefaultSearchTabs(List tabs) {
+        if (tabs == null || tabs.isEmpty()) return tabs;
+        try {
+            boolean hide = Settings.HIDE_TAKO_AI.get();
+            Set<String> picked = SearchTabs.hiddenKeys();
+            if (!picked.isEmpty()) HookStatus.bound(PICKED_TABS_FAMILY, "default tabs read");
+            if (picked.isEmpty() && !hide) return tabs;
+            List kept = null;
+            for (int i = 0; i < tabs.size(); i++) {
+                Object tab = tabs.get(i);
+                boolean drop = isTakoTab(tab) ? hide : picked.contains(SearchTabs.defaultKey(tab));
+                if (drop) {
+                    if (kept == null) kept = new ArrayList(tabs.subList(0, i));
+                } else if (kept != null) {
+                    kept.add(tab);
+                }
+            }
+            return kept == null ? tabs : kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(PICKED_TABS_FAMILY, "default search tabs", failure);
             return tabs;
         }
     }
@@ -327,6 +382,104 @@ public final class TakoAiFilter {
             view.setLayoutParams(params);
         }
         view.setVisibility(View.GONE);
+    }
+
+    private static final String SEARCH_ANSWER_CARD = "search answer card";
+    private static final String SEARCH_CARDS_READ = "search cards read";
+
+    /**
+     * The search card protocols that draw a Tako AI answer. They live in a plugin TikTok downloads
+     * (df_search_top1) and keep their real names, since TikTok's own service list loads them by
+     * name. The S22 card ("TikTok Tako · AI summary from", 47.4.3) comes from that plugin's
+     * ainative/tako package.
+     */
+    static final Set<String> SEARCH_ANSWER_PROTOCOLS = Set.of(
+            "com.ss.android.ugc.aweme.search.pages.result.ainative.protocol.Top1AnswerAINativeCardProtocol",
+            "com.ss.android.ugc.aweme.search.pages.result.pov.ui.expand.Top1AnswerExpandCardProtocol",
+            "com.ss.android.ugc.aweme.search.pages.result.bot.component.SearchTakoCardProtocol"
+    );
+
+    /**
+     * The brand block a search can open with (#484): an "Ad" banner for a brand, a row of its
+     * videos and its official account with a Follow button. It's a native search card with a
+     * protocol of its own, outside the result list Remove feed ads filters ("wildwood" on the S22,
+     * 47.9.3, gave five plain videos there), so its row goes to no height with that switch on.
+     * The hybrid protocol draws the same block from a web page.
+     */
+    static final Set<String> SEARCH_BRAND_ZONE_PROTOCOLS = Set.of(
+            "com.ss.android.ugc.aweme.search.pages.result.topsearch.commerce.searchbrand.SearchAdBrandZoneProtocol",
+            "com.ss.android.ugc.aweme.search.pages.result.topsearch.commerce.hybrid.SearchAdBrandZoneHybridProtocol"
+    );
+    private static final String SEARCH_BRAND_ZONE = "search brand zone";
+
+    // ConcurrentHashMap.newKeySet() is API 24, and this class loads on API 23 phones too.
+    private static final Set<String> seenSearchCardProtocols =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+
+    /**
+     * The AI answer card at the top of a search's Top tab: a "TikTok Tako · AI summary from"
+     * header, a summary and "See more". Handed here as TikTok builds the view holder a native
+     * search card sits in, with the holder's view and the protocol. The protocol builds the
+     * holder's UI and every bind goes through it, so a holder only ever shows its own protocol's
+     * cards, and with the switch on an AI answer holder's view goes to no height for good, and
+     * back to no height whenever its row is attached again. The switch takes effect on restart, like the questions card. With
+     * diagnostic logging on, each protocol seen is logged once, so an export says which card
+     * a build drew.
+     */
+    public static void hideSearchAnswerCard(View view, Object protocol) {
+        if (protocol != null) hideSearchAnswerCard(view, protocol.getClass().getName());
+    }
+
+    /** The same, with the protocol's class name. */
+    static void hideSearchAnswerCard(View view, String name) {
+        try {
+            if (view == null) return;
+            HookStatus.bound(HOOK_FAMILY, SEARCH_CARDS_READ);
+            if (BaseSettings.DEBUG.get() && seenSearchCardProtocols.add(name)) {
+                Logger.printInfo(() -> "[Morphe TikTok TakoAI] Search card protocol: " + name);
+            }
+            boolean brandZone = SEARCH_BRAND_ZONE_PROTOCOLS.contains(name);
+            if (!brandZone && !SEARCH_ANSWER_PROTOCOLS.contains(name)) return;
+            boolean enabled;
+            if (brandZone) {
+                enabled = Settings.REMOVE_ADS.get();
+                HookStatus.bound(SEARCH_BRAND_ZONE, enabled ? "card collapsed" : "card left");
+                if (enabled) FeedFilterCounters.removedItems("SearchBrandZone", 1, "brandZone");
+            } else {
+                enabled = Settings.HIDE_TAKO_AI.get();
+                HookStatus.bound(HOOK_FAMILY, SEARCH_ANSWER_CARD + (enabled ? " hidden" : " left"));
+            }
+            if (!enabled) return;
+            collapseRow(view);
+            view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View attached) {
+                    try {
+                        collapseRow(attached);
+                    } catch (Throwable failure) {
+                        HookStatus.threw(HOOK_FAMILY, SEARCH_ANSWER_CARD, failure);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View detached) {}
+            });
+        } catch (Throwable failure) {
+            // A build whose holder moved: leave the card as TikTok laid it out and say so.
+            HookStatus.threw(HOOK_FAMILY, SEARCH_ANSWER_CARD, failure);
+        }
+    }
+
+    /**
+     * A list row at no height. A row inflated without a parent has no layout params yet, and the
+     * list would give it wrap-content ones and measure the card, so it gets its own zero height,
+     * which the list keeps when it converts them.
+     */
+    static void collapseRow(View row) {
+        if (row.getLayoutParams() == null) {
+            row.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        }
+        collapse(row);
     }
 
     /**

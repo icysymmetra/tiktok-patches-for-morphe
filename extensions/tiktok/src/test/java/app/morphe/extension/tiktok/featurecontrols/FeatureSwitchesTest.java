@@ -12,6 +12,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.ghostmode.GhostMode;
 import app.morphe.extension.tiktok.inbox.InboxControls;
+import app.morphe.extension.tiktok.profile.ThoughtsGate;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.telemetry.DisableTelemetryPatch;
 import org.junit.After;
@@ -44,7 +45,8 @@ public class FeatureSwitchesTest {
                 Settings.HIDE_PROFILE_REWARDS_SHORTCUT,
                 Settings.HIDE_FEED_FOLLOW_BUTTON, Settings.HIDE_FEED_SAVE_BUTTON,
                 Settings.HIDE_LIVE_ENTRANCE, Settings.HIDE_FEED_SEARCH_BUTTON,
-                Settings.HIDE_FEED_SIDEBAR_BUTTON,
+                Settings.HIDE_FEED_SIDEBAR_BUTTON, Settings.DISABLE_FEED_SIDEBAR_SWIPE,
+                Settings.OPEN_STORY_OVER_LIVE, Settings.ENABLE_THOUGHTS,
                 Settings.HIDE_COMMENT_QUICK_REACTIONS, Settings.ENABLE_LONG_PRESS_SPEED_LOCK,
                 Settings.ENABLE_NON_PERSONALIZED_SEARCH, Settings.ENABLE_LIVE_SEARCH}) {
             setting.save(setting.defaultValue);
@@ -164,6 +166,27 @@ public class FeatureSwitchesTest {
         assertFalse(FeatureControls.hideFeedSearchButtonEnabled(true));
     }
 
+    /** The toolbar asks once, as it builds the top bar, so none of its buttons can come back live. */
+    @Test public void everyToolbarButtonSwitchOffersARestart() {
+        assertTrue("LIVE", Settings.HIDE_LIVE_ENTRANCE.rebootApp);
+        assertTrue("search", Settings.HIDE_FEED_SEARCH_BUTTON.rebootApp);
+        assertTrue("side menu", Settings.HIDE_FEED_SIDEBAR_BUTTON.rebootApp);
+    }
+
+    /**
+     * #371: the same switch hides the search icon over the shrunken video while comments are
+     * open. TikTok's answer passes through untouched when the switch is off.
+     */
+    @Test public void theSearchSwitchAlsoHidesTheIconOverTheShrunkenVideo() {
+        Settings.HIDE_FEED_SEARCH_BUTTON.save(false);
+        assertEquals(1, FeatureControls.shrinkVideoSearchIconShown(1));
+        assertEquals(0, FeatureControls.shrinkVideoSearchIconShown(0));
+
+        Settings.HIDE_FEED_SEARCH_BUTTON.save(true);
+        assertEquals(0, FeatureControls.shrinkVideoSearchIconShown(1));
+        assertEquals(0, FeatureControls.shrinkVideoSearchIconShown(0));
+    }
+
     /**
      * #128: the side menu button beside LIVE answers the same "is it enabled" question, with its
      * own switch. Pause Hushfeed hands it back to TikTok, and the Hook status line says the check
@@ -186,6 +209,87 @@ public class FeatureSwitchesTest {
         PausedProcess.set(true);
         assertTrue("Pause Metra leaves the button to TikTok",
                 FeatureControls.hideFeedSidebarButtonEnabled(true));
+    }
+
+    /**
+     * #128 on 47.4.3: TikTok's tab filter rules add the side menu button without asking its
+     * enabled check, so the button's view method asks the same switch and Pause wins there too.
+     */
+    @Test public void theSideMenuButtonViewFollowsTheSameSwitchAndPause() {
+        assertFalse("the switch starts off", FeatureControls.hideFeedSidebarButtonView());
+        assertTrue(String.join(" ", HookStatus.report()).contains(FeatureControls.SIDEBAR_BUTTON_FAMILY));
+
+        Settings.HIDE_LIVE_ENTRANCE.save(true);
+        assertFalse("the LIVE switch must not take the side menu button too",
+                FeatureControls.hideFeedSidebarButtonView());
+
+        Settings.HIDE_FEED_SIDEBAR_BUTTON.save(true);
+        assertTrue(FeatureControls.hideFeedSidebarButtonView());
+
+        PausedProcess.set(true);
+        assertFalse("Pause Metra leaves the button to TikTok",
+                FeatureControls.hideFeedSidebarButtonView());
+    }
+
+    /**
+     * #213: the swipe check TikTok makes before a right swipe from For You may go to the side
+     * menu. Off, it is left to TikTok. On, it answers that the menu isn't on offer. Pause
+     * Hushfeed hands it back, and the Hook status line says the check ran.
+     */
+    @Test public void theSideMenuSwipeIsTurnedOffByItsOwnSwitchAndComesBackWhilePaused() {
+        assertEquals("the key", "disable_feed_sidebar_swipe", Settings.DISABLE_FEED_SIDEBAR_SWIPE.key);
+        assertFalse("the switch starts off", Settings.DISABLE_FEED_SIDEBAR_SWIPE.defaultValue);
+        assertFalse("changing it needs no restart", Settings.DISABLE_FEED_SIDEBAR_SWIPE.rebootApp);
+        assertFalse(FeatureControls.sidebarSwipeOff());
+        assertTrue(String.join(" ", HookStatus.report()).contains(FeatureControls.SIDEBAR_SWIPE_FAMILY));
+
+        Settings.HIDE_FEED_SIDEBAR_BUTTON.save(true);
+        assertFalse("the button switch must not take the swipe too", FeatureControls.sidebarSwipeOff());
+        Settings.HIDE_FEED_SIDEBAR_BUTTON.save(false);
+
+        assertTrue("off, TikTok's yes stands", FeatureControls.sidebarSwipeOffered(true));
+        Settings.DISABLE_FEED_SIDEBAR_SWIPE.save(true);
+        assertTrue(FeatureControls.sidebarSwipeOff());
+        assertFalse("on, TikTok's yes becomes a no", FeatureControls.sidebarSwipeOffered(true));
+        assertFalse("and its no stays a no", FeatureControls.sidebarSwipeOffered(false));
+        assertFalse("and the swipe switch must not take the button",
+                FeatureControls.hideFeedSidebarButtonView());
+
+        PausedProcess.set(true);
+        assertFalse("Pause Metra leaves the swipe to TikTok", FeatureControls.sidebarSwipeOff());
+        assertTrue("paused, TikTok's yes stands", FeatureControls.sidebarSwipeOffered(true));
+        PausedProcess.set(false);
+        Settings.DISABLE_FEED_SIDEBAR_SWIPE.save(false);
+        assertFalse("turned back off, the swipe is back", FeatureControls.sidebarSwipeOff());
+    }
+
+    /**
+     * #233: the profile picture's Story first switch starts off, so a LIVE creator's picture
+     * opens the LIVE as TikTok has it, and turning it on takes effect on the next tap.
+     * StoryOverLiveTest holds what the tap does.
+     */
+    @Test public void theStoryFirstSwitchStartsOffAndNeedsNoRestart() {
+        assertEquals("the key", "open_story_over_live", Settings.OPEN_STORY_OVER_LIVE.key);
+        assertFalse("the switch starts off", Settings.OPEN_STORY_OVER_LIVE.defaultValue);
+        assertFalse("changing it needs no restart", Settings.OPEN_STORY_OVER_LIVE.rebootApp);
+    }
+
+    /**
+     * #186: Turn on Thoughts starts off, so both of TikTok's Thoughts gates read TikTok's own
+     * values until the reader turns it on, and Pause hands them back. TikTok builds the bubble and
+     * the inbox row from the answer, so a change takes a restart.
+     */
+    @Test public void theThoughtsSwitchStartsOffNeedsARestartAndPauseHandsTheGatesBack() {
+        assertEquals("the key", "enable_thoughts", Settings.ENABLE_THOUGHTS.key);
+        assertFalse("the switch starts off", Settings.ENABLE_THOUGHTS.defaultValue);
+        assertTrue("changing it needs a restart", Settings.ENABLE_THOUGHTS.rebootApp);
+        assertFalse("off, TikTok answers", ThoughtsGate.isOn());
+
+        Settings.ENABLE_THOUGHTS.save(true);
+        assertTrue(ThoughtsGate.isOn());
+
+        PausedProcess.set(true);
+        assertFalse("Pause hands the gates back to TikTok", ThoughtsGate.isOn());
     }
 
     /**

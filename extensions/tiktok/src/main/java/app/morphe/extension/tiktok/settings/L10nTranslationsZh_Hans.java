@@ -15,7 +15,7 @@ final class L10nTranslationsZh_Hans {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(4410);
+        Map<String, String> table = new HashMap<>(6944);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -53,6 +53,27 @@ final class L10nTranslationsZh_Hans {
         fill34(table);
         fill35(table);
         fill36(table);
+        fill37(table);
+        fill38(table);
+        fill39(table);
+        fill40(table);
+        fill41(table);
+        fill42(table);
+        fill43(table);
+        fill44(table);
+        fill45(table);
+        fill46(table);
+        fill47(table);
+        fill48(table);
+        fill49(table);
+        fill50(table);
+        fill51(table);
+        fill52(table);
+        fill53(table);
+        fill54(table);
+        fill55(table);
+        fill56(table);
+        fill57(table);
         return table;
     }
 
@@ -60,41 +81,57 @@ final class L10nTranslationsZh_Hans {
         table.put("%1$d already matched",
                 "%1$d 已匹配");
         table.put("%1$d areas were checked and everything they need is here.",
-                "已检查 %1$d 个区域，它们需要的内容都在这里。");
+                "检查了 %1$d 区域，他们需要的一切都在这里.");
         table.put("%1$d comments and replies loaded",
-                "已加载 %1$d 条评论和回复");
+                "%1$d 评论和回复已加载");
         table.put("%1$d fields overridden",
-                "已覆盖 %1$d 个字段");
+                "%1$d 字段被覆盖");
         table.put("%1$d fields will be overridden when requested",
-                "请求时会覆盖 %1$d 个字段");
+                "%1$d 字段将在请求时被覆盖");
         table.put("%1$d filtered out",
-                "已过滤 %1$d 条");
+                "%1$d 已过滤掉");
+        table.put("%1$d follows a day",
+                "每天关注 %1$d 人");
         table.put("%1$d gates selected",
-                "已选择 %1$d 个门控");
+                "已选择 %1$d 门");
+        table.put("%1$d likes a day",
+                "每天 %1$d 个赞");
         table.put("%1$d minutes left",
                 "还剩 %1$d 分钟");
-        table.put("%1$d overrides were turned off because the Lab couldn't confirm their gates are unchanged in TikTok %2$s. Review them before turning them back on.",
-                "已关闭 %1$d 项覆盖，因为实验室无法确认它们对应的门控在 TikTok %2$s 中没有变化。请先检查，再重新开启。");
+        table.put("%1$d of %2$d follows today",
+                "今日关注 %1$d/%2$d");
+        table.put("%1$d of %2$d follows today. Close to your limit.",
+                "今日关注 %1$d/%2$d。快到上限了.");
+        table.put("%1$d of %2$d follows today. Limit reached.",
+                "今日关注 %1$d/%2$d。已达到上限.");
+        table.put("%1$d of %2$d likes today",
+                "今日点赞 %1$d/%2$d");
+        table.put("%1$d of %2$d likes today. Close to your limit.",
+                "今日点赞 %1$d/%2$d。快到上限了.");
+        table.put("%1$d of %2$d likes today. Limit reached.",
+                "今日点赞 %1$d/%2$d。已达到上限.");
         table.put("%1$d rejected",
-                "已拒绝 %1$d 条");
+                "%1$d 被拒绝");
         table.put("%1$d results",
-                "%1$d 个结果");
+                "%1$d 结果");
         table.put("%1$d results so far",
-                "目前已有 %1$d 个结果");
+                "到目前为止 %1$d 结果");
         table.put("%1$d results so far, and more not counted",
-                "目前已有 %1$d 个结果，还有更多未计入");
+                "到目前为止 %1$d 结果，还有更多结果未计算在内");
         table.put("%1$d results, filtered to %2$s",
-                "%1$d 个结果，已筛选为 %2$s");
+                "%1$d 结果，过滤为 %2$s");
         table.put("%1$d setting in that file can't be restored here and was skipped",
-                "该文件中的 %1$d 项设置无法在这里恢复，已跳过");
+                "该文件中的 %1$d 设置无法在此处恢复并已被跳过");
         table.put("%1$d setting wasn't in that file and was left as it is",
-                "%1$d 项设置不在该文件中，保持原样");
+                "%1$d 设置不在该文件中，并保持原样");
         table.put("%1$d settings in that file can't be restored here and were skipped",
-                "该文件中的 %1$d 项设置无法在这里恢复，已跳过");
+                "该文件中的 %1$d 设置无法在此处恢复并已被跳过");
         table.put("%1$d settings weren't in that file and were left as they are",
-                "%1$d 项设置不在该文件中，保持原样");
+                "%1$d 设置不在该文件中，并保持原样");
         table.put("%1$d unavailable",
                 "%1$d 不可用");
+        table.put("%1$d unwatched offline videos left",
+                "还剩 %1$d 个未看的离线视频");
         table.put("%1$s (%2$s)",
                 "%1$s (%2$s)");
         table.put("%1$s (TikTok value)",
@@ -102,13 +139,23 @@ final class L10nTranslationsZh_Hans {
         table.put("%1$s (custom, unverified)",
                 "%1$s（自定义，未经验证）");
         table.put("%1$s (override returned)",
-                "%1$s（覆盖已返回）");
+                "%1$s（覆盖返回）");
         table.put("%1$s (will be returned when requested)",
-                "%1$s（请求时返回）");
+                "%1$s（将根据要求返回）");
+        table.put("%1$s Mb/s",
+                "%1$s Mb/s");
+        table.put("%1$s account",
+                "%1$s 个帐户");
+        table.put("%1$s accounts",
+                "%1$s 个帐户");
         table.put("%1$s and above",
                 "%1$s 及以上");
         table.put("%1$s appears more than once in this file.",
-                "%1$s 在此文件中出现多次。");
+                "%1$s 在此文件中出现多次.");
+        table.put("%1$s aren't on TikTok anymore",
+                "有 %1$s 个已不在 TikTok 上");
+        table.put("%1$s by %2$s",
+                "%2$s 的《%1$s》");
         table.put("%1$s day",
                 "%1$s 天");
         table.put("%1$s days",
@@ -118,132 +165,169 @@ final class L10nTranslationsZh_Hans {
         table.put("%1$s dp",
                 "%1$s dp");
         table.put("%1$s entries skipped.",
-                "已跳过 %1$s 条。");
+                "跳过 %1$s 条目.");
         table.put("%1$s entry skipped.",
-                "已跳过 %1$s 条。");
+                "%1$s 条目已跳过.");
+        table.put("%1$s follower",
+                "%1$s 粉丝");
+        table.put("%1$s followers",
+                "%1$s 粉丝");
+        table.put("%1$s following",
+                "%1$s 关注");
         table.put("%1$s has type %2$s, but the file says %3$s.",
-                "%1$s 的类型是 %2$s，但文件里写的是 %3$s。");
+                "%1$s 的类型为 %2$s，但文件显示为 %3$s.");
         table.put("%1$s hid everything TikTok sent, %2$d times in a row. Turn it off if that's not what you wanted.",
-                "%1$s 连续 %2$d 次隐藏了 TikTok 发送的全部内容。如果不是你想要的效果，请关闭它。");
+                "%1$s 连续 %2$d 次隐藏了 TikTok 发送的所有内容。如果这不是你想要的，请将其关闭.");
         table.put("%1$s is a kind of value the Lab can't override.",
-                "%1$s 是实验室无法覆盖的值类型。");
+                "%1$s 是实验室无法覆盖的一种值.");
         table.put("%1$s is already hidden",
                 "%1$s 已隐藏");
         table.put("%1$s is imported. Restart TikTok to see it.",
-                "%1$s 已导入。重启 TikTok 后可见。");
+                "%1$s 已导入。重新启动 TikTok 即可看到.");
+        table.put("%1$s is imported. Turn on Use an imported emoji font to see it.",
+                "%1$s 已导入。打开“使用导入的表情字体”即可查看它.");
         table.put("%1$s is imported. Turn on Use an imported font to see it.",
-                "%1$s 已导入。开启“使用导入的字体”后可见。");
+                "%1$s 已导入。打开“使用导入的字体”即可查看它.");
         table.put("%1$s is removed",
                 "%1$s 已删除");
         table.put("%1$s is removed. Restart TikTok to see the change.",
-                "%1$s 已删除。重启 TikTok 后生效。");
+                "%1$s 已删除。重新启动 TikTok 以查看更改.");
         table.put("%1$s is too long for a settings backup. Shorten it, then save the backup again.",
-                "%1$s 对设置备份来说太长。请缩短后再重新保存备份。");
+                "%1$s 对于设置备份来说太长。缩短它，然后再次保存备份.");
         table.put("%1$s isn't a country code, so no video would ever match it. Use two letters, like GB, IE or US.",
-                "%1$s 不是国家/地区代码，任何视频都不会匹配。请用两个字母，如 GB、IE 或 US。");
+                "%1$s 不是国家/地区代码，因此没有视频与其匹配。使用两个字母，例如 GB、IE 或 US.");
+        table.put("%1$s isn't a country code. Use two or three letters, like FJ or FJI.",
+                "%1$s 不是国家代码。请使用两个或三个字母，如 FJ 或 FJI.");
+    }
+
+    private static void fill1(Map<String, String> table) {
         table.put("%1$s isn't a language code, so no video would ever match it. Use two letters, like en, es or de.",
-                "%1$s 不是语言代码，任何视频都不会匹配。请用两个字母，如 en、es 或 de。");
+                "%1$s 不是语言代码，因此没有视频可以匹配它。使用两个字母，例如 en、es 或 de.");
         table.put("%1$s isn't a language code. Use two letters, like en, es or de.",
-                "%1$s 不是语言代码。请用两个字母，如 en、es 或 de。");
+                "%1$s 不是语言代码。使用两个字母，例如 en、es 或 de.");
         table.put("%1$s isn't in this Lab catalog.",
-                "%1$s 不在此实验室目录中。");
+                "%1$s 不在该实验室目录中.");
         table.put("%1$s isn't installed or doesn't take links",
-                "%1$s 未安装，或无法接收链接");
+                "%1$s 未安装或未获取链接");
         table.put("%1$s items loaded",
-                "已加载 %1$s 项");
+                "%1$s 物品已加载");
         table.put("%1$s left",
-                "剩余 %1$s");
+                "%1$s 左");
+        table.put("%1$s like",
+                "%1$s 获赞");
+        table.put("%1$s likes",
+                "%1$s 获赞");
+        table.put("%1$s line",
+                "%1$s 行");
+        table.put("%1$s lines",
+                "%1$s 行");
         table.put("%1$s millisecond",
                 "%1$s 毫秒");
         table.put("%1$s milliseconds",
                 "%1$s 毫秒");
         table.put("%1$s min left",
-                "剩余 %1$s 分钟");
+                "%1$s 还剩几分钟");
         table.put("%1$s minute",
                 "%1$s 分钟");
         table.put("%1$s minutes",
                 "%1$s 分钟");
+        table.put("%1$s more in the release notes",
+                "发布说明中还有 %1$s 项");
         table.put("%1$s more saves waiting",
-                "还有 %1$s 个保存任务在等待");
-        table.put("%1$s needs fixing. %2$s",
-                "%1$s 需要修复。%2$s");
+                "%1$s 更节省等待");
+        table.put("%1$s needs fixing. %2$s.",
+                "%1$s 需要修复。 %2$s.");
         table.put("%1$s of %2$s",
                 "%1$s 的 %2$s");
+        table.put("%1$s of %2$s stories are loaded. Watch further to load the rest.",
+                "已加载 %1$s / %2$s 条快拍。继续观看即可加载其余快拍.");
         table.put("%1$s older seen video was dropped to keep the newest %2$s.",
-                "已丢弃 %1$s 条较早的看过的视频，只保留最新的 %2$s 条。");
+                "%1$s 旧的观看视频已被删除，以保留最新的 %2$s.");
         table.put("%1$s older seen videos were dropped to keep the newest %2$s.",
-                "已丢弃 %1$s 条较早的看过的视频，只保留最新的 %2$s 条。");
+                "%1$s 较旧的观看视频已被删除，以保留最新的 %2$s.");
         table.put("%1$s picked",
                 "%1$s 已选中");
         table.put("%1$s point",
-                "%1$s 积分");
-    }
-
-    private static void fill1(Map<String, String> table) {
+                "%1$s 点");
         table.put("%1$s points",
-                "%1$s 积分");
+                "%1$s 点");
+        table.put("%1$s post",
+                "%1$s 条帖子");
+        table.put("%1$s posts",
+                "%1$s 条帖子");
         table.put("%1$s s",
                 "%1$s s");
         table.put("%1$s second",
-                "%1$s 秒");
+                "%1$s 第二");
         table.put("%1$s seconds",
                 "%1$s 秒");
+        table.put("%1$s starts and ends at the same time. Give it a different end time.",
+                "%1$s 的开始和结束时间相同。请换一个结束时间.");
         table.put("%1$s time",
-                "%1$s 次");
+                "%1$s 时间");
         table.put("%1$s times",
-                "%1$s 次");
+                "%1$s次");
         table.put("%1$s to %2$s",
                 "%1$s 至 %2$s");
         table.put("%1$s video",
-                "%1$s 个视频");
+                "%1$s 视频");
         table.put("%1$s video didn't fit in the newest %2$s.",
-                "%1$s 个视频未能保留在最新的 %2$s 条内。");
+                "%1$s 视频不适合最新的 %2$s.");
         table.put("%1$s video had a date later than this phone's clock.",
-                "%1$s 个视频的日期晚于本机时钟。");
+                "%1$s 视频的日期晚于此手机的时钟.");
         table.put("%1$s video was already recorded.",
-                "%1$s 个视频已有观看记录。");
+                "%1$s 视频已录制.");
         table.put("%1$s video was older than Forget seen videos after allows.",
-                "%1$s 个视频早于“忘记看过的视频”允许保留的时间。");
+                "%1$s 视频早于允许后忘记看过的视频.");
         table.put("%1$s videos",
-                "%1$s 个视频");
+                "%1$s 视频");
         table.put("%1$s videos didn't fit in the newest %2$s.",
-                "%1$s 个视频未能保留在最新的 %2$s 条内。");
+                "%1$s 视频不适合最新的 %2$s.");
         table.put("%1$s videos had dates later than this phone's clock.",
-                "%1$s 个视频的日期晚于本机时钟。");
+                "%1$s 视频的日期晚于此手机的时钟.");
         table.put("%1$s videos left",
-                "剩余 %1$s 个视频");
+                "剩余 %1$s 视频");
         table.put("%1$s videos were already recorded.",
-                "%1$s 个视频已有观看记录。");
+                "%1$s 视频已录制.");
         table.put("%1$s videos were older than Forget seen videos after allows.",
-                "%1$s 个视频早于“忘记看过的视频”允许保留的时间。");
+                "%1$s 视频早于允许后忘记看过的视频.");
         table.put("%1$s videos were recorded before each account kept its own list. They hide nothing until you add them here.",
-                "这 %1$s 个视频的记录产生于各账户分开保存列表之前。在你把它们添加到这里之前，它们不会隐藏任何内容。");
+                "%1$s 视频是在每个账号保留自己的列表之前录制的。在你将它们添加到此处之前，它们不会隐藏任何内容.");
         table.put("%1$s view per comment",
-                "每条评论 %1$s 次观看");
+                "%1$s 每条评论的浏览量");
         table.put("%1$s view per like",
-                "每次点赞 %1$s 次观看");
+                "%1$s 每次点赞的观看次数");
         table.put("%1$s views per comment",
-                "每条评论 %1$s 次观看");
+                "每条评论的 %1$s 浏览次数");
         table.put("%1$s views per like",
-                "每次点赞 %1$s 次观看");
+                "%1$s 每次点赞的观看次数");
         table.put("%1$s was rejected. %2$s",
-                "%1$s 已被拒绝。%2$s");
+                "%1$s 被拒绝。 %2$s");
         table.put("%1$s watched video added.",
-                "已添加 %1$s 条看过的视频。");
+                "%1$s 已添加观看视频.");
         table.put("%1$s watched videos added.",
-                "已添加 %1$s 条看过的视频。");
+                "%1$s 观看了已添加的视频.");
+        table.put("%1$s watching",
+                "%1$s 人在看");
         table.put("%1$s were already saved",
-                "%1$s 个已保存过");
+                "%1$s 已保存");
+        table.put("%1$s you saved before are left out",
+                "已跳过 %1$s 个你之前保存过的视频");
         table.put("%1$s · Metra's list only",
-                "%1$s · 仅限 Metra 的列表");
+                "仅 %1$s · Metra 的列表");
         table.put("%1$s · current value only",
                 "%1$s · 仅当前值");
         table.put("%1$s · declared by TikTok",
                 "%1$s · 由 TikTok 声明");
         table.put("%1$s · declared by TikTok, with a current value",
-                "%1$s · 由 TikTok 声明，并有当前值");
+                "%1$s · 由 TikTok 声明，具有当前值");
+    }
+
+    private static void fill2(Map<String, String> table) {
         table.put("%1$s%%",
                 "%1$s%%");
+        table.put("%1$s, %2$s",
+                "%1$s，%2$s");
         table.put("%1$s, %2$s or %3$s",
                 "%1$s、%2$s 或 %3$s");
         table.put("%1$s, %2$s, %3$s or %4$s",
@@ -251,199 +335,366 @@ final class L10nTranslationsZh_Hans {
         table.put("%1$s, %2$s, %3$s, %4$s, %5$s",
                 "%1$s、%2$s、%3$s、%4$s、%5$s");
         table.put("%1$s, about %2$s",
-                "%1$s，大约 %2$s");
+                "%1$s，关于 %2$s");
+        table.put("%1$s, new",
+                "%1$s，新");
         table.put("%1$s, selected",
                 "%1$s，已选择");
         table.put("%1$s, size unknown",
-                "%1$s，大小未知");
+                "%1$s，尺寸未知");
+        table.put("%1$s, the default",
+                "%1$s，默认");
         table.put("%1$s. %2$s",
-                "%1$s。%2$s");
+                "%1$s。 %2$s");
         table.put("%1$s: %2$d found, %3$d missing",
-                "%1$s：找到 %2$d 个，缺少 %3$d 个");
+                "%1$s：找到 %2$d，%3$d 丢失");
         table.put("%1$s: %2$d found, %3$d missing, and more it stopped counting",
-                "%1$s：找到 %2$d 个，缺少 %3$d 个，还有更多未继续统计");
+                "%1$s：找到%2$d，%3$d失踪，还有更多已停止计数");
         table.put("%1$s: %2$d found, %3$d missing, and more it stopped counting. First missing: %4$s",
-                "%1$s：找到 %2$d 个，缺少 %3$d 个，还有更多未继续统计。第一个缺失：%4$s");
+                "%1$s：找到%2$d，%3$d失踪，还有更多已停止计数。第一个失踪：%4$s");
         table.put("%1$s: %2$d found, %3$d missing. First missing: %4$s",
-                "%1$s：找到 %2$d 个，缺少 %3$d 个。第一个缺失：%4$s");
+                "%1$s：找到 %2$d，%3$d 丢失。第一个失踪：%4$s");
         table.put("%1$s: %2$s",
                 "%1$s：%2$s");
         table.put("%1$s: %2$s of %3$s files didn't finish",
-                "%1$s：%3$s 个文件中有 %2$s 个未完成");
+                "%1$s：%3$s 文件中的 %2$s 未完成");
         table.put("%1$s: %2$s of %3$s files might not have finished",
-                "%1$s：%3$s 个文件中有 %2$s 个可能未完成");
+                "%1$s：%3$s 文件中的 %2$s 可能尚未完成");
         table.put("%1$s: didn't finish",
                 "%1$s：未完成");
         table.put("%1$s: might not have finished",
                 "%1$s：可能尚未完成");
         table.put("%1$s: one of %3$s files didn't finish",
-                "%1$s：%3$s 个文件中有 1 个未完成");
+                "%1$s：%3$s 文件之一未完成");
         table.put("%1$s: one of %3$s files might not have finished",
-                "%1$s：%3$s 个文件中有 1 个可能未完成");
+                "%1$s：%3$s 文件之一可能尚未完成");
+        table.put("%2$s rules, but the limit is %1$s. Nothing changed.",
+                "将有 %2$s 条规则，上限为 %1$s。未做任何更改.");
+        table.put("(unsent)",
+                "(已撤回)");
         table.put("1 comment or reply loaded",
                 "已加载 1 条评论或回复");
         table.put("1 field overridden",
-                "已覆盖 1 个字段");
+                "1 个字段被覆盖");
         table.put("1 field will be overridden when requested",
-                "请求时会覆盖 1 个字段");
+                "1 个字段将在请求时被覆盖");
         table.put("1 filtered out",
-                "已过滤 1 条");
+                "1 过滤掉");
         table.put("1 gate selected",
-                "已选择 1 个门控");
+                "已选择 1 个登机门");
         table.put("1 min left",
                 "还剩 1 分钟");
-        table.put("1 override was turned off because the Lab couldn't confirm its gate is unchanged in TikTok %2$s. Review it before turning it back on.",
-                "已关闭 1 项覆盖，因为实验室无法确认它对应的门控在 TikTok %2$s 中没有变化。请先检查，再重新开启。");
         table.put("1 result",
                 "1 个结果");
         table.put("1 result so far",
                 "到目前为止 1 个结果");
+        table.put("1 second",
+                "1 秒");
+        table.put("1 unwatched offline video left",
+                "还剩 1 个未看的离线视频");
         table.put("1 video left",
                 "还剩 1 个视频");
-    }
-
-    private static void fill2(Map<String, String> table) {
+        table.put("1, from Background play in the long-press menu",
+                "1，来自长按菜单中的后台播放");
+        table.put("2 GB reached. Recording goes on in a new video.",
+                "已达 2 GB，录制将在新视频中继续.");
+        table.put("2 seconds",
+                "2 秒");
+        table.put("2 taps a second",
+                "每秒 2 次");
         table.put("2, from Keep playing in the background",
-                "2，来自“在后台继续播放”");
+                "2、从后台继续播放");
+        table.put("3 seconds",
+                "3 秒");
+        table.put("4 taps a second",
+                "每秒 4 次");
+        table.put("5 seconds",
+                "5 秒");
+        table.put("6 taps a second",
+                "每秒 6 次");
+        table.put("8 taps a second",
+                "每秒 8 次");
         table.put("A LIVE in the feed can count down and take you into the room on its own. This keeps you in the feed until you tap it.",
-                "信息流中的 LIVE 会倒计时并自动带你进入直播间。开启后，在你点按它之前，你会一直留在信息流里。");
+                "信息流中的 LIVE 可以倒计时并自行带你进入房间。这会让你一直处于信息流状态，直到你点击它为止.");
+        table.put("A LIVE in the feed can show a Service+ line under the creator's name, such as Ask me anything. This keeps it hidden.",
+                "信息流中的 LIVE 可以在创作者名字下方显示 Service+ 行，例如“随便问我”。这会让它保持隐藏.");
+        table.put("A LIVE in the feed can show a Summary card that sums up the stream. This keeps it hidden.",
+                "信息流中的 LIVE 可以显示一张概括直播内容的摘要卡片。这会让它保持隐藏.");
+        table.put("A LIVE in the small window shows how long it has been on and how many people are watching beside the video, with Ghost mode off too.",
+                "小窗口中的 LIVE 会在视频旁显示已直播多久以及有多少人在观看，关闭幽灵模式时也会显示.");
+        table.put("A LIVE room opens at this quality until you pick another one, and that pick carries to the next rooms until TikTok closes. A room whose stream doesn't have it opens at TikTok's choice.",
+                "直播间会以这个画质打开，直到你选别的画质，之后这个选择会沿用到后面的直播间，直到 TikTok 关闭。直播流没有这个画质的直播间会以 TikTok 的选择打开.");
         table.put("A LIVE room shows how many people are watching as a rounded number like 1.2K. This shows the exact count instead.",
-                "LIVE 直播间以 1.2K 这样的约数显示观看人数。开启后改为显示精确人数。");
+                "LIVE 房间以舍入数字（如 1.2K）显示正在观看的人数。这显示了确切的计数.");
+        table.put("A LIVE you swipe to comes back with its chat, gifts and buttons showing. This keeps clear screen on from room to room until you turn it off.",
+                "滑到下一个 LIVE 时，聊天、礼物和按钮会重新显示。此设置会让清屏在各个房间之间保持开启，直到你关闭它.");
         table.put("A Lab change is already running",
-                "已有一个实验室更改正在运行");
+                "实验室变更已在运行");
+        table.put("A TikTok link you open from another app loses the parts that say who shared it, so TikTok isn't told whose share you opened. Short links are opened on this phone first, without your account. Needs Ghost mode on.",
+                "从其他应用打开的 TikTok 链接会去掉说明分享者的部分，因此 TikTok 不会知道你打开的是谁的分享。短链接会先在这部手机上打开，不使用你的账号。需要开启幽灵模式.");
         table.put("A change that makes your budget looser waits until the day starts over, and a stricter one applies at once. Looser means a higher or no budget, a shorter hold, more times to open the feed anyway, a new start hour, or turning this off. A restored backup follows the same rule, and Start today over is off while this is on.",
-                "放宽预算的更改会等到新的一天开始才生效，收紧的更改会立即生效。放宽指提高或取消预算、缩短保持时长、增加照常打开信息流的次数、更改开始时间，或关闭此功能。恢复的备份遵循同样的规则；此功能开启时，“重新开始今天”会保持关闭。");
+                "一项让你的预算变得更宽松的改变要等到这一天重新开始时才适用，而更严格的改变则立即适用。宽松意味着更高的预算或没有预算、更短的保留时间、更多的时间打开信息流、新的开始时间或关闭此功能。还原的备份遵循相同的规则，当此选项打开时，“今天开始”将关闭.");
+        table.put("A chat you've scrolled up in stays where you were when you come back from a video or send a reply. Sending a regular message or tapping the down arrow still takes you to the newest.",
+                "在聊天中向上滚动后，从视频返回或发送回复时会停留在原处。发送普通消息或点按向下箭头仍会跳到最新消息.");
         table.put("A comment poll shows how many picked each answer before you vote. Tapping an answer still votes.",
-                "评论投票会在你投票前显示每个选项的选择人数。点按选项仍会投票。");
+                "评论民意调查显示你投票前有多少人选择了每个答案。点击答案仍然可以投票.");
         table.put("A diagnostic report is already being saved",
-                "正在保存诊断报告");
+                "诊断报告已保存");
         table.put("A different account is signed in. Switch back to the one you set this up on, or enter who to message again.",
-                "当前登录的是另一个账户。请切换回设置时使用的账户，或重新输入要发消息的对象。");
-        table.put("A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.",
-                "双击消息不再添加爱心。单击和长按仍和以前一样。");
-        table.put("A few seconds",
-                "几秒钟");
-        table.put("A field value couldn't be read. Check the values and try again.",
-                "无法读取字段值。请检查各项数值后重试。");
-        table.put("A file named hushfeed-safe-mode in TikTok's folder under Android/data paused Metra. Your settings stay as they are.",
-                "Android/data 下 TikTok 文件夹中名为 hushfeed-safe-mode 的文件暂停了 Metra。你的设置保持不变。");
-        table.put("A forced value applies to this copy of TikTok whichever account is signed in. It can't get past a check the server makes.",
-                "强制值会应用于这份 TikTok，无论当前登录哪个账户。它无法绕过服务器端的检查。");
-        table.put("A good place to stop, if you want one.",
-                "如果你打算停下来，这里正合适。");
-        table.put("A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.",
-                "TikTok 打开摄像头时，屏幕顶部一角会显示绿色方块；录制声音时显示橙色菱形。访问结束后它们会消失。");
-        table.put("A link to one video opens just that video, and the feed won't swipe past it. It swipes again once another video plays, like after a refresh or a tap on Following, or when you come back to TikTok after %1$d minutes or more away. Auto-advance doesn't move on from it either.",
-                "指向单个视频的链接只打开该视频，信息流不会滑过它。只有当另一个视频开始播放（例如刷新后、点按“关注”后），或你离开 TikTok 达到 %1$d 分钟或更久后返回时，才会恢复滑动。自动连播也不会跳过它。");
-        table.put("A long press on Comment plays the video at the hold speed instead of opening the emoji row. It needs Long press on TikTok default and Seek from the edges off.",
-                "长按“评论”会以按住时的速度播放视频，而不是打开表情栏。需要将“长按”保持为“TikTok 默认”，并关闭“从边缘拖动”。");
-        table.put("A long press on Favorites plays the video at the hold speed instead of offering a new collection. It needs Long press on TikTok default and Seek from the edges off.",
-                "长按“收藏夹”会以按住时的速度播放视频，而不是弹出新建收藏夹。需要将“长按”保持为“TikTok 默认”，并关闭“从边缘拖动”。");
-        table.put("A long press on Share plays the video at the hold speed instead of opening the quick share row. It needs Long press on TikTok default and Seek from the edges off.",
-                "长按“分享”会以按住时的速度播放视频，而不是打开快速分享栏。需要将“长按”保持为“TikTok 默认”，并关闭“从边缘拖动”。");
-        table.put("A long press on a video you opened from search opens the same menu as on For You. It needs Long press on TikTok default.",
-                "长按从搜索打开的视频，会打开与“为你推荐”相同的菜单。需要将“长按”保持为“TikTok 默认”。");
-        table.put("A long press on a video you opened from someone's profile opens the same menu as on For You, not the small share sheet. It needs Long press on TikTok default.",
-                "长按从他人主页打开的视频，会打开与“为你推荐”相同的菜单，而不是小的分享面板。需要将“长按”保持为“TikTok 默认”。");
-        table.put("A message is already on its way",
-                "一条消息已在发送中");
-        table.put("A name of your own under this tab's icon. Leave it empty to keep TikTok's.",
-                "此标签页图标下显示你自己取的名字。留空则保留 TikTok 的名称。");
-        table.put("A port is a whole number from 1 to 65535",
-                "端口是 1 到 65535 之间的整数");
-        table.put("A press on Share under a video copies its link instead of opening the share sheet. Press Share again right after to open the sheet.",
-                "点按视频下方的“分享”会复制链接，而不是打开分享面板。紧接着再点一次“分享”才会打开面板。");
-        table.put("A profile's share sheet gets an Account facts button. It shows what TikTok already sent about the account: when it joined, its region and language, when its username and display name last changed, whether it's private and whether its liked videos are public. Nothing extra is fetched.",
-                "主页分享面板中会多一个“账户信息”按钮。它显示 TikTok 已经掌握的该账户信息：加入时间、地区和语言、用户名和昵称的上次修改时间、是否为私密账户、喜欢的视频是否公开。不会额外请求任何数据。");
-        table.put("A screen's layout is recorded. Export the diagnostic report to send it, or tap to record another.",
-                "已记录当前屏幕的布局。导出诊断报告即可发送，或点按重新记录。");
-        table.put("A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.",
-                "信息流上的小标签会显示今日预算剩余的分钟数或视频数，以先耗尽的为准。");
-        table.put("A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.",
-                "在“为你推荐”页显示时，点按“主页”或“为你推荐”标签不再重新加载。你正在看的视频保持不变。");
-        table.put("A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.",
-                "回到应用时，你暂停的视频保持暂停，而不是重新开始播放；离开时正在播放的照常继续。适用于 Android 10 及更新版本。");
-        table.put("A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.",
-                "评论中留的网址可以直接点按打开，而不必手动复制。点按评论的其他位置仍是原来的行为。");
-        table.put("AI Self",
-                "AI Self");
-        table.put("AI-generated posts",
-                "AI 生成的帖子");
-        table.put("About",
-                "关于");
-        table.put("About %1$s of storage at this limit",
-                "此上限大约对应 %1$s 存储空间");
-        table.put("About Metra",
-                "关于 Metra");
-        table.put("About overrides",
-                "关于覆盖");
-        table.put("Account facts",
-                "账户信息");
-        table.put("Account facts copied",
-                "已复制账户信息");
-        table.put("Account facts on profiles",
-                "主页上的账户信息");
-        table.put("Account region",
-                "账户地区");
-        table.put("Active",
-                "活跃");
-        table.put("Activity",
-                "活动");
-        table.put("Activity center (PIA)",
-                "活动中心（PIA）");
-        table.put("Add",
-                "添加");
-        table.put("Add a button beside the block control that turns the feed's sound off and on.",
-                "在屏蔽按钮旁添加一个按钮，用于开启或关闭信息流的声音。");
-        table.put("Add a button beside the block control to send feedback about the current video.",
-                "在屏蔽按钮旁添加一个按钮，用于反馈当前视频的问题。");
-        table.put("Add a button that hides the current creator on this phone without blocking them.",
-                "添加一个按钮，在本机上隐藏当前作者，而不拉黑对方。");
-        table.put("Add a creator",
-                "添加创作者");
-        table.put("Add a seen-history file saved by Metra to the videos @%1$s has seen. A video in both keeps the newer date.",
-                "把 Metra 保存的观看历史文件合并到 @%1$s 看过的视频中。两边都有的视频保留较新的日期。");
-        table.put("Add a seen-history file saved by Metra to this account's seen videos. A video in both keeps the newer date.",
-                "把 Metra 保存的观看历史文件合并到此账户看过的视频中。两边都有的视频保留较新的日期。");
-        table.put("Add a separate button that skips videos using the current sound.",
-                "添加一个单独的按钮，跳过使用当前音乐的视频。");
-        table.put("Add a thin line along the bottom of a video story that you can drag to go back or skip ahead. The time shows while you drag, and a tap on it still moves between stories.",
-                "在视频故事的底部添加一条细线，可拖动它回退或快进。拖动时显示时间；点按它仍会切换故事。");
-        table.put("Add apps to Share via",
-                "向“分享方式”一栏添加应用");
-        table.put("Add hidden creator",
-                "添加隐藏的创作者");
-        table.put("Add older seen videos to this account",
-                "把较早的看过的视频添加到此账户");
-        table.put("Added %1$s",
-                "添加了 %1$s");
-        table.put("Added %1$s older seen videos to this account",
-                "已把 %1$s 条较早的看过的视频添加到此账户");
-        table.put("Added %1$s seen videos",
-                "已添加 %1$s 条看过的视频");
-        table.put("Added %1$s seen videos.",
-                "已添加 %1$s 条看过的视频。");
+                "已登录另一账号。切换回你设置的账号，或再次输入要向谁发送消息.");
+        table.put("A different preset each time TikTok starts, in this order: %1$s",
+                "每次 TikTok 启动时使用不同的预设，按此顺序：%1$s");
     }
 
     private static void fill3(Map<String, String> table) {
+        table.put("A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.",
+                "双击消息不再为其添加爱心。单击并长按即可像以前一样工作.");
+        table.put("A few seconds",
+                "几秒钟");
+        table.put("A file named %1$s in TikTok's folder under Android/data paused Metra. Your settings stay as they are.",
+                "Android/data 下 TikTok 的文件夹中名为 %1$s 的文件已暂停 Metra。你的设置保持原样.");
+        table.put("A forced value applies to this copy of TikTok whichever account is signed in. It can't get past a check the server makes.",
+                "无论登录哪个账号，强制值都会应用于 TikTok 的此副本。它无法通过服务器进行的检查.");
+        table.put("A good place to stop, if you want one.",
+                "如果你想要的话，这是一个停下来的好地方.");
+        table.put("A green square in the top corner while TikTok has the camera open, and an orange diamond while it records sound. They go when the access ends.",
+                "当 TikTok 打开相机时，顶部角落会出现一个绿色方块，而在录制声音时，会出现一个橙色菱形。当访问结束时他们就会离开.");
+        table.put("A like from the heart or a double tap, or a tap on Follow, that comes sooner than this after your last like or follow doesn't go through, and a note asks you to wait. Unlikes and unfollows aren't held.",
+                "通过爱心或双击点赞，或点按“关注”，如果距上次点赞或关注还不到这段时间，就不会发出，并会提示你稍等。取消点赞和取消关注不受限制.");
+        table.put("A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it. Your own Liked videos tab shows it first, on this phone only. Needs Ghost mode on.",
+                "你给视频的点赞只留在这部手机上。心形会变红，但 TikTok 不会收到，所以创作者永远看不到。这个视频会排在你主页点赞视频标签页的最前面，仅在这部手机上。需要开启幽灵模式.");
+        table.put("A link to one video opens just that video, and the feed won't swipe past it. It swipes again once another video plays, like after a refresh or a tap on Following, or when you come back to TikTok after %1$d minutes or more away. Auto-advance doesn't move on from it either.",
+                "指向一个视频的链接只会打开该视频，并且信息流不会滑过它。一旦另一个视频播放，例如刷新或点击“关注”后，或者当你在 %1$d 分钟或更长时间后返回到 TikTok 时，它会再次滑动。自动前进也不会继续.");
+        table.put("A list is already being read",
+                "已经在读取一个列表");
+        table.put("A long comment shows its first few lines and more. Tap more to read the rest right where it is.",
+                "长评论只显示前几行和“更多”。点“更多”即可在原处读完其余内容.");
+        table.put("A long press on Comment plays the video at the hold speed instead of opening the emoji row. It needs Long press on TikTok default and Seek from the edges off.",
+                "长按“评论”会以保持速度播放视频，而不是打开表情符号行。需要将“长按 TikTok”设为“默认”，并关闭“从边缘拖动”.");
+        table.put("A long press on Favorites plays the video at the hold speed instead of offering a new collection. It needs Long press on TikTok default and Seek from the edges off.",
+                "长按“收藏夹”会以保持速度播放视频，而不是提供新的收藏。需要将“长按 TikTok”设为“默认”，并关闭“从边缘拖动”.");
+        table.put("A long press on Share plays the video at the hold speed instead of opening the quick share row. It needs Long press on TikTok default and Seek from the edges off.",
+                "长按“分享”会以保持速度播放视频，而不是打开快速分享栏。需要将“长按 TikTok”设为“默认”，并关闭“从边缘拖动”.");
+        table.put("A long press on a video opens TikTok's small share sheet on For You too, the same one a creator's videos get. It wins over the two full-menu switches above. It needs Long press on TikTok default.",
+                "长按视频时，推荐页也会打开 TikTok 的小分享面板，与创作者主页的视频相同。它的优先级高于上面两个完整菜单开关。需要将“长按”设为 TikTok 默认.");
+        table.put("A long press on a video you opened from search opens the same menu as on For You. It needs Long press on TikTok default.",
+                "长按从搜索中打开的视频会打开与“为你推荐”相同的菜单。默认需要长按TikTok.");
+        table.put("A long press on a video you opened from someone's profile opens the same menu as on For You, not the small share sheet. It needs Long press on TikTok default.",
+                "长按你从某人的个人资料中打开的视频会打开与“为你”相同的菜单，而不是小共享表。默认需要长按TikTok.");
+        table.put("A message is already on its way",
+                "一条消息已经在路上");
+        table.put("A name of your own under this tab's icon. Leave it empty to keep TikTok's.",
+                "此选项卡图标下有你自己的名称。将其留空以保留 TikTok.");
+        table.put("A port is a whole number from 1 to 65535",
+                "端口是 1 到 65535 之间的整数");
+        table.put("A press on Share under a video copies its link instead of opening the share sheet. Press Share again right after to open the sheet.",
+                "按视频下的“共享”会复制其链接，而不是打开共享表。之后再次按“共享”即可打开工作表.");
+        table.put("A profile is already being saved",
+                "已经在保存一个个人资料");
+        table.put("A profile's share sheet gets an Account country button. It asks TikTok where that account is based, or where its latest videos were posted from.",
+                "个人资料的分享面板会多一个“账号国家/地区”按钮。它会向 TikTok 询问该账号所在的位置，或其最新视频的发布地.");
+        table.put("A profile's share sheet gets an Account facts button. It shows what TikTok already sent about the account: when it joined, its region and language, its gifter level and SecUID, how many posts, liked videos, favorites and reposts it has, when its username and display name last changed, whether it's private and whether its liked videos are public. Links to its profile picture and cover come last. Tap a value to copy just that one. Nothing extra is fetched.",
+                "个人资料的共享表有一个账号事实按钮。它显示 TikTok 已发送的有关该账号的内容：加入时间、地区和语言、送礼等级和 SecUID、帖子、喜欢的视频、收藏和转发的数量、用户名和显示名称上次更改时间、是否是私人的以及其喜欢的视频是否是公开的。头像和封面的链接在最后。点按某个值即可只复制它。没有获取任何额外的内容.");
+        table.put("A reminder you set for yourself, not one from TikTok. The note after each follow says when you're close to it and when you've reached it, and the follow still goes through. It needs Count my likes and follows on.",
+                "这是你给自己设的提醒，不是 TikTok 的限制。每次关注后的提示会告诉你何时接近、何时达到这个数，关注照常发出。需要开启“统计我的点赞和关注”.");
+        table.put("A reminder you set for yourself, not one from TikTok. The note after each like says when you're close to it and when you've reached it, and the like still goes through. It needs Count my likes and follows on.",
+                "这是你给自己设的提醒，不是 TikTok 的限制。每次点赞后的提示会告诉你何时接近、何时达到这个数，点赞照常发出。需要开启“统计我的点赞和关注”.");
+        table.put("A removal is already running",
+                "已有移除任务在进行");
+        table.put("A screen's layout is recorded. Export the diagnostic report to send it, or tap to record another.",
+                "屏幕的布局被记录。导出诊断报告以发送它，或点击以记录另一个报告.");
+        table.put("A small eye button at the top left of the main feed. Tap it and the buttons, caption and tabs go invisible but still take taps, which helps against burn-in on OLED screens. Tap it again to bring them back. They stay the way you left them across videos and restarts. Videos you open from a profile or search keep their controls.",
+                "主信息流左上角的一个小眼睛按钮。点按后，按钮、标题和选项卡会变为隐形，但仍然可以点按，有助于防止 OLED 屏幕老化。再次点按即可恢复。无论切换视频还是重启，它们都会保持你离开时的状态。从个人资料或搜索中打开的视频会保留其控件.");
+        table.put("A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.",
+                "信息流上的一个小标签显示了今天预算剩余的分钟或视频，以接近耗尽的为准.");
+        table.put("A soft dark fade behind the clock and status icons, so they stay easy to read over a bright video. Needs See-through status bar.",
+                "在时钟和状态图标后面加一层柔和的深色渐变，让它们在明亮的视频上也清晰易读。需要透视状态栏.");
+        table.put("A sticker you add to Saved stickers is saved to the sticker folder too, like Save media does.",
+                "你添加到已保存贴纸的贴纸也会保存到贴纸文件夹，和“保存媒体”一样.");
+        table.put("A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.",
+                "当“为你推荐”显示时，点击“主页”或“为你推荐”选项卡不再重新加载它。你正在观看的视频将保留.");
+        table.put("A tap shows the hidden controls again instead of pausing the video. They hide again after the delay, or after %1$d seconds if the delay is shorter.",
+                "点按会重新显示隐藏的控件，而不是暂停视频。控件会在延迟后再次隐藏，如果延迟更短，则在 %1$d 秒后隐藏.");
+        table.put("A tap still pauses and plays the video, but the big play icon doesn't show over it.",
+                "轻点仍会暂停和播放视频，但视频上不会显示大的播放图标.");
+        table.put("A username named after IG, Snap, YT, X, Twitch, Threads or FB in a bio turns into a pill in that app's color. Tapping it opens that account's public page in the app or your browser. Nothing is looked up before you tap.",
+                "简介里写在 IG、Snap、YT、X、Twitch、Threads 或 FB 后面的用户名会变成该应用颜色的胶囊按钮。点按后会在该应用或浏览器中打开这个账号的公开页面。点按之前不会查询任何内容.");
+        table.put("A video heavier than this plays a lighter version. If none fits, it plays its lightest one.",
+                "超过此值的视频会播放较轻的版本。如果都不符合，就播放最轻的版本.");
+        table.put("A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.",
+                "你暂停的视频在你返回应用或关闭评论中的图片时会保持暂停，不会重新开始播放。你离开时正在播放的视频会照常播放。此功能适用于 Android 10 及更高版本.");
+        table.put("A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.",
+                "可以点击某人在评论中留下的网址，而无需手动复制。点击评论中的其他任何地方仍然会执行它所做的操作.");
+        table.put("A zone name like Europe/Belgrade, used in place of the country's. Daylight saving follows by itself. Empty means the country's own zone.",
+                "类似 Europe/Belgrade 的时区名称，用来代替该国家的时区。夏令时会自动跟随。留空表示使用该国家自己的时区.");
+        table.put("AI chat",
+                "AI 聊天");
+        table.put("AI theater",
+                "AI 剧场");
+        table.put("AI-generated posts",
+                "AI 生成的帖子");
+        table.put("AMOLED dark mode",
+                "AMOLED 深色模式");
+        table.put("About",
+                "关于");
+        table.put("About %1$s of storage at this limit",
+                "在此限制下大约有 %1$s 的存储空间");
+        table.put("About Metra",
+                "关于Metra");
+        table.put("About overrides",
+                "关于覆盖");
+        table.put("About your TikTok account",
+                "关于你的 TikTok 账号");
+        table.put("Above moves the caption and the buttons up a little so the time fits over the right end of the bar. When something else is in the way, the time goes beside the bar.",
+                "选择上方时，说明文字和按钮会稍微上移，让时间显示在进度条右端上方。如果还有其他东西挡着，时间就显示在进度条旁边.");
+        table.put("Above the bar",
+                "在进度条上方");
+        table.put("Above the view count",
+                "在观看次数上方");
+        table.put("Above the view count takes the video length along with the date.",
+                "选择在观看次数上方时，视频时长会和日期一起移过去.");
+        table.put("Accent color",
+                "强调色");
+        table.put("Accessibility",
+                "无障碍");
+        table.put("Account",
+                "账号");
+        table.put("Account based in %1$s",
+                "账号所在地：%1$s");
+        table.put("Account country",
+                "账号国家/地区");
+        table.put("Account country on profiles",
+                "个人资料上的账号国家/地区");
+        table.put("Account facts",
+                "账号事实");
+    }
+
+    private static void fill4(Map<String, String> table) {
+        table.put("Account facts copied",
+                "已复制账号事实");
+        table.put("Account facts in rounded bars",
+                "用圆角条显示账号事实");
+        table.put("Account facts on profiles",
+                "个人资料上的账号事实");
+        table.put("Account region",
+                "账号地区");
+        table.put("Accounts in a list export",
+                "导出列表时的帐户数");
+        table.put("Accounts to unfollow: %1$d. Starting in %2$d",
+                "要取消关注的账号：%1$d。%2$d 秒后开始");
+        table.put("Activity",
+                "活动");
+        table.put("Activity center",
+                "活动中心");
+        table.put("Activity center (PIA)",
+                "活动中心（PIA）");
+        table.put("Activity log",
+                "活动记录");
+        table.put("Activity log cleared",
+                "活动记录已清除");
+        table.put("Activity status",
+                "活动状态");
+        table.put("Add",
+                "添加");
+        table.put("Add a Block sound button under Save on a sound's page, the one the spinning record on a video opens. It skips every video that uses that sound.",
+                "在声音页面（点视频上旋转的唱片打开的页面）的保存下方添加阻止声音按钮。会跳过所有使用该声音的视频.");
+        table.put("Add a button beside the block control that saves the video on screen in one tap. Drag it wherever you like.",
+                "在块控件旁边添加一个按钮，点一下即可保存屏幕上的视频。可以把它拖到任意位置.");
+        table.put("Add a button beside the block control that turns the feed's sound off and on.",
+                "在块控件旁边添加一个按钮，用于关闭和打开信息流的声音.");
+        table.put("Add a button beside the block control to send feedback about the current video.",
+                "在块控件旁边添加一个按钮以发送有关当前视频的反馈.");
+        table.put("Add a button that hides the current creator on this phone without blocking them.",
+                "添加一个按钮，隐藏此手机上的当前创建者而不阻止他们.");
+        table.put("Add a creator",
+                "添加创作者");
+        table.put("Add a line along the bottom of a sound's cover while its preview plays, with the time played and the preview's length. Tap or drag it to move through the preview.",
+                "在声音试听播放时，沿声音封面底部添加一条线，显示已播放时间和试听时长。点按或拖动它即可在试听中移动.");
+        table.put("Add a seen-history file saved by Metra to the videos @%1$s has seen. A video in both keeps the newer date.",
+                "将 Metra 保存的观看历史文件添加到 @%1$s 看过的视频中。两者中的视频都保留了最新的日期.");
+        table.put("Add a seen-history file saved by Metra to this account's seen videos. A video in both keeps the newer date.",
+                "将 Metra 保存的观看历史记录文件添加到此账号的观看视频中。两者中的视频都保留了最新的日期.");
+        table.put("Add a separate button that skips videos using the current sound.",
+                "添加一个单独的按钮，使用当前声音跳过视频.");
+        table.put("Add a thin line along the bottom of a video story that you can drag to go back or skip ahead. The time shows while you drag, and a tap on it still moves between stories.",
+                "沿着视频故事的底部添加一条细线，你可以拖动该细线来返回或向前跳过。拖动时会显示时间，并且点击它仍然会在故事之间移动.");
+        table.put("Add apps to Share via",
+                "添加应用程序以通过以下方式共享");
+        table.put("Add hidden creator",
+                "添加隐藏的创建者");
+        table.put("Add older seen videos to this account",
+                "将较早看过的视频添加到此账号");
+        table.put("Added %1$s",
+                "添加了 %1$s");
+        table.put("Added %1$s older seen videos to this account",
+                "已将 %1$s 较早看过的视频添加到此账号");
+        table.put("Added %1$s seen videos",
+                "添加了 %1$s 看过的视频");
+        table.put("Added %1$s seen videos.",
+                "添加了 %1$s 看过的视频.");
         table.put("Added 1 seen video",
-                "已添加 1 条看过的视频");
+                "添加了 1 个看过的视频");
         table.put("Added 1 seen video.",
-                "已添加 1 条看过的视频。");
+                "添加了 1 个看过的视频.");
         table.put("Added one older seen video to this account",
-                "已把 1 条较早的看过的视频添加到此账户");
+                "向此账号添加了一个较早看过的视频");
         table.put("Added to this account.",
-                "已添加到此账户。");
-        table.put("Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments and replies loaded so far to a file you pick. Open the reply threads you want first.",
-                "在搜索框下方添加“导出 CSV”和“导出 JSON”按钮，因此必须开启“在评论中搜索”。它们会把目前已加载的评论和回复保存到你选择的文件。请先展开你想保存的回复串。");
+                "添加到此账号.");
+        table.put("Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.",
+                "在保留的消息文字后面加上（已撤回），方便你把它和其他消息区分开.");
+        table.put("Adds Audio only to a LIVE's Video quality list. The room plays its sound without the picture, which uses much less data, until you pick another quality or leave. Recording from the stream still saves the video.",
+                "在 LIVE 的视频画质列表中加入仅音频。直播间只播放声音、不显示画面，流量少得多，直到你选择其他画质或离开。从直播流录制仍会保存视频.");
+        table.put("Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.",
+                "在别人主页的分享面板里加一个“在本机编辑”。可以设置对方的粉丝、关注和获赞数，并为该账号挑选头像和封面。封面会作为横幅显示在对方主页顶部，即使对方从未设置过。所有内容都只保存在这部手机上，不会发送给 TikTok，编辑器里的“用 TikTok 的”可以让这个主页恢复原样.");
+        table.put("Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments loaded so far to a file you pick, and load every reply under them first.",
+                "在搜索框下方添加“导出 CSV”和“导出 JSON”按钮，因此必须打开“在评论中搜索”。这些按钮会先加载已加载评论下的所有回复，再把它们保存到你选择的文件中.");
         table.put("Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.",
-                "分享视频时，在“下载”旁边添加“保存封面”，这样只有在你需要时才保存封面。开启后，“下载”只保存视频，即使“同时保存封面”已开启。");
+                "分享视频时，在“下载”旁边添加“保存封面”，让你只在需要时保存封面。启用后，“下载”只保存视频，即使“封面也保存下来”已开启.");
+        table.put("Adds Save episodes when you share an episode of a mini drama. It lists the drama's episodes so you can pick several and save them in one go. An episode you haven't unlocked saves only its preview.",
+                "分享短剧的某一集时，添加“保存剧集”。它会列出该剧的所有剧集，你可以选择多集一次保存。尚未解锁的剧集只保存预览.");
+        table.put("Adds Save sound next to Download when you share a video, so you can save just its sound. It uses the format picked under Sound format, and on Android 10 and later it lands in Music under the same folder name as your videos.",
+                "分享视频时，在“下载”旁边添加“保存声音”，让你只保存它的声音。它使用在“声音格式”中选择的格式，在 Android 10 及更高版本上，它会保存到 Music 中与你的视频同名的文件夹里.");
+        table.put("Adds Save whole profile when you share someone's profile. It scrolls their grid at a person's pace to load posts, then saves the profile picture, the cover, a details file and the posts in one folder named for the account, in Download. Anything that opens over the profile, like a CAPTCHA, stops it.",
+                "分享别人的个人资料时添加“保存整个个人资料”。它会以正常人的速度滚动网格来加载帖子，然后把头像、封面、详情文件和帖子保存到 Download 中以该帐户命名的一个文件夹里。任何在个人资料上方打开的内容（例如 CAPTCHA）都会让它停止.");
+        table.put("Adds TikTok's own background play row to the long-press menu, so you pick it for one video and other videos stop as usual. Has no effect while Keep playing in the background is on. Restart TikTok to apply this.",
+                "把 TikTok 自带的后台播放选项加到长按菜单，你可以只为某个视频开启，其他视频照常停止。继续在后台播放开启时此项无效。重启 TikTok 后生效.");
         table.put("Adds TikTok's translate button next to the comment count. One tap translates every comment, and another shows the originals again.",
-                "在评论数旁边添加 TikTok 的翻译按钮。点一下翻译全部评论，再点一下恢复原文。");
-        table.put("Adds a Record button to LIVE rooms. A recording starts when you tap it and ends when you tap Stop or leave the room. Nothing before that is saved.",
-                "在 LIVE 直播间添加“录制”按钮。点按开始录制，点按停止或离开直播间时结束。之前的内容不会保存。");
+                "在评论计数旁边添加 TikTok 的翻译按钮。只需轻按一下即可翻译每条评论，再轻按一下即可再次显示原文.");
+        table.put("Adds a Record button to LIVE rooms. Tap it to start or stop recording. Leaving the room also stops a recording.",
+                "在直播间添加录制按钮。点击可开始或停止录制，离开直播间也会停止录制.");
+        table.put("Adds a Search button to the top of the Liked and Favorites grids. Type a word from a caption, a creator or a sound to see only the loaded videos that have it.",
+                "在“喜欢”和“收藏”网格顶部添加一个搜索按钮。输入说明文字、创作者或音频中的一个词，只显示含有它的已加载视频.");
+        table.put("Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and Home, Friends, Inbox and Profile stay where they are. Search instead of Home replaces it while that's on.",
+                "在最后一个底部标签之后添加一个“搜索”标签。点击会打开 TikTok 的搜索，“首页”“朋友”“收件箱”和“个人主页”保持原位。开启“用搜索替换主页”时，它会取代这个标签.");
+        table.put("Adds a button to a LIVE's small window that opens Metra's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.",
+                "在 LIVE 小窗口中添加一个按钮，打开 Metra 菜单或手机的分享面板，LIVE 继续在窗口中播放。不会向 TikTok 发送任何内容，因此开启幽灵模式时也能使用.");
+        table.put("Adds a button to the Favorites grid's top corner that starts your saved videos at a year or month you pick, so older saves load without scrolling past newer ones. Pick Newest saves there to go back.",
+                "在“收藏”网格的顶角添加一个按钮，让你收藏的视频从你选择的年份或月份开始，这样无需滑过较新的收藏就能加载较早的收藏。在那里选择“最新的收藏”即可返回.");
+        table.put("Adds a button to the Liked grid's top corner that starts your likes at a year or month you pick, so older ones load without scrolling past newer ones. Pick Newest likes there to go back.",
+                "在“喜欢”网格的顶角添加一个按钮，让你的喜欢列表从你选择的年份或月份开始，这样无需滑过较新的视频就能加载较早的视频。在那里选择“最新的喜欢”即可返回.");
         table.put("Adds a search box that finds comments already loaded on this video, by words or username. It doesn't search all of TikTok.",
-                "添加一个搜索框，按文字或用户名查找此视频上已加载的评论。它不会搜索整个 TikTok。");
+                "添加一个搜索框，可按单词或用户名查找已加载到该视频的评论。它不会搜索整个 TikTok.");
+        table.put("Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.",
+                "在直播间加一行小字，显示主播已经直播了多久，从直播间开始时算起。如果也开着直播间 ID，这一行在它下面。点按这一行可把它缩成一个小点.");
+        table.put("Adds a small line to LIVE rooms with the room's ID and how your own connection to the stream is doing, as TikTok's player measures it: ping, latency and download speed. Tap the line to shrink it to a dot, and tap the dot to bring it back. Hold the line to copy the room ID.",
+                "在直播间加一行小字，显示直播间 ID 以及你自己到直播流的连接状况，数据来自 TikTok 播放器自己的测量：Ping 值、延迟和下载速度。点按这一行可把它缩成一个小点，点按小点可恢复。长按这一行可复制直播间 ID.");
+        table.put("Adds a trash button to the picking bar while every picked post is your own. It counts down from 5 so you can stop it, then deletes them from your account one at a time. A deleted post can't be brought back.",
+                "当选中的帖子全都是你自己的时，在选择栏中添加垃圾桶按钮。它会从 5 开始倒计时，让你可以停止，然后从你的账号中逐个删除。删除的帖子无法恢复.");
+        table.put("Adds an Auto tap button to LIVE rooms. Tap it to send taps to the stream at a steady pace, and tap it again to stop. It also stops when you leave or swipe to another room, leave TikTok or lock the screen.",
+                "在 LIVE 房间添加一个自动点击按钮。点击它即可以稳定的节奏点击直播画面，再次点击即可停止。当你离开或滑到其他房间、离开 TikTok 或锁屏时，它也会停止.");
+        table.put("Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.",
+                "在别人主页的 @用户名 下方加一个“在本机编辑”按钮。可以设置对方的粉丝、关注和获赞数，并为该账号挑选头像和封面。封面会作为横幅显示在对方主页顶部，即使对方从未设置过。所有内容都只保存在这部手机上，不会发送给 TikTok，编辑器里的“用 TikTok 的”可以让这个主页恢复原样.");
+        table.put("Adds an Export button to anyone's Followers and Following lists. It scrolls the list at a person's pace to load more accounts, then saves each one's username, name, user ID and follow status in Download/Metra. A private list stays private, and anything that opens over the list, like a CAPTCHA, stops it.",
+                "在任何人的“追随者”和“正在关注”列表中添加导出按钮。它会以正常人的速度滚动列表来加载更多帐户，然后把每个帐户的用户名、名字、用户 ID 和关注状态保存到 Download/Metra。私密列表仍然保持私密，任何在列表上方打开的内容（例如 CAPTCHA）都会让它停止.");
+        table.put("Adds space between the videos on profile grids, on top of TikTok's own thin line. Use 0 for TikTok's spacing.",
+                "在个人资料网格的视频之间加上间距，叠加在 TikTok 自带的细线之上。用 0 保留 TikTok 的间距.");
+        table.put("Adds the Main, Requests, Unread and Starred tabs above your chats, the ones TikTok gives creator accounts.",
+                "在聊天列表上方添加“主要”“请求”“未读”和“星标”标签，也就是 TikTok 给创作者账号的那些.");
+    }
+
+    private static void fill5(Map<String, String> table) {
+        table.put("Adds three stops below the smallest size on TikTok's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart TikTok.",
+                "在 TikTok 自带的“文字大小”滑块（“设置与隐私 > 辅助功能”）上，在最小字号之下再加三档。在那里选一档，然后重启 TikTok.");
         table.put("Ads",
                 "广告");
         table.put("Advanced",
@@ -451,243 +702,368 @@ final class L10nTranslationsZh_Hans {
         table.put("Advanced JSON value",
                 "高级 JSON 值");
         table.put("Advanced. Find and force the hidden switches TikTok uses to test features.",
-                "高级选项。查找并强制启用 TikTok 用来测试功能的隐藏开关。");
+                "先进。查找并强制 TikTok 用于测试功能的隐藏开关.");
         table.put("After 1 minute",
-                "1 分钟后");
+                "1分钟后");
         table.put("After 15 minutes",
-                "15 分钟后");
+                "15分钟后");
         table.put("After 5 minutes",
-                "5 分钟后");
+                "5分钟后");
+        table.put("After a LIVE you open from the row at the top of Following, swiping takes you through the row's other LIVEs in the order they sit there, starting with the next one. TikTok's own picks come after them.",
+                "从“正在关注”顶部的行打开 LIVE 后，滑动会按该行中的顺序依次进入其他 LIVE，从下一个开始。TikTok 自己推荐的内容排在它们之后.");
+        table.put("After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.",
+                "每次你点赞或关注后，都会有一条简短提示，告诉你过去 24 小时内发出了多少个。取消点赞和取消关注不计入。计数只保存在这部手机上.");
+        table.put("After the view count",
+                "在观看次数后面");
+        table.put("After you tap Not interested, offer to skip the video's creator, sound or hashtags from now on.",
+                "点按不感兴趣后，提供以后跳过该视频的创作者、音频或话题标签的选项.");
         table.put("All",
                 "全部");
         table.put("All available languages",
                 "所有可用语言");
         table.put("All events",
                 "所有活动");
+        table.put("All loaded items are picked or saved. Scroll for more.",
+                "已加载的项目均已选中或保存，向下滚动查看更多.");
         table.put("All loaded tabs",
-                "所有已加载的标签页");
+                "所有加载的选项卡");
+        table.put("Allow Add to Story anyway",
+                "无论如何都允许添加到故事");
         table.put("Allow Duet and Stitch anyway",
                 "无论如何都允许 Duet 和 Stitch");
+        table.put("Allow playlists",
+                "允许播放列表");
         table.put("Allow screenshots and Circle to Search",
                 "允许截图和圈选即搜");
-        table.put("Allow storage for TikTok in Android settings to record LIVEs",
-                "允许在 Android 设置中存储 TikTok 以录制 LIVE");
-        table.put("Allow storage for TikTok in Android settings to save covers",
-                "允许在 Android 设置中存储 TikTok 以保存封面");
-        table.put("Allow storage for TikTok in Android settings to save frames",
-                "允许在 Android 设置中存储 TikTok 以保存帧");
-        table.put("Allow storage for TikTok in Android settings to save profile pictures",
-                "允许在 Android 设置中存储 TikTok 以保存个人资料图片");
-        table.put("Allow storage for TikTok in Android settings to save sounds",
-                "允许在 Android 设置中存储 TikTok 以保存声音");
-        table.put("Allow storage for TikTok in Android settings to save stories",
-                "允许在 Android 设置中存储 TikTok 以保存故事");
-        table.put("Allow storage for TikTok in Android settings to save the live photo's clip",
-                "允许在 Android 设置中存储 TikTok 以保存实时照片的剪辑");
+        table.put("Allow storage for TikTok to record LIVEs",
+                "允许 TikTok 访问存储空间，以录制 LIVE");
+        table.put("Allow storage for TikTok to save covers",
+                "允许 TikTok 访问存储空间，以保存封面");
+        table.put("Allow storage for TikTok to save frames",
+                "允许 TikTok 访问存储空间，以保存帧");
+        table.put("Allow storage for TikTok to save profile pictures",
+                "允许 TikTok 访问存储空间，以保存头像");
+        table.put("Allow storage for TikTok to save sounds",
+                "允许 TikTok 访问存储空间，以保存声音");
+        table.put("Allow storage for TikTok to save stories",
+                "允许 TikTok 访问存储空间，以保存故事");
+        table.put("Allow storage for TikTok to save the clip",
+                "允许 TikTok 访问存储空间，以保存片段");
         table.put("Allow voice comments",
                 "允许语音评论");
-        table.put("Already active",
-                "已激活");
         table.put("Already marked as not interested",
                 "已标记为不感兴趣");
+        table.put("Already saved. Open TikTok to save another copy.",
+                "已保存。打开 TikTok 可再保存一份副本.");
+        table.put("Already saving your stickers",
+                "正在保存你的贴纸");
         table.put("Also apply these filters to downloaded videos TikTok uses when the feed can't load enough new items.",
-                "信息流加载不出足够的新内容时，这些筛选也会应用到 TikTok 补入的已下载视频。");
-        table.put("Also change the region TikTok reports internally. Keeps your interface language. Your IP address and your account's own rules still apply.",
-                "同时更改 TikTok 内部上报的地区。界面语言保持不变。你的 IP 地址和账户自身的规则仍然生效。");
+                "当信息流无法加载足够的新项目时，还可以将这些过滤器应用于 TikTok 使用的下载视频.");
+        table.put("Also change the region TikTok reports internally and set TikTok to the country's time zone. Keeps your interface language. Your IP address and your account's own rules still apply.",
+                "还会更改 TikTok 在内部报告的地区，并将 TikTok 设为该国家/地区的时区。保留你的界面语言。你的 IP 地址和你账号自身的规则仍然适用.");
+        table.put("Also filter it",
+                "同时过滤");
         table.put("Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.",
-                "同时隐藏文案贴纸命中屏蔽词的视频。文案贴纸是创作者在 TikTok 编辑器里写在视频上的文字。画面本身的文字无法识别。");
+                "还隐藏文本贴纸与被阻止的字幕词匹配的视频。文本贴纸是创作者在 TikTok 的编辑器中在视频上输入的文字。无法读取属于图片本身的文本.");
+        table.put("Also listens to the LIVE's sound, so your name counts when it's said out loud in rooms without captions. Your phone's own speech recognition does the listening, with TikTok's microphone permission. It hears only the LIVE, though Android shows its microphone dot, and it uses a little more data.",
+                "也会收听 LIVE 的声音，这样在没有字幕的直播间里，有人大声说出你的名字也算数。收听由你手机自带的语音识别完成，使用 TikTok 的麦克风权限。它只听 LIVE 的声音，不过 Android 会显示麦克风圆点，而且会多用一点流量.");
         table.put("Also on a block list, so still hidden: %1$s",
-                "同时在屏蔽名单中，因此仍被隐藏：%1$s");
+                "也在阻止列表中，因此仍然隐藏：%1$s");
         table.put("Also on opened videos",
-                "也作用于打开的视频");
+                "也在打开的视频上");
         table.put("Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.",
-                "同时替换 TikTok 每个请求携带的地区和国家/地区代码。登录仍会上报真实地区。你的 IP 地址和账户自身的规则仍然生效。");
+                "还会替换 TikTok 随每个请求发送的已保存地区和国家/地区代码。登录时仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.");
+        table.put("Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.",
+                "也在别人主页的 @用户名 下方显示“在本机编辑”。无论如何，它都在对方主页的分享面板里.");
         table.put("Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.",
-                "同时对从搜索打开的视频启用 TikTok 自带的自动滚动。重启 TikTok 后生效。");
+                "还为从搜索中打开的视频打开 TikTok 自己的自动滚动功能。重新启动 TikTok 以应用此操作.");
+        table.put("Always dark",
+                "始终深色");
+        table.put("Always light",
+                "始终浅色");
         table.put("Always show publish date",
                 "始终显示发布日期");
+        table.put("Always show the expand button in comments",
+                "始终显示评论中的展开按钮");
         table.put("Always show the publish date in video author information. Restart TikTok to apply this.",
-                "在视频作者信息中始终显示发布日期。重启 TikTok 后生效。");
+                "始终在视频作者信息中显示发布日期。重新启动 TikTok 以应用此操作.");
         table.put("Always upload in HD",
                 "始终以高清格式上传");
         table.put("Amazon Appstore",
                 "亚马逊应用商店");
+        table.put("An @username in a profile's bio opens that profile when you tap it. A full name typed after an @ opens a search for that name. The rest of the bio still translates on a tap.",
+                "点按主页简介中的 @用户名即可打开该用户的主页。@ 后面的完整姓名会打开对该姓名的搜索。点按简介的其他部分仍会翻译.");
+        table.put("An earlier recording is waiting. Retry or delete it.",
+                "之前的录音还在等待。请重试或删除.");
         table.put("An exception names one creator, so a pattern can't be one: %1$s",
-                "例外只能指定一位创作者，所以不能是模式：%1$s");
+                "异常指定了一位创建者，因此模式不能是：%1$s");
         table.put("An exception takes a handle or id, not a display name: %1$s",
-                "例外只能填句柄或 ID，不能是昵称：%1$s");
-        table.put("An interrupted settings change couldn't be recovered, so its record was set aside. Check your settings or restore a backup.",
-                "一次中断的设置更改无法恢复，其记录已被搁置。请检查设置或恢复备份。");
+                "异常采用句柄或 ID，而不是显示名称：%1$s");
         table.put("An operator code is five or six digits, like 310260",
                 "操作员代码为五位或六位数字，例如 310260");
         table.put("An override changes the value TikTok reads from this gate. It doesn't change TikTok's saved copy or prove the named feature changed.",
-                "覆盖会更改 TikTok 从此门控读取的值。它不会改动 TikTok 保存的副本，也不能证明对应功能已改变。");
+                "覆盖会更改 TikTok 从此门读取的值。它不会更改 TikTok 的已保存副本或证明指定功能已更改.");
+        table.put("Analytics",
+                "数据分析");
         table.put("And %1$s more saves",
-                "另有 %1$s 个保存任务");
+                "并且 %1$s 更多节省");
         table.put("And one more save",
-                "另有 1 个保存任务");
+                "还有一个保存");
         table.put("Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.",
-                "Android 不再告诉 TikTok VPN 已开启，VPN 隧道也不会出现在网络列表里。TikTok 仍能看到 VPN 的 IP 地址。如果你依赖检测 VPN 的功能，请保持关闭。");
+                "Android 停止告诉 TikTok VPN 已打开，并且 VPN 的隧道被排除在网络列表之外。 TikTok 仍然可以看到 VPN 的 IP 地址。如果你需要检查 VPN 的功能，请保留此选项.");
+        table.put("Animated comments",
+                "动态评论");
+    }
+
+    private static void fill6(Map<String, String> table) {
+        table.put("Animated counts",
+                "动态计数");
         table.put("Animated sticker format",
                 "动画贴纸格式");
         table.put("Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.",
-                "动画贴纸和 GIF 改为在显示时才解码当前帧，而不是提前解码几帧，因此占用内存略少。对之后加载的内容生效。");
+                "动画贴纸和 GIF 在显示时解码每一帧，而不是前面的几帧，因此它们使用的内存较少。适用于下一个加载的内容.");
+        table.put("Animated text",
+                "动态文字");
         table.put("App",
-                "应用");
+                "应用程序");
         table.put("App AB",
-                "App AB");
-        table.put("App behavior",
-                "应用行为");
+                "应用程序AB");
+        table.put("App icon",
+                "应用图标");
         table.put("App lock",
                 "应用锁");
         table.put("AppGallery",
-                "AppGallery");
+                "华为应用市场");
         table.put("Appearance",
                 "外观");
-        table.put("Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file, but the sound is encoded again from TikTok's copy.",
-                "同时适用于“同时保存声音”和长按时的“保存原声”。Opus 文件更小，但声音会从 TikTok 的副本重新编码。");
-    }
-
-    private static void fill4(Map<String, String> table) {
+        table.put("Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file. Opus and MP3 are encoded again from TikTok's copy, unless it's an MP3 already.",
+                "也适用于保存声音以及长按时保存原始声音。Opus 制作较小的文件。Opus 和 MP3 都会从 TikTok 的副本重新编码，除非副本已经是 MP3.");
         table.put("Applies to both video and photo downloads.",
-                "同时适用于视频和照片下载。");
+                "适用于视频和照片下载.");
         table.put("Apply",
                 "应用");
         table.put("Apply enables these overrides. Undo last Lab change puts your previous rules back until you change anything else in the Lab.",
-                "点“应用”会启用这些覆盖。“撤销上次实验室更改”会恢复你之前的规则，直到你在实验室里再改动其他内容。");
+                "应用启用这些覆盖。撤消上次实验室更改会恢复之前的规则，直到你更改实验室中的其他任何内容.");
         table.put("Apply overrides",
                 "应用覆盖");
         table.put("Apply saves these overrides. Turn on overrides in the Lab to use them. Turning them on is a Lab change too, so after that Undo turns them off rather than putting your previous rules back.",
-                "点“应用”会保存这些覆盖。需要先在实验室里开启覆盖才能生效。开启本身也是一次实验室更改，所以之后再“撤销”会把它们关掉，而不是恢复之前的规则。");
-        table.put("Applying Calm feed",
-                "正在应用平静信息流");
+                "应用保存这些覆盖。在实验室中打开覆盖即可使用它们。打开它们也是实验室更改，因此在撤消之后将它们关闭，而不是恢复之前的规则.");
         table.put("Around the video",
-                "视频四周");
+                "围绕视频");
         table.put("Arrange your feed and bottom tabs",
                 "整理信息流和底部标签页");
         table.put("As TikTok sent it (M4A or MP3)",
-                "TikTok 原样发送的文件（M4A 或 MP3）");
+                "正如 TikTok 发送的那样（M4A 或 MP3）");
+        table.put("As patched",
+                "按补丁");
         table.put("Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.",
-                "向 TikTok 请求与你的账户无关的搜索结果。它只改变结果本身，不影响搜索按钮或建议。");
+                "向 TikTok 询问未针对你的账号进行个性化的搜索结果。这会更改结果，而不是搜索按钮或建议.");
         table.put("Ask for the quality on each save",
-                "每次保存时询问画质");
+                "询问每次保存的质量");
         table.put("Ask for the unlock your phone uses, like a fingerprint or a PIN, when TikTok starts and when you come back to it. A link you open from another app still goes to its video once you unlock. While this is on, TikTok's preview in recent apps stays blank. Needs a screen lock on the phone.",
-                "启动 TikTok 和回到应用时，要求通过手机的解锁方式验证，如指纹或 PIN。解锁后，从其他应用打开的链接仍会直达对应视频。开启后，最近任务里 TikTok 的预览会保持空白。需要手机已设置屏幕锁。");
+                "当 TikTok 启动和返回时，要求你的手机使用解锁方式，例如指纹或 PIN。解锁后，你从其他应用程序打开的链接仍会转到其视频。启用此功能后，TikTok 在最近的应用程序中的预览保持空白。需要手机屏幕锁定.");
+        table.put("Asks TikTok to clear its caches when its memory nears the point where Android closes the main screen and the feed starts over.",
+                "当 TikTok 的内存接近 Android 关闭主屏幕、动态从头开始的界限时，请 TikTok 先清理缓存.");
+        table.put("At the same quality, Automatic saves H.264, which nearly every player opens. HEVC is often sharper, but some older players and TVs can't play it.",
+                "在相同画质下，自动会保存为几乎所有播放器都能打开的 H.264。HEVC 通常更清晰，但一些较旧的播放器和电视无法播放.");
         table.put("Attention",
                 "注意");
+        table.put("Audience control",
+                "观众控制");
         table.put("Audio",
                 "音频");
+        table.put("Audio only",
+                "仅音频");
         table.put("Author text size",
                 "作者文字大小");
+        table.put("Auto",
+                "自动");
+        table.put("Auto tap",
+                "自动点击");
+        table.put("Auto tap in LIVE rooms",
+                "LIVE 房间自动点击");
+        table.put("Auto tap speed",
+                "自动点击速度");
+        table.put("Auto tap started",
+                "自动点击已开始");
+        table.put("Auto tap stopped",
+                "自动点击已停止");
+        table.put("Auto tap stopped. No safe spot to tap.",
+                "自动点击已停止。没有可安全点击的位置.");
         table.put("Auto translate comments",
                 "自动翻译评论");
         table.put("Auto-advance",
-                "自动连播");
+                "自动前进");
         table.put("Auto-advance in search results",
-                "搜索结果自动连播");
+                "搜索结果自动前进");
         table.put("Auto-advance session limit",
-                "自动连播单次上限");
+                "自动提前会话限制");
         table.put("Auto-advance stopped after %1$d videos",
-                "自动连播 %1$d 个视频后已停止");
+                "自动前进在 %1$d 视频后停止");
         table.put("Auto-advance stopped after one video",
-                "播完 1 个视频后自动连播已停止");
+                "播放完一个视频后自动前进停止");
         table.put("Auto-advance videos",
-                "自动连播视频");
+                "自动播放视频");
         table.put("Automatic",
                 "自动");
         table.put("Automatic (TikTok's file)",
                 "自动（TikTok 的文件）");
         table.put("Automatic Clear display",
-                "自动清屏");
+                "自动清除显示");
+        table.put("Automatically record LIVEs you enter",
+                "进入直播间时自动录制");
         table.put("Avatar and follow button",
                 "头像和关注按钮");
+        table.put("Azərbaycan dili",
+                "Azərbaycan dili");
         table.put("Back",
                 "返回");
-        table.put("Back to defaults",
-                "恢复默认设置");
+        table.put("Back on Home leaves TikTok right away, with no \"Tap again to exit\" message. From another tab, Back still takes you to Home first, or to the tab Open TikTok on picks.",
+                "在首页按返回会立即离开 TikTok，不再显示“再按一次退出”。在其他标签页，按返回仍会先回到首页，或回到“打开 TikTok 于”所选的标签页.");
         table.put("Back up settings",
                 "备份设置");
+        table.put("Backdrop behind video text",
+                "视频文字背景");
+        table.put("Background audio",
+                "后台播放音频");
+        table.put("Background play in the long-press menu",
+                "长按菜单中的后台播放");
+        table.put("Background play in the long-press menu is on in Metra's Playback settings, so TikTok gets 1 for this key and an override here has no effect until that switch is off.",
+                "在 Metra 的播放设置中，“长按菜单中的后台播放”处于打开状态，因此 TikTok 该键的值为 1，并且在该开关关闭之前，此处的覆盖不会产生任何效果.");
         table.put("Backup and restore",
                 "备份和恢复");
+        table.put("Badge picture",
+                "徽章图片");
+        table.put("Badge picture removed. Your profile shows the blue check again.",
+                "徽章图片已移除。你的个人主页会重新显示蓝色对勾.");
+    }
+
+    private static void fill7(Map<String, String> table) {
+        table.put("Badge picture saved. Open your profile to see it.",
+                "徽章图片已保存。打开你的个人主页即可看到.");
+        table.put("Badge picture saved. Turn on Local verified badge to see it.",
+                "徽章图片已保存。开启本地验证徽章即可看到.");
+        table.put("Bahasa Indonesia",
+                "Bahasa Indonesia");
+        table.put("Balance",
+                "余额");
         table.put("Balanced",
                 "Balanced");
+        table.put("Bend the video at the edges",
+                "在边缘折射视频");
+        table.put("Beside the bar",
+                "在进度条旁边");
+        table.put("Best quality for Offline videos",
+                "离线视频最佳画质");
+        table.put("Between two dates",
+                "两个日期之间");
         table.put("Bigger progress bar handle",
                 "更大的进度条手柄");
         table.put("Bio copied",
-                "简介已复制");
+                "简历已复制");
         table.put("Black",
                 "黑色");
+        table.put("Black background",
+                "黑色背景");
+        table.put("Black on white",
+                "白底黑字");
         table.put("Block clipboard reads",
-                "屏蔽剪贴板读取");
+                "阻止剪贴板读取");
         table.put("Block contact list access",
-                "屏蔽通讯录访问");
+                "阻止联系人列表访问");
         table.put("Block from a comment's menu",
-                "从评论菜单屏蔽");
+                "阻止评论菜单");
         table.put("Block installed app scanning",
-                "屏蔽已安装应用扫描");
+                "阻止已安装的应用程序扫描");
         table.put("Block location",
-                "屏蔽位置信息");
+                "街区位置");
         table.put("Block motion sensors",
-                "屏蔽运动传感器");
+                "块运动传感器");
         table.put("Block new bottom tabs",
-                "屏蔽新的底部标签页");
+                "阻止新的底部标签");
         table.put("Block new feed tabs",
-                "屏蔽新的信息流标签页");
+                "阻止新的信息流标签页");
         table.put("Block popups",
                 "阻止弹出窗口");
+        table.put("Block sound",
+                "阻止声音");
         table.put("Block suggested video notifications",
-                "屏蔽推荐视频通知");
+                "阻止建议的视频通知");
         table.put("Block the advertising ID",
                 "屏蔽广告ID");
         table.put("Block the creator in one tap. Once TikTok confirms, skip to the next video. A small Unblock button appears at the top left for two seconds. You can also unblock later in TikTok's Privacy > Blocked accounts.",
-                "一键屏蔽该创作者。TikTok 确认后跳到下一个视频。左上角会出现一个小的“取消屏蔽”按钮，持续两秒。之后你也可以在 TikTok 的 隐私 > 已屏蔽账户 中取消屏蔽。");
+                "一键屏蔽创作者。 TikTok 确认后，跳至下一个视频。左上角会出现一个小的“解除阻止”按钮，持续两秒钟。你也可以稍后在 TikTok 的隐私 > 阻止的账号中取消阻止.");
         table.put("Block this commenter",
                 "屏蔽该评论者");
         table.put("Block this creator",
-                "屏蔽该创作者");
+                "阻止该创作者");
         table.put("Block this sound",
-                "屏蔽此声音");
+                "阻止此声音");
         table.put("Blocked",
-                "已屏蔽");
+                "被阻止");
         table.put("Blocked %1$s",
                 "已屏蔽 %1$s");
         table.put("Blocked %1$s. Unblock",
-                "已屏蔽 %1$s。取消屏蔽");
+                "已阻止 %1$s。解锁");
         table.put("Blocked account",
-                "已屏蔽的账户");
+                "账号被冻结");
         table.put("Blocked accounts",
-                "已屏蔽的账户");
+                "账号被冻结");
         table.put("Blocked and hidden creators",
-                "已屏蔽和隐藏的创作者");
+                "被屏蔽和隐藏的创作者");
         table.put("Blocked caption words",
-                "屏蔽的文案词");
+                "屏蔽的标题文字");
         table.put("Blocked comment words",
-                "屏蔽的评论词");
+                "被屏蔽的评论词");
         table.put("Blocked creators",
-                "已屏蔽的创作者");
+                "被屏蔽的创作者");
         table.put("Blocked sound ids",
-                "屏蔽的声音 ID");
+                "被阻止的声音 ID");
         table.put("Blocked sound names",
-                "屏蔽的声音名称");
-    }
-
-    private static void fill5(Map<String, String> table) {
+                "被阻止的声音名称");
         table.put("Blocked sounds",
-                "屏蔽的声音");
+                "受阻的声音");
         table.put("Blocked words in commenter names",
                 "评论者名称中的屏蔽词");
         table.put("Blocking",
-                "屏蔽");
+                "阻塞");
+        table.put("Blue",
+                "蓝色");
+        table.put("Blur behind notices",
+                "模糊通知后面的视频");
+        table.put("Blur strength",
+                "模糊强度");
+        table.put("Blur the part of the video that sits behind the glass pill on the main feed, so it looks like frosted glass. Needs Liquid glass look and Android 12 and up.",
+                "在主信息流上，模糊玻璃条后面的那部分视频，让它看起来像磨砂玻璃。需要液态玻璃外观和 Android 12 及以上版本.");
+        table.put("Blur the video behind Metra's notices so they look like frosted glass. Needs Android 12 and up. Away from a video they keep the plain dark look.",
+                "模糊 Metra 通知后面的视频，让它们看起来像磨砂玻璃。需要 Android 12 及以上版本。不在视频上时，它们保持普通的深色外观.");
+        table.put("Blur the video behind the bar",
+                "模糊栏后面的视频");
+        table.put("Bold",
+                "粗");
+        table.put("Bottom bar height",
+                "底部栏高度");
+        table.put("Bottom bar icons",
+                "底部栏图标");
+        table.put("Bottom left double tap",
+                "左下角双击");
+        table.put("Bottom right double tap",
+                "右下角双击");
         table.put("Bottom tabs and bars",
                 "底部标签和栏");
         table.put("Bottom tabs to keep",
                 "要保留的底部选项卡");
         table.put("Brightness",
                 "亮度");
+        table.put("Bring back TikTok's captions switch in its accessibility settings, and the caption controls on videos, when TikTok leaves them out. Captions only show on videos that have them.",
+                "当 TikTok 隐藏它们时，恢复 TikTok 无障碍设置中的字幕开关和视频上的字幕控件。字幕只会显示在带有字幕的视频上.");
         table.put("Bring back TikTok's translation",
                 "恢复 TikTok 的翻译");
+    }
+
+    private static void fill8(Map<String, String> table) {
         table.put("Brings back the translation rows on TikTok's Language page, under Settings and privacy, for accounts that only see App language there.",
-                "为只能在“设置和隐私”的语言页看到“应用语言”的账户，恢复 TikTok 语言页里的翻译选项。");
+                "对于仅在那里看到应用程序语言的账号，在 TikTok 的语言页面上的“设置和隐私”下返回翻译行.");
         table.put("Browse",
                 "浏览");
         table.put("Budgets and reminders",
@@ -696,40 +1072,54 @@ final class L10nTranslationsZh_Hans {
                 "构建细节");
         table.put("Build details copied to the clipboard",
                 "构建详细信息已复制到剪贴板");
+        table.put("Built-in fonts",
+                "内置字体");
+        table.put("Bulletin board",
+                "公告板");
         table.put("Burn-in guard",
-                "烧屏防护");
+                "老化防护");
         table.put("Buttons on videos",
                 "视频上的按钮");
         table.put("Buttons over the video",
                 "视频上方的按钮");
-        table.put("Calm feed",
-                "平静信息流");
-        table.put("Calm feed couldn't be applied. Nothing was changed.",
-                "无法应用平静信息流. 未进行任何更改。");
-        table.put("Calm feed couldn't start. Try again in a moment.",
-                "无法启动平静信息流. 请稍后重试。");
-        table.put("Calm feed is on.",
-                "平静信息流已开启。");
-        table.put("Calm feed is on. Restart TikTok to apply all changes.",
-                "平静信息流已开启。重启 TikTok 后生效。");
+        table.put("CSV",
+                "CSV");
         table.put("Camera and microphone in use",
-                "摄像头和麦克风使用中");
+                "使用中的摄像头和麦克风");
         table.put("Camera in use",
-                "摄像头使用中");
+                "相机使用中");
         table.put("Can't check yet: %1$s",
                 "尚无法检查：%1$s");
+        table.put("Can't retry those photos. Save the post again.",
+                "无法重试这些照片，请再次保存该帖子.");
+        table.put("Can't tell who wrote this. Block them on their profile.",
+                "无法识别评论者，请在其主页拉黑.");
         table.put("Cancel",
                 "取消");
+        table.put("Cancelled",
+                "已取消");
         table.put("Caption above comments",
-                "评论区上方的文案");
+                "评论上方的标题");
         table.put("Caption and music",
                 "文案和音乐");
         table.put("Caption background",
-                "文案背景");
+                "标题背景");
+        table.put("Caption boldness",
+                "字幕粗细");
+        table.put("Caption height",
+                "字幕高度");
+        table.put("Caption height in Clear display",
+                "显示清晰时的字幕高度");
+        table.put("Caption height in landscape",
+                "横屏字幕高度");
         table.put("Caption languages",
                 "字幕语言");
+        table.put("Caption spot in Clear display",
+                "清晰显示时的字幕位置");
         table.put("Caption text size",
-                "文案文字大小");
+                "标题文字大小");
+        table.put("Caption, creator or sound",
+                "说明文字、创作者或音频");
         table.put("Captions",
                 "字幕");
         table.put("Captions, gestures and on-screen controls",
@@ -738,91 +1128,133 @@ final class L10nTranslationsZh_Hans {
                 "本地捕获崩溃报告");
         table.put("Capture the feed",
                 "捕获信息流");
-        table.put("Change the region TikTok reads",
-                "更改 TikTok 读取的地区");
-        table.put("Changed",
-                "已更改");
-        table.put("Changed %1$d settings",
-                "更改了 %1$d 项设置");
-        table.put("Changed 1 setting",
-                "更改了 1 项设置");
+        table.put("Capturing. Find the problem, then come back to stop.",
+                "正在捕获。找到问题后返回此处即可停止.");
         table.put("Changes in Metra %1$s",
-                "Metra %1$s 的更新内容");
+                "Metra %1$s 的变化");
         table.put("Changes to %1$s at %2$s",
-                "对 %1$s 的更改（%2$s）");
+                "更改为 %1$s（位于 %2$s）");
+        table.put("Check for Metra updates",
+                "检查 Metra 更新");
         table.put("Check for already-saved videos",
-                "检查已保存过的视频");
+                "检查已保存的视频");
+        table.put("Check for updates",
+                "检查更新");
+        table.put("Check the brackets and quotes in this JSON",
+                "检查此 JSON 的括号和引号");
+        table.put("Checking who you follow: %1$d",
+                "正在检查你关注的人：%1$d");
+        table.put("Checking your followers: %1$d",
+                "正在检查你的粉丝：%1$d");
+        table.put("Checks your followers first and says how many it found, then unfollows them one after another. Accounts that follow you back stay.",
+                "先检查你的粉丝并告诉你找到多少个，然后逐个取消关注。回关你的账号会保留.");
         table.put("Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart TikTok to apply this.",
-                "选择 %1$d 到 %2$d 个视频。超出范围的数值会取最接近的有效上限。重启 TikTok 后生效。");
+                "选择 %1$d 到 %2$d 视频。超出此范围的值使用最接近的有效限值。重新启动 TikTok 以应用此操作.");
         table.put("Choose a backup file. Your current settings are kept for Undo.",
-                "选择一个备份文件。当前设置会保留一份用于撤销。");
-        table.put("Choose a folder on internal storage. SD cards aren't supported.",
-                "选择内部存储中的文件夹。不支持 SD 卡。");
-        table.put("Choose a preset to fill the SIM details.",
-                "选择一个预设来填充 SIM 信息。");
+                "选择一个备份文件。你当前的设置将保留以供撤消.");
         table.put("Choose a subfolder under %1$s.",
-                "选择 %1$s 下的子文件夹。");
+                "选择 %1$s 下的子文件夹.");
         table.put("Choose counts for this signed-in account. Leave a field empty to use TikTok's count. Zero shows zero. Choices stay on this phone.",
-                "为当前登录的账户设置数值。留空则使用 TikTok 的数值。填 0 显示为 0。设置只保存在本机。");
+                "选择此登录账号的计数。将字段留空以使用 TikTok 的计数。零表示零。选择保留在这款手机上.");
+        table.put("Choose the file again after this run to save the other %1$s",
+                "这次保存完后再选一次该文件，即可保存其余 %1$s 个");
         table.put("Choose what reaches your feed",
                 "选择哪些内容进入你的信息流");
         table.put("Choose which bottom tabs stay visible.",
-                "选择保留哪些底部标签页。");
+                "选择哪些底部选项卡保持可见.");
         table.put("Choose which feed tabs stay visible. If only For You is left, its tab name is hidden.",
-                "选择保留哪些信息流标签页。如果只剩“为你推荐”，则隐藏其标签名称。");
-        table.put("Choose which posts appear in your feeds",
-                "选择你的信息流里出现哪些帖子");
+                "选择保留哪些信息流标签页. 如果只剩“为你”，其标签名称会隐藏.");
         table.put("Choose which rows and controls appear",
                 "选择显示哪些行和控件");
+        table.put("Circle",
+                "圆形");
         table.put("Clean up shared links",
-                "清理分享链接");
+                "清理共享链接");
+        table.put("Clean up your account",
+                "清理你的账号");
         table.put("Clear",
                 "清除");
+        table.put("Clear Favorites",
+                "清空收藏");
         table.put("Clear all",
                 "全部清除");
         table.put("Clear all Lab data (overrides, switch, recordings)",
-                "清除所有实验室数据（覆盖、开关、录制的记录）");
+                "清除所有实验室数据（覆盖、切换、录音）");
         table.put("Clear all suggested accounts",
-                "清除所有推荐的账户");
+                "清除所有建议的账号");
+    }
+
+    private static void fill9(Map<String, String> table) {
         table.put("Clear diagnostic data",
                 "清除诊断数据");
         table.put("Clear display",
-                "清屏");
+                "显示清晰");
         table.put("Clear display delay",
-                "清屏延迟");
+                "清晰显示延迟");
+        table.put("Clear display isn't available for this video",
+                "该视频无法使用清除显示");
+        table.put("Clear display you turn on stays on as you swipe to the next video. Off, each new video starts with its controls showing.",
+                "你开启的显示清晰在滑到下一个视频时保持开启。关闭时，每个新视频开始时都会显示控件.");
+        table.put("Clear kept messages",
+                "清除保留的消息");
         table.put("Clear preset",
                 "清除预设");
-    }
-
-    private static void fill6(Map<String, String> table) {
         table.put("Clear screen hides a LIVE's chat, gifts and buttons so only the stream shows. TikTok puts it in the menu of only some rooms. This adds it to the others.",
-                "清屏会隐藏 LIVE 的聊天、礼物和按钮，只显示画面。TikTok 只在部分直播间的菜单里提供它，此功能会把它添加到其余直播间。");
+                "清晰的屏幕隐藏了 LIVE 的聊天、礼物和按钮，因此只有流显示。 TikTok 仅将其放入某些房间的菜单中。这将其添加到其他内容中.");
         table.put("Clear search",
                 "清除搜索");
+        table.put("Clear search history",
+                "清除搜索记录");
         table.put("Clear seen videos",
                 "清除看过的视频");
+        table.put("Clear the activity log",
+                "清除活动记录");
         table.put("Clear the search",
                 "清除搜索");
         table.put("Cleared. Tap to undo before TikTok closes.",
-                "已清除。在 TikTok 关闭前点按可撤销。");
+                "清除。在 TikTok 关闭之前点击以撤消.");
         table.put("Clearing",
-                "正在清除");
+                "清算");
+        table.put("Clearing Favorites in %1$d",
+                "%1$d 秒后清空收藏");
         table.put("Clearing seen videos",
-                "正在清除看过的视频");
+                "清除已看过的视频");
         table.put("Clearing suggested accounts",
-                "正在清除推荐账户");
+                "清除建议账号");
         table.put("Clearing, %1$d so far",
-                "正在清除，已完成 %1$d 个");
+                "清算，到目前为止%1$d");
+        table.put("Clears TikTok's message search and adds back every message saved on this phone, newest first. It keeps going after you leave search.",
+                "清空 TikTok 的消息搜索，并把这部手机上保存的每条消息重新加入，从最新的开始。离开搜索后仍会继续.");
         table.put("Clears the recent events, saved crash reports, a recorded screen layout and the Hook status results above.",
-                "清除最近的事件、已保存的崩溃报告、记录的屏幕布局以及上方的 Hook 状态结果。");
+                "清除最近的事件、保存的崩溃报告、记录的屏幕布局和上面的 Hook 状态结果.");
         table.put("Close",
                 "关闭");
         table.put("Close TikTok after",
-                "完成后关闭 TikTok");
+                "之后关闭 TikTok");
+        table.put("Close TikTok's Get Coins page and its coin package sheets as they open, so no coin packages or prices show. Your coins, gifts and Balance stay as they are.",
+                "在 TikTok 的“获取金币”页面和金币套餐面板打开时立即关闭它们，这样就不会显示任何金币套餐或价格。你的金币、礼物和余额保持不变.");
+        table.put("Close the share sheet and try again",
+                "请关闭分享面板后重试");
+        table.put("Close with Back or a tap outside",
+                "按返回键或点按外部即可关闭");
+        table.put("Collapsed",
+                "已折叠");
+        table.put("Collections aren't available for this video",
+                "该视频无法保存到收藏夹");
         table.put("Color commenter names",
-                "给评论者名字着色");
+                "颜色评论者姓名");
+        table.put("Colors and language",
+                "颜色和语言");
+        table.put("Colors the card a tap on a name opens in a LIVE room. Chips, buttons and boxes on it keep their own colors, and while a color is picked the card skips Dark LIVE panels.",
+                "为在 LIVE 直播间点按名字时打开的卡片上色。卡片上的标签、按钮和方框保留各自的颜色，选了颜色后这张卡片不再使用深色 LIVE 面板.");
+        table.put("Colors the description, the author's name and the post date on videos.",
+                "为视频上的描述、作者姓名和发布日期着色.");
+        table.put("Colors the text drawn on the card itself. Automatic picks white or black, whichever stands out from the card.",
+                "为卡片本身上的文字上色。“自动”会选白色或黑色，哪种在卡片上更醒目就用哪种.");
+        table.put("Colors these settings and Metra's own pop-ups.",
+                "为这些设置和 Metra 自己的弹窗配色.");
         table.put("Comma separated names exactly as the row under a profile's bio shows them, such as TikTok Studio or Your orders. Restart TikTok to apply this.",
-                "以逗号分隔，名称须与主页简介下方一栏显示的完全一致（例如 TikTok Studio、Your orders）。重启 TikTok 后生效。");
+                "逗号分隔的名称与个人资料简介下的行显示的名称完全相同，例如 TikTok Studio 或你的订单。重新启动 TikTok 以应用此操作.");
         table.put("Comma-separated action IDs. Other video actions remain available.",
                 "以逗号分隔的操作 ID。其他视频操作仍然可用。");
         table.put("Comma-separated share option IDs. Other sharing apps remain available.",
@@ -831,68 +1263,97 @@ final class L10nTranslationsZh_Hans {
                 "评论导出失败");
         table.put("Comment media filename",
                 "评论媒体文件名");
+        table.put("Comment panel side",
+                "评论面板位置");
+        table.put("Comment panel width",
+                "评论面板宽度");
         table.put("Comment sort and dislike styles",
-                "评论排序和点踩样式");
+                "评论排序和不喜欢的风格");
         table.put("Comment with live photos, the camera or audio",
-                "用实况照片、相机或音频评论");
+                "使用实时照片、相机或音频进行评论");
         table.put("Comments",
                 "评论");
-        table.put("Comments and translation",
-                "评论与翻译");
         table.put("Comments aren't available for this video",
                 "该视频无法发表评论");
         table.put("Comments beside the video",
                 "视频旁边的评论");
         table.put("Comments range",
                 "评论范围");
+        table.put("Comments removed: %1$d",
+                "已删除评论：%1$d");
+        table.put("Commercial content library",
+                "商业内容库");
+        table.put("Community in the bottom bar",
+                "底部栏显示“社区”");
+        table.put("Community leaves the tabs at the top of the feed and gets a button in the bottom bar, with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it takes the place of Friends or Discover there.",
+                "“社区”会离开信息流顶部的标签，在底部栏获得一个按钮，使用 TikTok 自己的图标。TikTok 只允许它放在第二个位置，所以它会在那里占据“朋友”或“发现”的位置.");
+        table.put("Compact",
+                "紧凑");
         table.put("Compact comment header",
-                "紧凑的评论标题栏");
+                "紧凑的评论标题");
+        table.put("Compact long-press menu everywhere",
+                "处处使用紧凑的长按菜单");
         table.put("Compare gate reads with their previous values.",
-                "将门控的读取值与其之前的值进行比较。");
-        table.put("Completed an interrupted settings change. Restart TikTok to apply this.",
-                "已完成中断的设置更改。重启 TikTok 后生效。");
+                "将门读数与其之前的值进行比较.");
         table.put("Config",
                 "配置");
         table.put("Config (Settings Manager)",
                 "配置（设置管理器）");
         table.put("Confirm before a quick repost",
-                "快速转发前先确认");
+                "快速重新发布之前先确认");
         table.put("Confirm before following",
                 "关注前确认");
         table.put("Confirm before liking",
                 "点赞前先确认");
+    }
+
+    private static void fill10(Map<String, String> table) {
         table.put("Confirm before liking a comment",
                 "点赞评论前先确认");
         table.put("Confirm before liking a story",
-                "点赞日常前先确认");
+                "喜欢故事之前先确认");
+        table.put("Contacts and location",
+                "通讯录和位置");
+        table.put("Content",
+                "内容");
+        table.put("Content preferences",
+                "内容偏好");
+        table.put("Continue",
+                "继续");
         table.put("Continue supported videos from where you stopped when you scroll back to them.",
-                "当你滚动回看时，支持的视频会从上次停止的地方继续播放。");
+                "当你滚动回支持的视频时，可以从停止处继续播放这些视频.");
         table.put("Controls",
                 "控制");
         table.put("Conversations",
                 "聊天");
+        table.put("Copied to the clipboard",
+                "已复制到剪贴板");
         table.put("Copy",
                 "复制");
         table.put("Copy a quick report or save the full report as a file.",
-                "复制快速报告或将完整报告保存为文件。");
+                "复制快速报告或将完整报告保存为文件.");
+        table.put("Copy all",
+                "全部复制");
         table.put("Copy bio and IDs",
                 "复制个人简介和 ID");
         table.put("Copy build details",
                 "复制构建详细信息");
         table.put("Copy comments without username",
-                "复制评论时不带用户名");
+                "复制评论，无需用户名");
+        table.put("Copy name",
+                "复制昵称");
         table.put("Copy only the comment text when using TikTok's copy comment action.",
-                "使用 TikTok 的复制评论操作时，只复制评论文本。");
+                "使用 TikTok 的复制评论操作时仅复制评论文本.");
         table.put("Copy or save which patches and options this Metra was built with.",
-                "复制或保存此 Metra 构建所用的补丁和选项。");
+                "复制或保存构建此 Metra 所使用的补丁和选项.");
         table.put("Copy quick report",
                 "复制快速报告");
         table.put("Copy report",
-                "复制报告");
+                "复印报告");
         table.put("Copy the full link for short links",
                 "复制短链接的完整链接");
         table.put("Copy the link with one press on Share",
-                "点一次“分享”就复制链接");
+                "一键分享即可复制链接");
         table.put("Copy the sound link",
                 "复制声音链接");
         table.put("Copy the video link",
@@ -903,123 +1364,200 @@ final class L10nTranslationsZh_Hans {
                 "复制用户名");
         table.put("Copy video ID",
                 "复制视频 ID");
+        table.put("Copy-protected videos can't be saved",
+                "无法保存受复制保护的视频");
+        table.put("Corner size on profile grids",
+                "个人资料网格的圆角大小");
+        table.put("Couldn't add the caption. Saving without it.",
+                "无法添加说明文字，将不带说明保存.");
         table.put("Couldn't add the older seen videos. Try again.",
-                "无法添加较早的看过的视频。请重试。");
+                "无法添加较早看过的视频。再试一次.");
         table.put("Couldn't change the Lab settings. Try again.",
-                "无法更改实验室设置。请重试。");
+                "无法更改实验室设置。再试一次.");
+        table.put("Couldn't change the icon. Try again.",
+                "无法更改图标。请重试.");
+        table.put("Couldn't change the quality. Reopen the LIVE.",
+                "无法切换画质，请重新打开 LIVE.");
+        table.put("Couldn't check who follows you back. Try again.",
+                "无法检查谁回关了你。请重试.");
         table.put("Couldn't clear seen videos. Try again.",
-                "无法清除看过的视频。请重试。");
-        table.put("Couldn't clear the suggested accounts. Reopen the Inbox and try again.",
-                "无法清除推荐账户。请重新打开收件箱再试。");
-        table.put("Couldn't confirm the block for %1$s. Open their profile to check.",
-                "无法确认 %1$s 的屏蔽结果。请打开对方主页确认。");
-        table.put("Couldn't confirm the unblock for %1$s. Open their profile to check.",
-                "无法确认 %1$s 的取消屏蔽结果。请打开对方主页确认。");
+                "无法清除已看过的视频。再试一次.");
+        table.put("Couldn't clear suggestions. Reopen Inbox to retry.",
+                "无法清除建议。请重新打开收件箱重试.");
+        table.put("Couldn't confirm blocking %1$s. Check their profile.",
+                "无法确认是否已拉黑 %1$s。请查看其主页.");
+        table.put("Couldn't confirm unblocking %1$s. Check their profile.",
+                "无法确认是否已取消拉黑 %1$s。请查看其主页.");
+        table.put("Couldn't copy the report. Use Save report instead.",
+                "无法复制报告。请改用“保存报告”.");
+        table.put("Couldn't copy. Use Save build details instead.",
+                "无法复制，请改用“保存构建详细信息”.");
+        table.put("Couldn't finish wiping TikTok's data. Tap to try again.",
+                "未能清除完 TikTok 的数据. 点按重试.");
+        table.put("Couldn't forget the saved videos. Try again.",
+                "无法忘记保存的视频。再试一次.");
+        table.put("Couldn't get the country. Try again.",
+                "无法获取国家/地区，请重试.");
+        table.put("Couldn't import watch history. Your saved history is unchanged.",
+                "无法导入观看历史记录。你保存的历史记录没有改变.");
+        table.put("Couldn't list your apps. Tap here to try again.",
+                "无法列出你的应用。点击此处重试.");
+        table.put("Couldn't load the episodes. Try again.",
+                "无法加载剧集。请重试.");
+        table.put("Couldn't load your comments. Try again.",
+                "无法加载你的评论。请重试.");
+        table.put("Couldn't make the sticker. Try again.",
+                "无法制作贴纸。再试一次.");
+        table.put("Couldn't make the video. Try again.",
+                "无法制作视频，请重试.");
+        table.put("Couldn't open that video. Try again.",
+                "无法打开该视频。请重试.");
+        table.put("Couldn't open the file picker to export. Try again.",
+                "无法打开要导出的文件选择器。再试一次.");
+        table.put("Couldn't open the file picker to import. Try again.",
+                "无法打开要导入的文件选择器。再试一次.");
+        table.put("Couldn't open your photos. Try again.",
+                "无法打开你的照片。再试一次.");
+        table.put("Couldn't put back the diagnostic data. Try again.",
+                "无法恢复诊断数据。再试一次.");
+        table.put("Couldn't put the saved videos back. Try again.",
+                "无法恢复保存的视频。再试一次.");
+        table.put("Couldn't reach TikTok. Open this LIVE again.",
+                "无法连接 TikTok。请重新打开这个 LIVE.");
+        table.put("Couldn't read %1$s. Write days and hours like Mon-Fri 21:00-07:00.",
+                "无法读取 %1$s。请像 Mon-Fri 21:00-07:00 这样填写日期和时间.");
+        table.put("Couldn't read TikTok's current values. Refresh values from the menu to try again.",
+                "无法读取 TikTok 的当前值。从菜单中刷新值以重试.");
     }
 
-    private static void fill7(Map<String, String> table) {
-        table.put("Couldn't copy the build details. Use Save build details instead.",
-                "无法复制构建详细信息。请改用“保存构建详细信息”。");
-        table.put("Couldn't copy the report. Use Save report instead.",
-                "无法复制报告。请改用“保存报告”。");
-        table.put("Couldn't find this LIVE's stream to record. Leave the room and open it again.",
-                "找不到要录制的 LIVE 画面。请离开直播间重新打开。");
-        table.put("Couldn't forget the saved videos. Try again.",
-                "无法忘记已保存的视频。请重试。");
-        table.put("Couldn't import watch history. Your saved history is unchanged.",
-                "无法导入观看历史。你已保存的历史没有变化。");
-        table.put("Couldn't list your apps. Tap here to try again.",
-                "无法列出你的应用。点按这里重试。");
-        table.put("Couldn't open settings search. Reopen settings and try again.",
-                "无法打开设置搜索。请重新打开设置再试。");
-        table.put("Couldn't open that settings section. Reopen settings and try again.",
-                "无法打开该设置分区。请重新打开设置再试。");
-        table.put("Couldn't open the file picker to export. Try again.",
-                "无法打开文件选择器进行导出。请重试。");
-        table.put("Couldn't open the file picker to import. Try again.",
-                "无法打开文件选择器进行导入。请重试。");
-        table.put("Couldn't put back the diagnostic data. Try again.",
-                "无法恢复诊断数据。请重试。");
-        table.put("Couldn't put the saved videos back. Try again.",
-                "无法恢复已保存的视频。请重试。");
-        table.put("Couldn't reach the proxy at %1$s. TikTok may not load until it's back or you turn the proxy off.",
-                "无法连接位于 %1$s 的代理。在代理恢复或关闭代理之前，TikTok 可能无法加载。");
-        table.put("Couldn't read TikTok's current values (%1$s). Refresh values from the menu to try again.",
-                "无法读取 TikTok 的当前值（%1$s）。请从菜单刷新数值后重试。");
+    private static void fill11(Map<String, String> table) {
+        table.put("Couldn't read a field value. Check and try again.",
+                "无法读取字段值，请检查后重试.");
+        table.put("Couldn't read an interrupted change. Check your settings.",
+                "无法读取中断的更改。请检查你的设置.");
         table.put("Couldn't read that file. Choose it again.",
-                "无法读取该文件。请重新选择。");
+                "无法读取该文件。再选择一次.");
+        table.put("Couldn't read that file. Try again.",
+                "无法读取该文件，请重试.");
+        table.put("Couldn't read that photo. Try another one.",
+                "无法读取这张照片。请换一张.");
+        table.put("Couldn't read the list. Try again in a moment.",
+                "无法读取列表。请稍后再试.");
         table.put("Couldn't read this list. Close it and try again.",
-                "无法读取此列表。请关闭后重试。");
-        table.put("Couldn't read who posted this comment. Open their profile and block them there.",
-                "无法读取此评论的发布者。请打开对方主页，在那里屏蔽。");
-        table.put("Couldn't record the screen's layout. Start again from Diagnostics.",
-                "无法记录屏幕布局。请从诊断重新开始。");
+                "无法阅读此列表。关闭它并重试.");
+        table.put("Couldn't read your saved stickers. Try again.",
+                "无法读取已保存的贴纸，请重试.");
+        table.put("Couldn't rebuild search. Try again.",
+                "无法重建搜索。再试一次.");
+        table.put("Couldn't recover a change. Restore a backup if needed.",
+                "无法恢复一项更改。如有需要，请恢复备份.");
+        table.put("Couldn't remove that video. Try again.",
+                "无法移除该视频。再试一次.");
+        table.put("Couldn't remove the badge picture. Try again.",
+                "无法移除徽章图片。请再试一次.");
         table.put("Couldn't remove the imported font. Try again.",
-                "无法移除导入的字体。请重试。");
+                "无法删除导入的字体。再试一次.");
         table.put("Couldn't reset the settings. Try again.",
-                "无法重置设置。请重试。");
+                "无法重置设置。再试一次.");
         table.put("Couldn't reset this override. Try again.",
-                "无法重置此覆盖。请重试。");
+                "无法重置此覆盖。再试一次.");
         table.put("Couldn't restart TikTok. Close it and open it again.",
-                "无法重启 TikTok。请关闭后重新打开。");
+                "无法重新启动 TikTok。关闭它并再次打开它.");
         table.put("Couldn't restore seen history. Your saved history is unchanged.",
-                "无法恢复观看历史。你已保存的历史没有变化。");
+                "无法恢复可见的历史记录。你保存的历史记录没有改变.");
         table.put("Couldn't restore the settings. Try again.",
-                "无法恢复设置。请重试。");
+                "无法恢复设置。再试一次.");
         table.put("Couldn't save the change. Try again.",
-                "无法保存更改。请重试。");
+                "无法保存更改。再试一次.");
+        table.put("Couldn't save the feed capture. Try again.",
+                "无法保存信息流捕获，请重试.");
         table.put("Couldn't save the font in TikTok's storage. Free up some space and try again.",
-                "无法把字体保存到 TikTok 的存储。请清理空间后重试。");
+                "无法将字体保存到 TikTok 的存储中。释放一些空间并重试.");
+        table.put("Couldn't save the live photo's clip. Try again.",
+                "无法保存实时照片的片段，请重试.");
+        table.put("Couldn't save the picture in TikTok's storage. Free up some space and try again.",
+                "无法把图片保存到 TikTok 的存储空间。请腾出一些空间后再试.");
         table.put("Couldn't save the seen-history file. Try again.",
-                "无法保存观看历史文件。请重试。");
+                "无法保存查看的历史记录文件。再试一次.");
         table.put("Couldn't save the settings backup. Try again.",
-                "无法保存设置备份。请重试。");
+                "无法保存设置备份。再试一次.");
         table.put("Couldn't save these choices. Try again.",
-                "无法保存这些选择。请重试。");
+                "无法保存这些选择。再试一次.");
+        table.put("Couldn't save this one. Try again.",
+                "无法保存。再试一次.");
         table.put("Couldn't save this override. Try again.",
-                "无法保存此覆盖。请重试。");
+                "无法保存此覆盖。再试一次.");
+        table.put("Couldn't save. Try again, or choose Automatic.",
+                "无法保存，请重试，或选择“自动”.");
         table.put("Couldn't send the feedback. Try again in a moment.",
-                "无法发送反馈。请稍后重试。");
+                "无法发送反馈。稍后再试一次.");
         table.put("Couldn't set up a new device identity. Try again.",
-                "无法建立新的设备身份。请重试。");
-        table.put("Couldn't start saving the feed capture. Try again in a moment.",
-                "无法开始保存信息流捕获。请稍后重试。");
-        table.put("Couldn't start the Lab change. Try again in a moment.",
-                "无法开始实验室更改。请稍后重试。");
+                "无法设置新的设备身份。请重试.");
+        table.put("Couldn't start saving. Try again in a moment.",
+                "无法开始保存。请稍后再试.");
+        table.put("Couldn't start the Lab change. Try again.",
+                "无法开始实验室更改，请重试.");
         table.put("Couldn't start the export. Try again in a moment.",
-                "无法开始导出。请稍后重试。");
+                "无法开始导出。稍后再试一次.");
         table.put("Couldn't start the import. Try again in a moment.",
-                "无法开始导入。请稍后重试。");
-        table.put("Couldn't start the report export. Try again in a moment.",
-                "无法开始导出报告。请稍后重试。");
+                "无法开始导入。稍后再试一次.");
+        table.put("Couldn't start the report export. Try again.",
+                "无法开始导出报告，请重试.");
         table.put("Couldn't start the settings change. Try again in a moment.",
-                "无法开始设置更改。请稍后重试。");
+                "无法开始设置更改。稍后再试一次.");
+        table.put("Couldn't stop it. Try again.",
+                "无法停止。再试一次.");
+        table.put("Couldn't tell which LIVE this is. Open it again.",
+                "无法判断这是哪个 LIVE。请再打开一次.");
         table.put("Couldn't tell which folder to update. Choose it again.",
-                "无法判断要更新哪个文件夹。请重新选择。");
-        table.put("Couldn't translate this draft. Try again in a moment.",
-                "无法翻译此草稿。请稍后重试。");
-        table.put("Couldn't translate this message. Try again in a moment.",
-                "无法翻译此消息。请稍后重试。");
+                "无法判断要更新哪个文件夹。再选择一次.");
+        table.put("Couldn't translate this draft. Try again.",
+                "无法翻译此草稿，请重试.");
+        table.put("Couldn't translate this message. Try again.",
+                "无法翻译此消息，请重试.");
         table.put("Couldn't undo that. Try again.",
-                "无法撤销该操作。请重试。");
+                "无法撤消该操作。再试一次.");
         table.put("Couldn't undo the clear. Try again.",
-                "无法撤销清除。请重试。");
+                "无法撤消清除。再试一次.");
         table.put("Couldn't undo the last change. Try again.",
-                "无法撤销上次更改。请重试。");
-        table.put("Couldn't write the caption on this video. Saving it without.",
-                "无法写入此视频的文案，将在不带文案的情况下保存。");
+                "无法撤消最后的更改。再试一次.");
+        table.put("Couldn't use that picture. Pick another.",
+                "无法使用这张图片，请换一张.");
+        table.put("Couldn't write the details file. Save the post again.",
+                "详情文件未能写入，请重新保存该帖子.");
         table.put("Count a video as seen after",
-                "播放多久后计为已看");
+                "统计一段视频后看到的内容");
+        table.put("Count my likes and follows",
+                "统计我的点赞和关注");
+        table.put("Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.",
+                "选择三个字母时仍保留两个字母的国家。用逗号分隔代码，如 FJ, PNG.");
+        table.put("Country and date opacity",
+                "国家和日期不透明度");
+        table.put("Country and date text size",
+                "国家和日期文字大小");
         table.put("Country and network preferences",
                 "国家和网络偏好");
         table.put("Country code",
                 "国家代码");
+        table.put("Country code letters",
+                "国家代码字母数");
         table.put("Country filters",
-                "国家筛选");
+                "国家过滤器");
         table.put("Counts under the buttons",
                 "按钮下方的计数");
+        table.put("Cover",
+                "封面");
         table.put("Cover saved to %1$s",
                 "封面保存至 %1$s");
+        table.put("Cover the whole window and keep the middle of the video at its own shape. A little comes off the sides, and only the top and bottom are stretched. A video far from the screen's shape keeps TikTok's size.",
+                "铺满整个窗口，并让视频中间保持原本的形状。两侧会裁掉一点，只有顶部和底部会被拉伸。形状与屏幕相差太大的视频保持 TikTok 的尺寸.");
+    }
+
+    private static void fill12(Map<String, String> table) {
+        table.put("Cover the whole window with half the crop of Fill and half the stretch of Stretch, so neither is easy to spot. A video far from the screen's shape keeps TikTok's size.",
+                "以“填满”一半的裁剪和“拉伸”一半的拉伸铺满整个窗口，两者都不易察觉。形状与屏幕相差太大的视频保持 TikTok 的尺寸.");
+        table.put("Cover the whole window without cropping anything. The video gets a little taller or wider to do it. A video far from the screen's shape keeps TikTok's size.",
+                "不裁剪任何内容，铺满整个窗口。为此视频会稍微变高或变宽。形状与屏幕相差太大的视频保持 TikTok 的尺寸.");
         table.put("Create",
                 "创建");
         table.put("Creator exceptions",
@@ -1029,72 +1567,116 @@ final class L10nTranslationsZh_Hans {
         table.put("Creators hidden on this phone",
                 "此手机上隐藏的创作者");
         table.put("Creators you hid from a video. Search the list and remove one at a time.",
-                "你从视频中隐藏的创作者。可搜索列表并逐个移除。");
+                "你在视频中隐藏的创作者。搜索列表并一次删除一个.");
+        table.put("Crop and stretch to fill the screen",
+                "裁剪并拉伸以填满屏幕");
         table.put("Crop the video until it covers the whole window. On a tall phone the black strip TikTok leaves under a video goes and so does a little of each side.",
-                "裁剪视频以铺满整个窗口。在较高的手机上，视频下方的黑条会消失，两侧也会裁掉一点。");
+                "裁剪视频直到覆盖整个窗口。在高手机上，视频下方的黑色条带 TikTok 会消失，每一面都会消失.");
         table.put("Current",
                 "当前");
         table.put("Current %1$s",
-                "当前 %1$s");
+                "当前%1$s");
         table.put("Current state",
-                "当前状态");
-    }
-
-    private static void fill8(Map<String, String> table) {
+                "目前状态");
         table.put("Current: %1$s",
                 "当前：%1$s");
+        table.put("Custom",
+                "自定义");
         table.put("Custom SIM details",
-                "自定义 SIM 信息");
+                "自定义 SIM 卡详细信息");
+        table.put("Custom hold speed",
+                "自定义按住速度");
         table.put("Custom value",
-                "自定义值");
+                "定制值");
         table.put("Custom value…",
                 "自定义值…");
         table.put("Cuts the tracking bits out of links you share.",
-                "从分享的链接中去除跟踪参数。");
+                "从你共享的链接中删除跟踪位.");
         table.put("DM translation preview",
-                "私信翻译预览");
+                "DM 翻译预览");
         table.put("Daily budget",
                 "每日预算");
         table.put("Daily budgets, reminders and the hold",
-                "每日预算、提醒和锁定");
+                "每日预算、提醒和保留");
+        table.put("Daily follow limit",
+                "每日关注上限");
+        table.put("Daily like limit",
+                "每日点赞上限");
         table.put("Daily time budget",
                 "每日时间预算");
         table.put("Daily video budget",
                 "每日视频预算");
         table.put("Dark",
-                "深色");
+                "黑暗");
         table.put("Dark Favorites popup",
-                "深色收藏弹窗");
+                "深色收藏夹弹出窗口");
+        table.put("Dark LIVE panels in dark mode",
+                "深色模式下的深色 LIVE 面板");
+        table.put("Dark gray",
+                "深灰色");
+        table.put("Dark mode",
+                "深色模式");
+        table.put("Data Saver",
+                "流量节省");
+        table.put("Date instead of age",
+                "显示日期而非时长");
+        table.put("Date range",
+                "日期范围");
+        table.put("Day before month",
+                "日在月前");
         table.put("Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.",
-                "记住视频的天数。设为 0 则不限时间。历史最多保留 %1$s 个视频。");
+                "记住视频的日子。零消除了年龄限制。历史最多保留 %1$s 个视频.");
         table.put("Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",
-                "按天数。设为 0 则不限时间。没有可用时间戳的帖子（包括未来发布的帖子）保持可见。");
+                "天。零保留着每个年龄。没有可用时间戳的帖子（包括未来的帖子）保持可见.");
+        table.put("Deactivate or delete account",
+                "停用或删除账号");
         table.put("Default",
                 "默认");
         table.put("Default playback speed",
                 "默认播放速度");
+        table.put("Delete",
+                "删除");
+        table.put("Delete recording files",
+                "删除录制文件");
+        table.put("Delete search",
+                "删除这条搜索");
+        table.put("Delete watched offline videos",
+                "删除已看过的离线视频");
+        table.put("Delete your picked posts",
+                "删除你选中的帖子");
         table.put("Deletes %1$s from TikTok's storage.",
-                "会从 TikTok 的存储中删除 %1$s。");
+                "从 TikTok 的存储中删除 %1$s.");
+        table.put("Deletes every comment you've posted one after another.",
+                "逐条删除你发布过的每条评论.");
+        table.put("Deletes the picture, and the blue check comes back.",
+                "删除图片后，蓝色对勾会恢复.");
         table.put("Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.",
-                "发送未确认：%1$d/%2$d 个会话。其余会话仍需发送消息。");
+                "交货未确认：%1$d/%2$d 聊天。剩余的聊天仍然需要消息.");
         table.put("Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.",
-                "发送未确认：%1$d/%2$d 个会话。这些会话今天不再重试。");
+                "交货未确认：%1$d/%2$d 聊天。今天不会重试这些聊天.");
         table.put("Description text size",
                 "描述文字大小");
+        table.put("Descriptions, captions and text on videos stay in the language they were made in, even with TikTok's Always translate on. See translation still works when you tap it. Comments have their own switch above.",
+                "即使开启了 TikTok 的“始终翻译”，视频的描述、字幕和文字也会保持原来的语言。点击“查看翻译”仍然有效。评论在上方有自己的开关.");
         table.put("Destination updated",
-                "保存位置已更新");
+                "目的地已更新");
         table.put("Details: %1$s",
                 "详细信息：%1$s");
+        table.put("Deutsch",
+                "Deutsch");
         table.put("Device access",
-                "设备访问");
+                "设备接入");
         table.put("Device language, then original",
-                "设备语言，然后是原文");
+                "设备语言，然后是原始语言");
         table.put("Diagnostic data cleared. Tap again to put it back.",
-                "诊断数据已清除。再点一次可恢复。");
+                "诊断数据已清除。再次点击即可将其放回去.");
         table.put("Diagnostic data couldn't be cleared. Try again.",
                 "无法清除诊断数据。请重试。");
         table.put("Diagnostic data put back",
-                "诊断数据已恢复");
+                "诊断数据放回");
+    }
+
+    private static void fill13(Map<String, String> table) {
         table.put("Diagnostic report copied to the clipboard",
                 "诊断报告已复制到剪贴板");
         table.put("Diagnostics",
@@ -1106,187 +1688,291 @@ final class L10nTranslationsZh_Hans {
         table.put("Dim when idle",
                 "空闲时变暗");
         table.put("Dim when idle and shift",
-                "空闲和移动时变暗");
+                "闲置和换档时变暗");
         table.put("Dims: %1$s",
                 "变暗：%1$s");
+        table.put("Direct messages",
+                "私信");
         table.put("Disable",
                 "禁用");
         table.put("Disabled",
-                "已禁用");
+                "残疾人");
         table.put("Discard edits",
                 "放弃编辑");
+        table.put("Discover",
+                "发现");
+        table.put("Discover in the bottom bar",
+                "底部栏显示“发现”");
+        table.put("Discover takes the place of Friends in the bottom bar, the way TikTok lays it out in some countries. Your region and your feed stay as they are.",
+                "在底部栏中用“发现”替换“好友”，与 TikTok 在部分国家的布局相同。你的地区和推荐内容保持不变.");
+        table.put("Dismiss",
+                "忽略");
         table.put("Dismissed %1$s suggested accounts",
-                "已忽略 %1$s 个推荐账户");
+                "已驳回 %1$s 建议账号");
         table.put("Dismissed one suggested account",
-                "已忽略 1 个推荐账户");
+                "已关闭 1 个建议账号");
+        table.put("Display",
+                "显示");
+        table.put("Display name",
+                "昵称");
         table.put("Display name last changed",
-                "昵称上次修改时间");
+                "上次更改的显示名称");
+        table.put("Display profile when sharing links",
+                "分享链接时显示个人资料");
         table.put("Do nothing",
                 "什么也不做");
         table.put("Doesn't follow you back",
-                "没有回关你");
+                "不跟着你回来");
         table.put("Don't auto translate these languages",
                 "不要自动翻译这些语言");
+        table.put("Don't auto translate videos",
+                "不要自动翻译视频");
         table.put("Don't decode animated frames ahead",
-                "不预解码动画帧");
+                "不要解码前面的动画帧");
         table.put("Don't open a reply under each comment. View replies still shows all of them.",
-                "不在每条评论下方展开回复。“查看回复”仍会显示全部回复。");
+                "不在每条评论下展开一条回复。查看回复仍会显示全部回复.");
         table.put("Don't save new searches",
                 "不保存新搜索");
+        table.put("Don't show again",
+                "不再显示");
         table.put("Don't start the feed on returning",
-                "返回时不恢复信息流");
+                "返回时不要启动信息流");
         table.put("Don't start the first video",
-                "不自动播放第一个视频");
+                "不要开始第一个视频");
         table.put("Done",
                 "完成");
+        table.put("Done. %1$d removed, %2$d skipped.",
+                "完成。已移除 %1$d 项，跳过 %2$d 项.");
+        table.put("Done. %1$d removed.",
+                "完成。已移除 %1$d 项.");
+        table.put("Done. %1$d unfollowed.",
+                "完成。已取消关注 %1$d 个.");
         table.put("Double tap",
                 "双击");
+        table.put("Double tap by corner",
+                "按角落双击");
+        table.put("Double tap seeks by",
+                "双击跳转时长");
+        table.put("Double tap to let the host see you",
+                "双击让主播看到你");
         table.put("Download lists the qualities this video comes in, with the size TikTok gives for each, and saves the one you pick. The quality above stays as it is for the next save.",
-                "“下载”会列出该视频提供的所有画质及 TikTok 给出的对应大小，并保存你选择的画质。下一次保存仍使用上面的画质设置。");
+                "下载列出了该视频的质量，以及每个视频的大小 TikTok 给出的大小，并保存你选择的一个。上述质量在下次保存时保持不变.");
         table.put("Download original photos",
                 "下载原始照片");
+        table.put("Download speed",
+                "下载速度");
         table.put("Downloads",
                 "下载");
+        table.put("Drag handle and jump buttons on grids",
+                "网格上的拖动手柄和跳转按钮");
         table.put("Drag to move, release to place",
                 "拖动即可移动，松开即可放置");
         table.put("Drag up or down along the left or right edge of a video to change what that edge strip is set to below. By default that's the screen brightness on the left and the volume on the right. Swiping anywhere else still scrolls the feed.",
-                "沿视频左缘或右缘上下拖动，改变该边缘条对应的设置。默认左缘是屏幕亮度，右缘是音量。在其他位置滑动仍会滚动信息流。");
+                "沿着视频的左边缘或右边缘向上或向下拖动以更改边缘条在下方的设置。默认情况下，左侧是屏幕亮度，右侧是音量。在其他地方滑动仍然会滚动信息流.");
         table.put("Drama and Series",
-                "短剧和剧集");
+                "戏剧和连续剧");
         table.put("Draw a larger handle and a slightly thicker line on the progress bar, so it's easier to see where you are.",
-                "在进度条上画一个更大的拖块和一条稍粗的线，更容易看清播放位置。");
-        table.put("Draw spoken captions at regular weight instead of TikTok's bold. Applies to the next caption.",
-                "语音字幕改用常规字重绘制，而不是 TikTok 的粗体。对下一条字幕生效。");
+                "在进度条上画一个更大的手柄和一条稍粗的线，这样就更容易看到你所在的位置.");
+        table.put("Draw the main feed's floating pill as glass, lighter and more see-through, with a bright rim along its top edge. Needs Floating bottom bar.",
+                "将主信息流的浮动药丸绘制成玻璃效果，更浅、更透明，顶部边缘带有明亮的轮廓。需要浮动底栏.");
+        table.put("Draws a dark shadow under the line's letters so it stays readable on bright videos.",
+                "在这一行文字下方绘制深色阴影，让它在明亮的视频上也清晰可读.");
+        table.put("Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Metra's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.",
+                "把评论面板、分享面板、视频长按菜单、个人主页侧边菜单以及 Metra 自己的窗口显示为各自颜色的玻璃，并带有一圈细细的亮边。在 Android 12 及以上版本，它们后面的内容会被模糊。玻璃不透明度和药丸圆角决定它们有多不透明、有多圆。LIVE 直播间自己的面板保持原样.");
+        table.put("Draws the creator's name, the date, the caption and the music line over the video at this level, and they still take taps. At 100 they follow Fade the video controls. At 0 they're hidden.",
+                "以此级别在视频上显示创作者名称、日期、说明文字和音乐行，它们仍可点按。为 100 时跟随淡入淡出视频控件。为 0 时隐藏.");
+        table.put("Draws the prompt to pull down and lock the hold speed like the floating bottom bar, a dark see-through pill, so the video shows behind it. It still turns white once letting go locks.",
+                "把下拉锁定保持速度的提示画成浮动底栏那样的深色透明药丸，让视频从后面透出来。松手即可锁定时，它仍会变成白色.");
         table.put("Each area shows how many of the things Metra looks for were found in this TikTok and how many are missing.",
-                "每个区域显示 Metra 在这份 TikTok 中找到了多少目标项，还缺多少。");
+                "每个区域显示在这个 TikTok 中找到了 Metra 寻找的东西以及丢失了多少东西.");
+        table.put("Each line on the Account facts sheet sits in a rounded bar of its own, its name small over its value, so long values are easier to read. Tap a bar to copy its value.",
+                "账号事实窗口中的每一行都放在单独的圆角条里，名称以小字显示在值的上方，长的值更容易看清。点按某个条即可复制它的值.");
+        table.put("Each time TikTok starts, deletes the offline videos you've already watched, so the next download fills their places with new ones. A video counts as watched once it's been on screen.",
+                "每次 TikTok 启动时，删除你已看过的离线视频，让下一次下载用新视频填补它们的位置。视频只要在屏幕上出现过，就算已看过.");
+        table.put("Earlier this session",
+                "本次会话中已结束的");
         table.put("Easier comment likes",
-                "更容易点赞评论");
+                "评论点赞更简单");
+        table.put("Edge strip width",
+                "封边条宽度");
+        table.put("Edit button on profiles",
+                "主页上的编辑按钮");
     }
 
-    private static void fill9(Map<String, String> table) {
-        table.put("Edge strip width",
-                "边缘条宽度");
+    private static void fill14(Map<String, String> table) {
+        table.put("Edit on this phone",
+                "在本机编辑");
+        table.put("Effects",
+                "特效");
+        table.put("Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong.",
+                "特效会向 TikTok 服务器询问你的手机能否运行它们，部分特效在较旧的手机上会被拒绝。此设置会告诉特效服务器你使用的是 Galaxy S24 Ultra，或你在下方输入的手机。登录和其他一切仍会看到你的真实手机。手机确实无法运行的特效仍可能失败或显示异常.");
         table.put("Empty",
                 "空");
         table.put("Empty the menu that opens when you press and hold TikTok's icon on the home screen. Turning this off asks TikTok to build them again. Tapping the icon still opens the app, and a shortcut you pinned yourself stays where you put it.",
-                "清空长按主屏幕 TikTok 图标时弹出的菜单。关闭此功能会让 TikTok 重新生成。点按图标仍会打开应用，你自己固定的快捷方式保持在原位。");
+                "清空按住主屏幕上的 TikTok 图标时打开的菜单。关闭此功能会要求 TikTok 再次构建它们。点击图标仍然会打开应用程序，并且你自己固定的快捷方式会保留在你放置的位置.");
         table.put("Enable",
                 "启用");
         table.put("Enabled",
                 "启用");
-        table.put("Enter a JSON object or array.",
-                "输入 JSON 对象或数组。");
+        table.put("End",
+                "末尾");
+        table.put("English",
+                "English");
+        table.put("Enter a JSON object or array",
+                "输入 JSON 对象或数组");
         table.put("Enter a creator handle or id",
-                "输入创作者的句柄或 ID");
-        table.put("Enter a finite number.",
-                "请输入一个有限数值。");
-        table.put("Enter a number.",
-                "请输入一个数字。");
+                "输入创建者句柄或 ID");
+        table.put("Enter a finite number",
+                "输入一个有限的数字");
+        table.put("Enter a number",
+                "输入一个数字");
         table.put("Enter a server name or IP address, without http:// or a port number",
                 "输入服务器名称或 IP 地址，不带 http:// 或端口号");
-        table.put("Enter a valid structured value.",
-                "请输入有效的结构化值。");
+        table.put("Enter a valid structured value",
+                "输入有效的结构化值");
         table.put("Enter a valid two-letter country code",
-                "输入有效的两位字母国家/地区代码");
+                "输入有效的两个字母的国家/地区代码");
+        table.put("Enter a whole number",
+                "输入一个整数");
         table.put("Enter a whole number, or one like 20K, 1.5M or 2B",
                 "输入整数，或 20K、1.5M 或 2B 等数字");
-        table.put("Enter a whole number.",
-                "请输入一个整数。");
-        table.put("Enter an hour, like 6 or 06:00.",
-                "输入小时数，如 6 或 06:00。");
+        table.put("Enter a zone like Asia/Tokyo",
+                "请输入类似 Asia/Tokyo 的时区");
+        table.put("Enter an hour, like 6 or 06:00",
+                "输入一个小时，例如 6 或 06:00");
         table.put("Enter full usernames or display names, separated by commas. Capital letters don't matter.",
                 "输入完整的用户名或昵称，用逗号分隔。不区分大小写。");
-        table.put("Enter true or false.",
-                "输入 true 或 false。");
+        table.put("Enter one speed from %1$s to %2$s",
+                "输入一个从 %1$s 到 %2$s 的速度");
+        table.put("Enter true or false",
+                "输入真或假");
         table.put("Enter up to %1$d comma-separated speeds from %2$s to %3$s",
-                "输入最多 %1$d 个以逗号分隔的速度，范围从 %2$s 到 %3$s");
+                "输入从 %2$s 到 %3$s 的最多 %1$d 逗号分隔速度");
         table.put("Enter who to message below to start.",
-                "在下方输入要发消息的对象即可开始。");
+                "在下方输入要向谁发送消息即可开始.");
         table.put("Entry %1$d has a field with the wrong data type.",
-                "条目 %1$d 中有字段的数据类型不对。");
+                "条目 %1$d 有一个数据类型错误的字段.");
         table.put("Entry %1$d isn't an object.",
-                "条目 %1$d 不是对象。");
+                "条目 %1$d 不是对象.");
+        table.put("Episode %1$s",
+                "第 %1$s 集");
         table.put("Errors",
                 "错误");
-        table.put("Everything this list has loaded is picked or saved. Scroll down to load more.",
-                "此列表已加载的内容都已选完或保存。向下滚动以加载更多。");
+        table.put("Español",
+                "Español");
+        table.put("Every line is hidden. Clear some boxes under Hide lines in Account facts in Metra settings.",
+                "所有行都已隐藏。在 Metra 设置的“隐藏账号事实中的行”里取消勾选一些项目.");
+        table.put("Everyone you follow follows you back",
+                "你关注的人都回关了你");
+        table.put("Everything",
+                "全部");
+        table.put("Exit with one Back",
+                "按一次返回即退出");
         table.put("Expand activity list",
                 "展开活动列表");
+        table.put("Expanded",
+                "已展开");
         table.put("Explore or Community",
                 "探索或社区");
         table.put("Export CSV",
-                "导出 CSV");
+                "导出CSV");
         table.put("Export JSON",
-                "导出 JSON");
+                "导出JSON");
+        table.put("Export button on Followers and Following",
+                "“追随者”和“正在关注”列表中的导出按钮");
         table.put("Export comments",
                 "导出评论");
         table.put("Export diagnostic report",
                 "导出诊断报告");
+        table.put("Export followers and following",
+                "导出粉丝和关注列表");
         table.put("Export loaded values",
                 "导出加载的值");
+        table.put("Export may be incomplete. The recordings are kept.",
+                "导出可能不完整，录制文件仍保留.");
+        table.put("Export recording files",
+                "导出录制文件");
+        table.put("Export settings",
+                "导出设置");
         table.put("Exported %1$d comments and %2$d replies",
-                "已导出 %1$d 条评论和 %2$d 条回复");
+                "已导出 %1$d 评论和 %2$d 回复");
         table.put("Exported %1$d loaded values",
-                "已导出 %1$d 个已加载的值");
+                "导出的 %1$d 加载值");
         table.put("Exported 1 loaded value",
-                "已导出 1 个已加载的值");
+                "导出 1 个加载值");
+        table.put("Extra bold",
+                "特粗");
         table.put("Fade the buttons, caption and tabs over the video to this level instead of hiding them. 100 leaves them as TikTok draws them. Faded controls still take taps. At 0 the buttons and caption are hidden, and the tabs stay at 10.",
-                "把视频上的按钮、文案和标签页淡化为这个程度，而不是直接隐藏。100 表示保持 TikTok 原样。淡化后的控件仍可点按。设为 0 时按钮和文案被隐藏，标签页保持 10。");
+                "将视频上的按钮、标题和选项卡淡入淡出至此级别，而不是隐藏它们。 100 留下它们，因为 TikTok 绘制它们。褪色的控件仍然需要点击。为 0 时，按钮和标题被隐藏，选项卡保持为 10.");
+        table.put("Fade the controls out",
+                "淡出控件");
         table.put("Fade the feed out before the hold",
-                "锁定前先淡出信息流");
+                "在保持之前淡出信息流");
+        table.put("Fade the name, date and caption",
+                "淡化名称、日期和说明文字");
         table.put("Fade the video controls",
-                "淡化视频控件");
+                "淡入淡出视频控件");
         table.put("Fall back to the watermarked copy",
                 "退回到带水印的副本");
+        table.put("Family Pairing",
+                "家庭模式");
+        table.put("Favorites",
+                "收藏");
+        table.put("Favorites (%1$s)",
+                "收藏 (%1$s)");
+    }
+
+    private static void fill15(Map<String, String> table) {
         table.put("Favorites range",
                 "收藏范围");
+        table.put("Favorites removed: %1$d",
+                "已移出收藏：%1$d");
         table.put("Feature Gate Lab",
                 "功能开关实验室");
         table.put("Feature gate override reset",
-                "功能门控覆盖已重置");
+                "功能门覆盖重置");
         table.put("Feature gate override saved",
-                "功能门控覆盖已保存");
+                "功能门覆盖已保存");
         table.put("Feature gate report copied",
-                "已复制功能门控报告");
+                "已复制功能门报告");
         table.put("Feed and navigation",
                 "信息流和导航");
         table.put("Feed button size",
                 "信息流按钮尺寸");
+        table.put("Feed capture not saved. Tap the row to retry.",
+                "信息流捕获未保存，点击该行重试.");
         table.put("Feed capture saved to %1$s. Read it before you share it.",
-                "信息流捕获已保存到 %1$s。分享前请先查看内容。");
-        table.put("Feed capture started. Scroll until the problem shows up, then come back here to stop.",
-                "信息流捕获已开始。滚动到问题出现后，回到这里停止。");
-        table.put("Feed controls",
-                "信息流控件");
+                "信息流捕获保存到 %1$s。在分享之前先阅读它.");
         table.put("Feed filter",
                 "信息流过滤器");
-        table.put("Feed navigation",
-                "信息流导航");
         table.put("Feed screen",
                 "信息流界面");
         table.put("Feed tabs",
                 "信息流标签页");
         table.put("Feed tabs to keep",
                 "要保留的信息流选项卡");
-        table.put("Feed tabs, bottom tabs, and Tako AI",
-                "信息流标签页、底部标签页和 Tako AI");
+        table.put("Festival honors",
+                "节日荣誉");
         table.put("Field %1$s can't be changed on this build. Take it out of the override, or reset the override.",
-                "此版本无法更改字段 %1$s。请从覆盖中移除它，或重置该覆盖。");
+                "在此版本中无法更改字段 %1$s。将其从超驰中取出，或重置超驰.");
         table.put("Field edits were discarded",
-                "字段修改已丢弃");
+                "字段编辑被丢弃");
         table.put("Field edits weren't saved",
-                "字段修改未保存");
+                "字段编辑未保存");
         table.put("Files",
                 "文件");
+        table.put("Fill a tall screen instead",
+                "改为铺满较高的屏幕");
         table.put("Fill the screen with the video",
                 "让视频填满屏幕");
+        table.put("Fill wide videos too",
+                "宽视频也铺满");
+        table.put("Fills dark mode with the color picked while patching, pure black unless another was chosen. Turn it off for TikTok's own dark grays. Light mode doesn't change. Restart TikTok to see the change.",
+                "用打补丁时选择的颜色填充深色模式，除非选了别的颜色，否则为纯黑。关闭后使用 TikTok 自己的深灰色。浅色模式不变。重新启动 TikTok 以查看更改.");
         table.put("Filter TikTok's offline videos",
-                "筛选 TikTok 的离线视频");
+                "过滤TikTok的离线视频");
         table.put("Filter bottom tabs",
-                "筛选底部标签页");
-    }
-
-    private static void fill10(Map<String, String> table) {
+                "过滤器底部选项卡");
         table.put("Filter comments by keyword",
                 "按关键字过滤评论");
         table.put("Filter feed tabs",
@@ -1303,46 +1989,69 @@ final class L10nTranslationsZh_Hans {
                 "过滤器：%1$s");
         table.put("Filters, translation and copy options",
                 "过滤器、翻译和复制选项");
-        table.put("Filters, translation, copy options and split view",
-                "筛选、翻译、复制选项和分屏");
+        table.put("Find and reopen the videos you liked only on this phone",
+                "查找并重新打开你只在这部手机上点赞的视频");
+        table.put("Find and reopen the videos you've watched on this phone",
+                "查找并重新打开你在这部手机上看过的视频");
         table.put("Find the sound on YouTube Music",
                 "在 YouTube Music 上查找声音");
         table.put("First caller",
                 "第一个来电者");
         table.put("First rejection:",
-                "第一次拒绝：");
+                "第一次拒绝:");
         table.put("Fit the video to the screen",
                 "让视频适合屏幕");
         table.put("Floating bottom bar",
                 "浮动底栏");
         table.put("Focus",
                 "焦点");
+        table.put("Fold after",
+                "折叠前显示");
+        table.put("Fold long comments",
+                "折叠长评论");
+        table.put("Fold the search into a button",
+                "将搜索收起为按钮");
         table.put("Follow probe",
-                "关注探测");
+                "跟随探头");
+        table.put("Follow refused (%1$s). Maybe a hidden CAPTCHA.",
+                "关注被拒绝（%1$s）。可能是隐藏的 CAPTCHA.");
+        table.put("Follow refused, code %1$s. Maybe a hidden CAPTCHA.",
+                "关注被拒绝，代码 %1$s。可能是隐藏的 CAPTCHA.");
         table.put("Followers",
-                "粉丝");
+                "追随者");
         table.put("Following",
-                "关注");
+                "正在关注");
+        table.put("Following list",
+                "关注列表");
         table.put("Follows you",
-                "关注了你");
+                "跟着你");
+        table.put("For Metra's settings and messages. TikTok keeps its own language.",
+                "用于 Metra 的设置和消息。TikTok 保持自己的语言.");
         table.put("For OLED screens. The buttons, caption and tabs over the video dim a few seconds after you last woke them, and the switches below pick what wakes them. Shift also moves everything on the feed a few pixels every 2 minutes.",
                 "适用于 OLED 屏幕。视频上的按钮、文案和标签页会在你最后一次唤醒它们几秒后变暗，下方的开关决定什么会唤醒它们。移位还会每 2 分钟把信息流内容整体移动几个像素。");
         table.put("For You",
-                "为你推荐");
+                "为你");
+        table.put("For You only. Separate words or phrases with commas, like #recipe, cooking. A video stays only when its caption or hashtags match one, with the same rules as Blocked caption words. A batch with no match keeps one video so the feed keeps moving. Leave it empty to show everything.",
+                "仅限为你。用逗号分隔词语或短语，例如 #recipe, cooking。只有标题或话题标签匹配其中之一的视频才会保留，规则与屏蔽的标题文字相同。没有任何匹配的一批视频会保留一个，让推荐流继续加载。留空则显示全部.");
         table.put("For You, Following and the other feed tabs stay behind a calm panel and won't swipe. Messages, profiles and search work as usual, a link to one video still opens that video, and the app opens on Inbox instead of the feed.",
-                "“为你推荐”“关注”和其他信息流标签页会收进一个安静的面板，不能滑动。消息、主页和搜索照常可用，单个视频链接仍会打开该视频，应用启动时打开收件箱而不是信息流。");
+                "对于你来说，关注和其他信息流选项卡保留在平静的面板后面并且不会滑动。消息、个人资料和搜索照常工作，指向一个视频的链接仍然会打开该视频，并且应用程序会在收件箱而不是信息流中打开.");
         table.put("For accounts TikTok took translation away from. Brings back See translation under video descriptions and in captions, and the translation rows on the Language page in Settings and privacy. Restart TikTok to see it on videos.",
-                "适用于被 TikTok 移除翻译的账户。恢复视频简介下方和文案中的“查看翻译”，以及“设置和隐私”中语言页的翻译选项。重启后视频上可见。");
+                "适用于被 TikTok 取消翻译的账号。恢复视频描述下方和字幕中的“查看翻译”，以及“设置和隐私”下语言页面上的翻译行。重新启动 TikTok 以在视频中查看.");
         table.put("For accounts TikTok took translation away from. Brings back See translation under video descriptions and in captions. Restart TikTok to see the change.",
-                "适用于被 TikTok 移除翻译的账户。恢复视频简介下方和文案中的“查看翻译”。重启 TikTok 后生效。");
-        table.put("Forced %1$d gates of %2$d. The rest don't take a true or false value. Restart TikTok to apply this.",
-                "已强制 %2$d 个门控中的 %1$d 个。其余的不接受 true 或 false 值。重启 TikTok 后生效。");
-        table.put("Forced %1$d gates. Restart TikTok to apply this.",
-                "已强制 %1$d 个门控。重启 TikTok 后生效。");
-        table.put("Forced 1 gate of %2$d. The rest don't take a true or false value. Restart TikTok to apply this.",
-                "已强制 %2$d 个门控中的 1 个。其余的不接受 true 或 false 值。重启 TikTok 后生效。");
-        table.put("Forced 1 gate. Restart TikTok to apply this.",
-                "已强制 1 个门控。重启 TikTok 后生效。");
+                "适用于被 TikTok 取消翻译的账号。恢复视频描述下方和字幕中的“查看翻译”。重新启动 TikTok 以查看更改.");
+        table.put("Force show Auto scroll",
+                "强制显示自动滚动");
+        table.put("Forced %1$d gates",
+                "已强制 %1$d 个门");
+    }
+
+    private static void fill16(Map<String, String> table) {
+        table.put("Forced %1$d of %2$d gates",
+                "已强制 %2$d 个门中的 %1$d 个");
+        table.put("Forced 1 gate",
+                "已强制 1 个门");
+        table.put("Forced 1 of %2$d gates",
+                "已强制 %2$d 个门中的 1 个");
         table.put("Forced result",
                 "强制结果");
         table.put("Forget saved videos",
@@ -1350,37 +2059,53 @@ final class L10nTranslationsZh_Hans {
         table.put("Forget seen videos after",
                 "忘记看过的视频");
         table.put("Forget the %1$s seen videos.",
-                "忘记这 %1$s 条看过的视频。");
+                "忘记 %1$s 看过的视频.");
         table.put("Forget the %1$s videos @%2$s has seen.",
-                "忘记 @%2$s 看过的这 %1$s 个视频。");
+                "忘记 @%2$s 看过的 %1$s 视频.");
         table.put("Forget the seen video.",
-                "忘记这条看过的视频。");
+                "忘记看过的视频了.");
         table.put("Forget the video @%2$s has seen.",
-                "忘记 @%2$s 看过的这条视频。");
+                "忘记@%2$s 看过的视频.");
         table.put("Forget what has been counted today and end any hold. The budgets themselves are left alone.",
-                "清除今天的计数并结束任何锁定。预算本身不受影响。");
+                "忘记今天已计算的内容并结束任何保留。预算本身就不用管了.");
         table.put("Forget which videos Metra saved here, so the already-saved check starts over. The saved files and your settings stay. Turning the check off doesn't erase this record.",
-                "让 Metra 忘记在这里保存过哪些视频，“已保存过”检查会重新开始。已保存的文件和你的设置不受影响。关闭检查不会删除这条记录。");
+                "忘记 Metra 保存在此处的视频，因此已保存的检查会重新开始。保存的文件和你的设置将保留。关闭检查并不会删除该记录.");
         table.put("Forgetting saved videos",
                 "忘记保存的视频");
         table.put("Forgotten. Tap to put them back.",
-                "已忘记。点按可恢复。");
+                "被遗忘了。点击将它们放回去.");
         table.put("Found %1$s in your chats.",
-                "在你的会话中找到了 %1$s。");
+                "在你的聊天中发现%1$s.");
         table.put("Frame saved to %1$s",
-                "帧已保存到 %1$s");
+                "帧保存到 %1$s");
+        table.put("Free data",
+                "免流量");
+        table.put("Free memory early",
+                "提前释放内存");
+        table.put("Free up space",
+                "释放空间");
+        table.put("Freeze TikTok's experiments",
+                "冻结 TikTok 的实验");
         table.put("Friends",
                 "朋友");
+        table.put("Friends in the top tabs",
+                "顶部标签显示“朋友”");
+        table.put("Friends moves up to the tabs at the top of the feed, next to Following, and Discover takes its spot in the bottom bar, the way TikTok lays it out in some countries. Your region and your feed stay as they are.",
+                "“朋友”会移到信息流顶部的标签，位于“关注”旁边，“发现”则占据它在底部栏的位置，和 TikTok 在部分国家的布局一样。你的地区和信息流保持不变.");
         table.put("Friends tab name",
                 "好友选项卡名称");
         table.put("Friends won't see a green dot or Active now while you're in TikTok. Needs Ghost mode on. Their status may stop updating for you, and your last status can linger.",
-                "你在 TikTok 时，好友不会看到绿点或“在线”。需要开启幽灵模式。他们的状态可能停止对你更新，你的最后状态也可能残留。");
+                "当你处于 TikTok 时，朋友现在不会看到绿点或“活动”。需要开启幽灵模式。他们的状态可能会停止为你更新，并且你的最后状态可能会持续存在.");
+        table.put("From %1$s to %2$s",
+                "%1$s 至 %2$s");
+        table.put("Frosted",
+                "磨砂");
         table.put("Full changelog",
                 "完整变更日志");
         table.put("Full comment sort options",
                 "完整评论排序选项");
         table.put("Full license",
-                "完整许可证");
+                "全牌照");
         table.put("Full link copied",
                 "完整链接已复制");
         table.put("Full long-press menu in search results",
@@ -1389,16 +2114,24 @@ final class L10nTranslationsZh_Hans {
                 "创作者视频上的完整长按菜单");
         table.put("Full report saved to %1$s",
                 "完整报告保存至 %1$s");
+        table.put("Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.",
+                "在大多数页面上，全屏只打开当前视频，无处可滑。开启后会带上它后面的视频.");
+        table.put("Full tick",
+                "完整震动");
         table.put("Full-width progress bar",
                 "全宽进度条");
+        table.put("Fully round",
+                "完全圆形");
         table.put("GIF",
                 "动图");
         table.put("Galaxy Store",
                 "Galaxy Store");
+        table.put("Gap between videos on profile grids",
+                "个人资料网格的视频间距");
         table.put("Gate data unavailable",
-                "门控数据不可用");
+                "门数据不可用");
         table.put("Gate details",
-                "门控详情");
+                "登机门详情");
         table.put("Generated defaults",
                 "生成的默认值");
         table.put("Gestures",
@@ -1407,31 +2140,75 @@ final class L10nTranslationsZh_Hans {
                 "幽灵模式");
         table.put("Ghost mode diagnostics",
                 "幽灵模式诊断");
+        table.put("Gift gallery",
+                "礼物展馆");
+        table.put("Gifter level",
+                "送礼等级");
+        table.put("Gifter points",
+                "送礼积分");
+        table.put("Gifter points for the next level",
+                "下一等级的送礼积分");
+        table.put("Gifter points in total",
+                "送礼积分总计");
+        table.put("Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.",
+                "为每个评论者的名字赋予自己的颜色，每次你看到该账号时都使用相同的颜色，这样很长的线索就更容易理解.");
+        table.put("Give each quarter of the video its own double tap choice. The Double tap row above is used while this is off.",
+                "为视频的四个角落区域分别设置双击操作。关闭时使用上方的“双击”一行.");
+        table.put("Gives each video on profile grids rounded corners, on your own profile and on Liked and Favorites too.",
+                "让个人资料网格中每个视频的边角变圆，你自己的主页以及喜欢和收藏里也一样.");
+        table.put("Glass Stories button on Following",
+                "“正在关注”中的玻璃故事按钮");
+        table.put("Glass lens on the current tab",
+                "当前选项卡上的玻璃透镜");
+        table.put("Glass opacity",
+                "玻璃不透明度");
+        table.put("Glass sheets and menus",
+                "玻璃面板和菜单");
+        table.put("Go to the screen. Recording in %1$d seconds.",
+                "请前往该屏幕，%1$d 秒后开始记录.");
     }
 
-    private static void fill11(Map<String, String> table) {
-        table.put("Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.",
-                "给每位评论者的名字分配一种固定颜色，每次看到该账户都相同，长评论区更好跟读。");
-        table.put("Go to the screen now. Metra records its layout in %1$d seconds.",
-                "现在前往目标屏幕。Metra 将在 %1$d 秒后记录其布局。");
+    private static void fill17(Map<String, String> table) {
         table.put("Got it",
                 "明白了");
+        table.put("Gradient",
+                "渐变");
+        table.put("Gray",
+                "灰色");
+        table.put("Green",
+                "绿色");
+        table.put("Group chat",
+                "群聊");
+        table.put("Group likes per comment",
+                "按评论合并点赞");
+        table.put("H.264 only",
+                "仅 H.264");
         table.put("HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. Videos with no standard version still play in HDR.",
-                "HDR 视频会让屏幕特别亮。此功能改播标准（SDR）版本，屏幕不会突然全亮。没有标准版本的视频仍以 HDR 播放。");
+                "HDR 视频使屏幕显得格外明亮。这会播放标准 (SDR) 版本，因此屏幕不会跳至全亮度。无标准版本的视频仍以 HDR 格式播放.");
+        table.put("HEVC first",
+                "优先 HEVC");
         table.put("HTTP",
-                "HTTP");
+                "HTTP协议");
         table.put("Hand-off",
                 "交接");
         table.put("Handle or id",
                 "句柄或 ID");
+        table.put("Haptic style",
+                "触感样式");
+        table.put("Haptics on the tabs",
+                "选项卡触感反馈");
+        table.put("Hashtags",
+                "话题");
+        table.put("Help Center",
+                "帮助中心");
+        table.put("Hid a CAPTCHA. Stuck? Turn off Hide CAPTCHA popups.",
+                "已隐藏 CAPTCHA，卡住请关闭“隐藏验证码弹出窗口”.");
         table.put("Hidden %1$s on this phone",
                 "此手机上隐藏了 %1$s");
         table.put("Hidden LIVE categories",
                 "隐藏的 LIVE 类别");
         table.put("Hidden commenters",
                 "隐藏评论者");
-        table.put("Hidden. Tap to show it again.",
-                "隐藏。点击即可再次显示。");
         table.put("Hidden: %1$s",
                 "隐藏：%1$s");
         table.put("Hide",
@@ -1440,64 +2217,95 @@ final class L10nTranslationsZh_Hans {
                 "隐藏 AI 生成的视频");
         table.put("Hide Add friends",
                 "隐藏 添加好友");
+        table.put("Hide Balance from the menu your profile's top right button opens. Your coins and gifts stay as they are.",
+                "从个人资料右上角按钮打开的菜单中隐藏“余额”。你的金币和礼物保持不变.");
+        table.put("Hide Balance in the profile menu",
+                "在个人资料菜单中隐藏余额");
         table.put("Hide Bulletin board",
                 "隐藏公告板");
         table.put("Hide CAPTCHA popups",
                 "隐藏验证码弹出窗口");
+        table.put("Hide CAPTCHA popups in Metra skips these",
+                "Metra 的“隐藏验证码弹出窗口”可跳过此类验证");
         table.put("Hide Check your sources warnings",
-                "隐藏“核实来源”警告");
+                "隐藏检查来源警告");
+        table.put("Hide Find your contacts",
+                "隐藏“查找你的联系人”");
         table.put("Hide Footnotes",
                 "隐藏脚注");
+        table.put("Hide Jam Sound and Use sound at the bottom of a sound's page, the one the spinning record on a video opens.",
+                "隐藏声音页面底部的 Jam Sound 和“使用声音”按钮，也就是点视频上旋转的唱片打开的页面.");
+        table.put("Hide LIVE chat",
+                "隐藏 LIVE 聊天");
         table.put("Hide LIVE replays",
                 "隐藏 LIVE 重播");
         table.put("Hide LIVE videos",
                 "隐藏 LIVE 视频");
         table.put("Hide LIVE videos from the feed.",
-                "隐藏信息流中的 LIVE 视频。");
+                "隐藏信息流中的 LIVE 视频.");
+        table.put("Hide LIVEs from accounts you don't follow",
+                "隐藏你未关注账号的直播 (LIVE)");
         table.put("Hide LIVEs hosted by verified accounts.",
-                "隐藏经认证账户开播的 LIVE。");
+                "隐藏由经过验证的账号托管的直播.");
         table.put("Hide LIVEs that TikTok labels as a paid partnership or promotional content.",
-                "隐藏 TikTok 标记为付费合作或推广内容的 LIVE。");
+                "隐藏 TikTok 标记为付费合作伙伴或促销内容的直播.");
         table.put("Hide LIVEs that TikTok tags with a game or a gaming category.",
-                "隐藏带游戏或游戏分类标签的 LIVE。");
+                "隐藏带有游戏或游戏类别标记的 TikTok 的 LIVE.");
         table.put("Hide LIVEs that sell products or carry a TikTok Shop tag.",
-                "隐藏卖货或带 TikTok 商城标签的 LIVE。");
+                "隐藏销售产品或带有 TikTok 商店标签的 LIVE.");
+        table.put("Hide Not interested",
+                "隐藏“不感兴趣”");
+        table.put("Hide On this day",
+                "隐藏那年今日 (On this day)");
+        table.put("Hide Popular LIVE on the search page",
+                "在搜索页面上隐藏热门 LIVE");
         table.put("Hide Search this image prompts",
-                "隐藏“搜索此图片”提示");
+                "隐藏搜索此图片提示");
+        table.put("Hide Send to new group",
+                "隐藏“发送到新群组”");
         table.put("Hide Series",
                 "隐藏系列");
+        table.put("Hide Settings and privacy rows",
+                "隐藏“设置和隐私”中的行");
+        table.put("Hide Thoughts in the Inbox",
+                "在收件箱中隐藏想法");
         table.put("Hide Thoughts on profiles",
-                "隐藏主页上的“想法”");
+                "隐藏对个人资料的想法");
         table.put("Hide TikTok Shop",
-                "隐藏 TikTok 商城");
+                "隐藏 TikTok 商店");
         table.put("Hide TikTok Shop in search",
-                "隐藏搜索中的 TikTok 商城");
-        table.put("Hide TikTok Shop posts from the feed.",
-                "隐藏信息流中的 TikTok 商城帖子。");
+                "隐藏 TikTok 搜索中的商店");
+        table.put("Hide TikTok Shop posts from the feed, and the shop buttons under captions.",
+                "隐藏信息流中的 TikTok 商店帖子，以及说明文字下方的商店按钮.");
         table.put("Hide TikTok's \"Search: ...\" banner above the comment count. This doesn't hide the comments or Metra's comment-search box.",
-                "隐藏评论数上方 TikTok 的“搜索：...”横幅。不会隐藏评论或 Metra 的评论搜索框。");
+                "隐藏评论计数上方 TikTok 的“搜索：...”横幅。这不会隐藏评论或 Metra 的评论搜索框.");
         table.put("Hide TikTok's Auto scroll button",
                 "隐藏 TikTok 的自动滚动按钮");
         table.put("Hide TikTok's short drama episodes and the cards that promote them.",
-                "隐藏 TikTok 的短剧剧集和宣传卡片。");
+                "隐藏 TikTok 的短剧剧集和宣传它们的卡片.");
         table.put("Hide TikTok's wind-down screens",
-                "隐藏 TikTok 的睡前放松页");
+                "隐藏 TikTok 的放松屏幕");
         table.put("Hide a VPN connection",
                 "隐藏 VPN 连接");
         table.put("Hide activity",
                 "隐藏活动");
+    }
+
+    private static void fill18(Map<String, String> table) {
         table.put("Hide activity status",
                 "隐藏活动状态");
-        table.put("Hide ads, Shop posts, LIVE videos and replays, promotional music, and paid partnerships.",
-                "隐藏广告、商城帖子、LIVE 和回放、推广音乐以及付费合作。");
         table.put("Hide archive",
                 "隐藏存档");
         table.put("Hide bottom tabs TikTok adds later unless you allow them.",
-                "隐藏 TikTok 之后新增的底部标签页，除非你允许。");
+                "隐藏底部选项卡 TikTok 稍后添加，除非你允许.");
         table.put("Hide buttons in the right column",
                 "隐藏右栏中的按钮");
         table.put("Hide call buttons",
                 "隐藏通话按钮");
+        table.put("Hide coin purchases",
+                "隐藏金币购买");
+        table.put("Hide coin purchases closed this page",
+                "“隐藏金币购买”已关闭此页面");
         table.put("Hide comment box buttons",
                 "隐藏评论框按钮");
         table.put("Hide comment polls",
@@ -1508,39 +2316,50 @@ final class L10nTranslationsZh_Hans {
                 "隐藏评论调查");
         table.put("Hide comment typing suggestions",
                 "隐藏评论输入建议");
+        table.put("Hide comments",
+                "隐藏评论");
+        table.put("Hide comments made of a voice recording instead of words.",
+                "隐藏由语音录音而不是文字组成的评论.");
         table.put("Hide comments made of an image or a sticker instead of words.",
-                "隐藏用图片或贴纸代替文字的评论。");
+                "隐藏由图像或贴纸而不是文字组成的评论.");
         table.put("Hide comments that contain any of the words below, or that come from the accounts below.",
-                "隐藏包含以下任一词语或来自以下账户的评论。");
+                "隐藏包含以下任何单词或来自以下账号的评论.");
+        table.put("Hide comments that send you to a profile, a bio link, a website or a messenger, or offer free followers. Your own comments stay, and so do the creator's and the ones they pinned or liked.",
+                "隐藏把你引向个人资料、简介链接、网站或聊天软件，或者提供免费粉丝的评论。你自己的评论会保留，创作者的评论以及创作者置顶或点赞的评论也会保留.");
         table.put("Hide comments when a username or display name contains one of these entries. Separate entries with commas. Uses the same rules as blocked comment words.",
                 "当用户名或昵称包含以下任一条目时隐藏其评论。条目用逗号分隔。规则与“屏蔽的评论词”相同。");
         table.put("Hide controls after each video starts. Tap to restore them.",
-                "每个视频开始时隐藏控件。点按即可恢复。");
+                "每个视频开始后隐藏控件。点击即可恢复它们.");
         table.put("Hide conversations",
                 "隐藏对话");
         table.put("Hide effect and template tags",
                 "隐藏效果和模板标签");
         table.put("Hide every direct message conversation. Leaves the Inbox empty apart from whatever else is still turned on.",
-                "隐藏全部私信会话。收件箱里除了其他已开启的内容外将为空。");
+                "隐藏每条私信对话。除了仍然打开的其他内容之外，将收件箱留空.");
         table.put("Hide feed videos with place badges, even when they aren't paid ads. To keep the video and hide only its badge, use Hide location labels in Feed screen.",
-                "隐藏带地点徽章的信息流视频，即使它们不是付费广告。若要保留视频、只隐藏徽章，请使用“信息流界面”里的“隐藏位置标签”。");
+                "隐藏带有地点徽章的信息流视频，即使它们不是付费广告。要保留视频并仅隐藏其徽章，请使用“信息流”屏幕中的“隐藏位置标签”.");
         table.put("Hide floating promotion badges, coins, and timer banners on the feed.",
-                "隐藏信息流上的浮动推广徽章、金币和计时横幅。");
+                "隐藏动态上的浮动促销徽章、硬币和计时器横幅.");
         table.put("Hide floating promotions",
                 "隐藏浮动促销");
+        table.put("Hide from the host next time",
+                "下次对主播隐身");
         table.put("Hide gaming LIVEs",
                 "隐藏游戏直播");
-    }
-
-    private static void fill12(Map<String, String> table) {
         table.put("Hide inserted cards",
                 "隐藏插入的卡片");
+        table.put("Hide like counts on comments",
+                "隐藏评论的点赞数");
+        table.put("Hide likes",
+                "隐藏点赞");
+        table.put("Hide lines in Account facts",
+                "隐藏账号事实中的行");
         table.put("Hide location labels",
                 "隐藏位置标签");
         table.put("Hide message requests",
                 "隐藏消息请求");
         table.put("Hide message streaks",
-                "隐藏消息连续互动标记");
+                "隐藏消息条纹");
         table.put("Hide mini dramas",
                 "隐藏迷你剧");
         table.put("Hide new follower notifications",
@@ -1549,40 +2368,61 @@ final class L10nTranslationsZh_Hans {
                 "隐藏新关注者");
         table.put("Hide online status",
                 "隐藏在线状态");
+        table.put("Hide or reorder profile tabs",
+                "隐藏或重新排列个人资料标签页");
         table.put("Hide paid partnerships",
                 "隐藏付费合作伙伴关系");
+        table.put("Hide parts of the room line",
+                "隐藏直播间信息行的部分内容");
         table.put("Hide people and options by name",
-                "按名称隐藏人员和选项");
+                "按姓名隐藏人员和选项");
         table.put("Hide photo posts",
                 "隐藏照片帖子");
         table.put("Hide photo posts from the feed.",
-                "隐藏信息流中的照片帖子。");
+                "隐藏信息流中的照片帖子.");
         table.put("Hide picture comments",
                 "隐藏图片评论");
         table.put("Hide place badges on videos, including cards with multiple places. Videos and your location permissions stay unchanged.",
-                "隐藏视频上的地点徽章，包括具有多个地点的卡片。视频和你的位置权限保持不变。");
+                "隐藏视频上的地点徽章，包括具有多个地点的卡片。视频和你的位置权限保持不变.");
+        table.put("Hide playable games",
+                "隐藏可玩的游戏");
         table.put("Hide playlist videos",
                 "隐藏播放列表视频");
+        table.put("Hide posts only a creator's subscribers can watch, the ones with a lock, on the feed and on profiles.",
+                "在推荐流和个人主页上隐藏只有创作者的订阅者才能观看的带锁帖子.");
+        table.put("Hide profile pictures in comments",
+                "隐藏评论中的头像");
         table.put("Hide profile shortcuts",
-                "隐藏主页快捷入口");
+                "隐藏个人资料快捷方式");
         table.put("Hide profile shortcuts by name",
-                "按名称隐藏主页快捷入口");
+                "按名称隐藏配置文件快捷方式");
         table.put("Hide profile views",
-                "隐藏主页访客记录");
+                "隐藏个人资料视图");
+        table.put("Hide profile visits",
+                "隐藏个人资料访问");
         table.put("Hide promotional music",
                 "隐藏促销音乐");
+        table.put("Hide read receipts",
+                "隐藏已读回执");
         table.put("Hide recommended searches before you type on TikTok's search page. Your search history stays. This doesn't hide suggestions above comments.",
-                "在 TikTok 搜索页输入前隐藏推荐搜索。搜索历史保留。这不会隐藏评论区上方的建议。");
+                "在 TikTok 的搜索页面上键入内容之前隐藏推荐的搜索。你的搜索历史记录会保留。这不会隐藏评论上方的建议.");
         table.put("Hide recorded LIVE broadcasts from the feed.",
-                "隐藏信息流中的 LIVE 回放。");
+                "隐藏信息流中录制的 LIVE 广播.");
         table.put("Hide reply previews",
                 "隐藏回复预览");
         table.put("Hide root",
-                "隐藏 root 状态");
+                "隐藏根目录");
+    }
+
+    private static void fill19(Map<String, String> table) {
         table.put("Hide root status and details about root tools from TikTok.",
-                "向 TikTok 隐藏 root 状态和 root 工具的相关信息。");
+                "从 TikTok 隐藏 root 状态和有关 root 工具的详细信息.");
         table.put("Hide rows by title",
                 "按标题隐藏行");
+        table.put("Hide rows on LIVE profile cards",
+                "隐藏 LIVE 个人资料卡上的行");
+        table.put("Hide search result tabs",
+                "隐藏搜索结果标签");
         table.put("Hide search rewards",
                 "隐藏搜索奖励");
         table.put("Hide search suggestions above comments",
@@ -1590,47 +2430,77 @@ final class L10nTranslationsZh_Hans {
         table.put("Hide share actions",
                 "隐藏分享操作");
         table.put("Hide sharing apps",
-                "隐藏分享应用程序");
+                "隐藏共享应用程序");
         table.put("Hide sharing apps by ID",
                 "按 ID 隐藏分享应用");
         table.put("Hide shopping LIVEs",
                 "隐藏购物直播");
+        table.put("Hide sound page buttons",
+                "隐藏声音页面的按钮");
+        table.put("Hide spam comments",
+                "隐藏垃圾评论");
+        table.put("Hide speed messages",
+                "隐藏速度提示");
         table.put("Hide sponsored LIVEs",
                 "隐藏赞助的 LIVE");
         table.put("Hide sticker suggestions",
                 "隐藏贴纸建议");
         table.put("Hide stories",
-                "隐藏日常");
+                "隐藏故事");
+        table.put("Hide stories from accounts you don't follow",
+                "隐藏你未关注账号的故事");
         table.put("Hide stories from the feed.",
-                "隐藏信息流中的日常。");
+                "隐藏信息流中的故事.");
         table.put("Hide stories tray",
-                "隐藏日常栏");
+                "隐藏故事托盘");
+        table.put("Hide story views",
+                "隐藏故事观看");
+        table.put("Hide streak pop-ups",
+                "隐藏连续互动弹窗");
+        table.put("Hide subscriber-only videos",
+                "隐藏仅限订阅者的视频");
         table.put("Hide suggested accounts",
-                "隐藏推荐账户");
-        table.put("Hide suggested replies",
-                "隐藏建议的回复");
+                "隐藏建议账号");
         table.put("Hide suggestions on the search page",
                 "隐藏搜索页面上的建议");
         table.put("Hide surveys",
                 "隐藏调查");
         table.put("Hide tabs TikTok adds later unless you allow them.",
-                "隐藏 TikTok 之后新增的标签页，除非你允许。");
+                "隐藏选项卡 TikTok 稍后添加，除非你允许.");
         table.put("Hide the \"Search this image\" prompt shown over videos. The feed search button and suggestions above comments are separate settings.",
-                "隐藏视频上方的“搜索此图片”提示。信息流搜索按钮和评论区上方的建议是单独的设置。");
+                "隐藏视频上显示的“搜索此图片”提示。信息流搜索按钮和评论上方的建议是单独的设置.");
+        table.put("Hide the AI Cast button",
+                "隐藏 AI Cast 按钮");
+        table.put("Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.",
+                "隐藏你自己主页上的添加简介提示，以及 TikTok 指向各处的提示气泡。你仍然可以在编辑主页中添加简介.");
         table.put("Hide the Add friends button at the top of your profile. The menu button stays where it is.",
-                "隐藏主页顶部的“添加好友”按钮。菜单按钮位置不变。");
+                "隐藏个人资料顶部的“添加朋友”按钮。菜单按钮保持在原来的位置.");
+        table.put("Hide the All button at the end of the story row on the Following feed. The row and its stories stay.",
+                "隐藏“正在关注”故事行末尾的“全部”按钮。这一行和其中的故事都会保留.");
+        table.put("Hide the All button on Following",
+                "隐藏“正在关注”的“全部”按钮");
+        table.put("Hide the Back button beside that search bar as well. Your phone's back gesture or button still takes you back.",
+                "同时隐藏该搜索栏旁边的返回按钮。手机的返回手势或返回键仍可返回.");
+        table.put("Hide the Back button there too",
+                "同时隐藏那里的返回按钮");
         table.put("Hide the Check sources banner TikTok puts on videos it marks as unverified, and the warnings it shows when you share one.",
-                "隐藏 TikTok 在标记为未核实的视频上放置的“核实来源”横幅，以及分享时的提示。");
+                "隐藏 TikTok 在其标记为未经验证的视频上放置的“检查来源”横幅，以及在你共享视频时显示的警告.");
         table.put("Hide the Check your sources banner TikTok puts across the top of some videos, and the prompt it shows when you share one.",
-                "隐藏 TikTok 显示在某些视频顶部的“核实来源”横幅，以及分享时的提示。");
+                "隐藏某些视频顶部的“检查来源”横幅 TikTok 以及共享视频时显示的提示.");
         table.put("Hide the Clear display controls",
-                "隐藏清屏控件");
+                "隐藏清除显示控件");
+        table.put("Hide the Clear display controls leaves the progress bar in sight, so you can still see and drag it.",
+                "隐藏清除显示控件时保留进度条，你仍然可以看到并拖动它.");
+        table.put("Hide the Create circle at the start of the story row on the Following feed and in the Inbox. Your own Story still shows there once you post one.",
+                "隐藏“正在关注”和收件箱故事行开头的“创建”圆圈。你发布故事后，自己的故事仍会显示在那里.");
+        table.put("Hide the Create circle in story rows",
+                "隐藏故事行中的“创建”圆圈");
         table.put("Hide the Footnotes banner TikTok shows on a video that has a note attached. The video and its comments stay as they are.",
-                "隐藏 TikTok 在附带注释的视频上显示的“脚注”横幅。视频和评论保持原样。");
+                "隐藏附有注释的视频上显示的脚注横幅 TikTok。视频及其评论保持原样.");
         table.put("Hide the Full screen button",
                 "隐藏全屏按钮");
         table.put("Hide the Full screen button over videos. Playback and automatic rotation keep working as before.",
-                "隐藏视频上的全屏按钮。播放和自动旋转继续像以前一样工作。");
+                "隐藏视频上的全屏按钮。播放和自动旋转继续像以前一样工作.");
         table.put("Hide the Inbox search button",
                 "隐藏收件箱搜索按钮");
         table.put("Hide the LIVE bubble",
@@ -1638,98 +2508,130 @@ final class L10nTranslationsZh_Hans {
         table.put("Hide the LIVE button",
                 "隐藏 LIVE 按钮");
         table.put("Hide the LIVE button in the top left corner of the feed.",
-                "隐藏信息流左上角的 LIVE 按钮。");
+                "隐藏信息流左上角的 LIVE 按钮.");
+        table.put("Hide the LIVE row on Following",
+                "隐藏“正在关注”的 LIVE 行");
+        table.put("Hide the Metra row",
+                "隐藏 Metra 入口");
+        table.put("Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.",
+                "在 TikTok 的搜索页面上键入内容之前，隐藏正在直播的账号组成的“热门 LIVE”列表。你的搜索历史记录会保留.");
         table.put("Hide the Products block and product cards in search results.",
-                "隐藏搜索结果中的商品栏和商品卡片。");
+                "隐藏搜索结果中的产品块和产品卡.");
         table.put("Hide the Report button on videos",
                 "隐藏视频上的举报按钮");
         table.put("Hide the Send to row",
-                "隐藏“发送给”一栏");
+                "隐藏发送至行");
+        table.put("Hide the Service+ row under LIVE previews",
+                "隐藏 LIVE 预览下方的 Service+ 行");
         table.put("Hide the Share via row.",
-                "隐藏“分享方式”一栏。");
+                "隐藏共享通过行.");
         table.put("Hide the Tako AI bubble above the profile button or in the bottom corner of videos, the Ask bar under videos, the Ask Tako button on the search page, the Ask Tako tab on search results and the Tako bar above comments.",
-                "隐藏个人资料按钮上方或视频下角的 Tako AI 气泡、视频下的询问栏、搜索页面上的询问 Tako 按钮、搜索结果上的询问 Tako 选项卡以及评论上方的 Tako 栏。");
+                "隐藏个人资料按钮上方或视频下角的 Tako AI 气泡、视频下的询问栏、搜索页面上的询问 Tako 按钮、搜索结果上的询问 Tako 选项卡以及评论上方的 Tako 栏.");
         table.put("Hide the Tako bubble",
                 "隐藏 Tako 气泡");
         table.put("Hide the Tako chat",
-                "隐藏 Tako 聊天");
+                "隐藏 Tako 聊天记录");
+        table.put("Hide the Thoughts bubble TikTok shows above a profile picture, and the prompt to share one on your own profile. Restart TikTok to apply this.",
+                "隐藏个人资料图片上方显示的想法气泡 TikTok，以及在你自己的个人资料上分享一张的提示。重新启动 TikTok 以应用此操作.");
+        table.put("Hide the TikTok Minis icons in the profile menu",
+                "在个人资料菜单中隐藏 TikTok 迷你图标");
     }
 
-    private static void fill13(Map<String, String> table) {
-        table.put("Hide the Thoughts bubble TikTok shows above a profile picture, and the prompt to share one on your own profile. Restart TikTok to apply this.",
-                "隐藏 TikTok 显示在头像上方的“想法”气泡，以及在你自己主页上分享想法的提示。重启 TikTok 后生效。");
+    private static void fill20(Map<String, String> table) {
+        table.put("Hide the Widget circle",
+                "隐藏小组件 (Widget) 圆圈");
         table.put("Hide the actions row of the share sheet.",
-                "隐藏分享面板的操作栏。");
+                "隐藏共享表的操作行.");
         table.put("Hide the add people icon",
                 "隐藏添加人员图标");
         table.put("Hide the bottom tab names",
-                "隐藏底部标签页名称");
+                "隐藏底部选项卡名称");
         table.put("Hide the button at the top left of the feed that opens TikTok's side menu, with Your orders, TikTok Minis and more.",
-                "隐藏信息流左上角打开 TikTok 侧边菜单的按钮，里面有你的订单、TikTok Minis 等。");
+                "隐藏信息流左上角的按钮，该按钮可打开 TikTok 的侧面菜单，其中包含你的订单、TikTok 迷你等.");
         table.put("Hide the caption",
                 "隐藏文案");
+        table.put("Hide the close button in comments",
+                "隐藏评论中的关闭按钮");
         table.put("Hide the comment bar on opened videos",
                 "隐藏打开视频的评论栏");
         table.put("Hide the description under the creator's name on the feed.",
-                "隐藏信息流中创作者名字下方的简介。");
+                "隐藏信息流中创建者姓名下的描述.");
         table.put("Hide the event badge",
                 "隐藏活动徽章");
+        table.put("Hide the expand button in comments",
+                "隐藏评论中的展开按钮");
         table.put("Hide the flag button TikTok puts above the creator's picture in some regions. You can still report a video from the share menu.",
-                "隐藏部分地区显示在创作者头像上方的举报旗帜按钮。你仍可以在分享菜单里举报视频。");
+                "在某些地区隐藏创作者图片上方的标志按钮 TikTok。你仍然可以从共享菜单举报视频.");
         table.put("Hide the floating promotional badge over the feed.",
-                "隐藏信息流上方的浮动推广徽章。");
+                "将浮动促销徽章隐藏在信息流上方.");
         table.put("Hide the follow button on the feed",
                 "隐藏信息流上的关注按钮");
         table.put("Hide the friend recommendation card and the other cards TikTok slots between videos.",
-                "隐藏好友推荐卡片和 TikTok 插播在视频之间的其他卡片。");
+                "隐藏好友推荐卡和视频之间的其他卡 TikTok 插槽.");
         table.put("Hide the group chat prompt",
                 "隐藏群聊提示");
         table.put("Hide the launcher shortcuts",
                 "隐藏启动器快捷方式");
         table.put("Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.",
-                "隐藏收件箱顶部的放大镜。信息流和评论中的搜索没有变化。");
-        table.put("Hide the magnifying glass at the top right of the feed. Search in Inbox and suggestions above comments stay unchanged.",
-                "隐藏信息流右上角的放大镜。收件箱中的搜索和评论上面的建议保持不变。");
+                "隐藏收件箱顶部的放大镜。信息流和评论中的搜索没有变化.");
+        table.put("Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.",
+                "隐藏信息流右上角的放大镜，以及打开评论时视频上方的放大镜。收件箱中的搜索和评论上面的建议保持不变.");
+        table.put("Hide the mini games you can play right in the For You feed.",
+                "隐藏可以直接在“为你推荐”信息流里玩的小游戏.");
         table.put("Hide the music line",
-                "隐藏音乐栏");
+                "隐藏音乐线");
         table.put("Hide the notification saying somebody new followed you before it reaches the drawer. Every other notification is left alone, and the follower still appears in the Inbox.",
-                "在通知进入通知栏之前，隐藏“有新关注者”的通知。其他通知不受影响，关注者仍会出现在收件箱。");
+                "在通知到达抽屉之前隐藏表示有新人关注你的通知。所有其他通知均保持不变，关注者仍显示在收件箱中.");
+        table.put("Hide the number beside the heart on each comment. The heart still works.",
+                "隐藏每条评论爱心旁的数字。爱心仍可使用.");
+        table.put("Hide the pause icon",
+                "隐藏暂停图标");
+        table.put("Hide the people you may know tag",
+                "隐藏“你可能认识的人”标签");
         table.put("Hide the photo, @ and gift buttons in the box where you write a comment. Emoji and sending work as before.",
-                "隐藏评论输入框里的照片、@ 和礼物按钮。表情和发送照常可用。");
+                "将照片、@ 和礼物按钮隐藏在你撰写评论的框中。表情符号和发送工作和以前一样.");
+        table.put("Hide the picture beside each comment and reply. The name and the comment move over to fill its place.",
+                "隐藏每条评论和回复旁的头像。名字和评论会移过去补上它的位置.");
         table.put("Hide the playlist bar",
                 "隐藏播放列表栏");
         table.put("Hide the playlist bar along the bottom of videos that belong to a series.",
-                "隐藏系列视频底部的播放列表栏。");
+                "隐藏属于系列的视频底部的播放列表栏.");
         table.put("Hide the plus button under the creator's picture in the right column. Ticking Avatar and follow button above hides the picture with it.",
-                "隐藏右栏创作者头像下方的加号按钮。勾选上面的“头像和关注按钮”会连同头像一起隐藏。");
+                "隐藏右栏中创建者图片下方的加号按钮。勾选上面的头像和关注按钮即可隐藏其图片.");
         table.put("Hide the points banner under the search box and the coin counter floating over search results, which TikTok shows in some regions. Searching works as before.",
-                "隐藏搜索框下方的积分横幅和搜索结果上方的金币计数器（部分地区的 TikTok 会显示）。搜索照常可用。");
+                "隐藏搜索框下方的积分横幅和浮动在搜索结果上方的硬币计数器，在某些地区会显示 TikTok。搜索工作与以前一样.");
         table.put("Hide the profile views button at the top of your profile. Your profile view history setting doesn't change.",
-                "隐藏主页顶部的“主页访客”按钮。“主页访客记录”设置不变。");
+                "隐藏个人资料顶部的个人资料视图按钮。你的个人资料查看历史记录设置不会更改.");
         table.put("Hide the purple rewards button beside Add friends on your profile.",
-                "隐藏个人资料中“添加朋友”旁边的紫色奖励按钮。");
-        table.put("Hide the question cards TikTok slides over a video near its end.",
-                "隐藏 TikTok 在视频结尾滑出的问题卡片。");
+                "隐藏个人资料中“添加朋友”旁边的紫色奖励按钮.");
+        table.put("Hide the question cards TikTok slides over a video near its end, and the buttons that ask if you're interested in it.",
+                "隐藏 TikTok 在视频快结束时弹出的问题卡片，以及询问你是否感兴趣的按钮.");
         table.put("Hide the question cards TikTok sometimes puts in a comment list to ask what you think.",
-                "隐藏 TikTok 有时插在评论列表里询问想法的问题卡片。");
+                "隐藏问题卡 TikTok 有时会放入评论列表来询问你的想法.");
+        table.put("Hide the quick comment bar",
+                "隐藏快捷评论栏");
         table.put("Hide the quick emoji row and automatic sticker suggestions that appear while you type. The emoji and sticker buttons still work.",
-                "隐藏键入时出现的快速表情符号行和自动贴纸建议。表情符号和贴纸按钮仍然有效。");
+                "隐藏键入时出现的快速表情符号行和自动贴纸建议。表情符号和贴纸按钮仍然有效.");
         table.put("Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.",
-                "隐藏每个底部标签页（包括收件箱和主页）上的红色数字和圆点，以及收件箱上方统计新点赞、关注、评论和 LIVE 的气泡。收件箱本身仍显示收到的内容。");
+                "隐藏每个底部选项卡（包括收件箱和个人资料）上的红色计数和点，以及收件箱上用于统计新点赞、关注者、评论和 LIVE 的人的气泡。收件箱本身仍然显示收到的内容.");
+        table.put("Hide the repost chip",
+                "隐藏转发标签");
         table.put("Hide the restriction notice on your own profile on this phone. TikTok's restrictions and appeals still apply.",
-                "在本机上隐藏你自己主页的限制通知。TikTok 的限制和申诉仍然生效。");
+                "在此手机上隐藏你自己的个人资料中的限制通知。 TikTok 的限制和上诉仍然适用.");
         table.put("Hide the rewards shortcut",
                 "隐藏奖励快捷方式");
         table.put("Hide the right column",
                 "隐藏右列");
-        table.put("Hide the row of friends at the top of the share sheet.",
-                "隐藏分享面板顶部的好友一栏。");
+        table.put("Hide the row of LIVE and story circles across the top of the Following feed, and the pill that counts them. For You is left as it is.",
+                "隐藏“正在关注”标签页顶部的 LIVE 和快拍圆圈行，以及统计它们数量的胶囊. “为你”保持不变.");
+        table.put("Hide the row of friends at the top of the share sheet and in the menu a long press on a comment opens.",
+                "隐藏分享面板顶部以及长按评论打开的菜单中的好友行.");
         table.put("Hide the save button in the right column. Ticking Save in the list above hides it too.",
-                "隐藏右栏中的保存按钮。在上面的列表中勾选“保存”也会将其隐藏。");
+                "隐藏右栏中的保存按钮。在上面的列表中勾选“保存”也会将其隐藏.");
         table.put("Hide the save button on the feed",
                 "隐藏信息流上的保存按钮");
         table.put("Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.",
-                "隐藏从搜索、主页或观看历史打开的视频顶部的搜索栏。返回按钮保留。");
+                "隐藏通过搜索、个人资料或观看历史记录打开的视频顶部的搜索栏。返回按钮保留.");
         table.put("Hide the search bar below videos",
                 "隐藏视频下方的搜索栏");
         table.put("Hide the search button on the feed",
@@ -1738,71 +2640,97 @@ final class L10nTranslationsZh_Hans {
                 "点赞后隐藏分享提示");
         table.put("Hide the side menu button",
                 "隐藏侧面菜单按钮");
+        table.put("Hide the small tag next to the creator's name that says you may know them. The video stays.",
+                "隐藏创作者名字旁边说你可能认识对方的小标签。视频会保留.");
         table.put("Hide the status bar",
                 "隐藏状态栏");
         table.put("Hide the status bar in LIVE rooms",
                 "隐藏 LIVE 房间的状态栏");
         table.put("Hide the streak button in a chat and the reminder message that goes with it.",
-                "隐藏聊天中的连击按钮以及随之而来的提醒消息。");
+                "隐藏聊天中的连击按钮以及随之而来的提醒消息.");
         table.put("Hide the suggested-search strip above the bottom tabs and let video details and side controls use its space. The top search button and comments stay unchanged.",
-                "隐藏底部标签页上方的推荐搜索条，把空间让给视频信息和侧边控件。顶部搜索按钮和评论不受影响。");
+                "隐藏底部选项卡上方的建议搜索条，让视频详细信息和侧面控件使用其空间。顶部搜索按钮和评论保持不变.");
+        table.put("Hide the summary on LIVE previews",
+                "隐藏 LIVE 预览上的摘要");
         table.put("Hide the tab names above the feed",
                 "隐藏信息流上方的选项卡名称");
         table.put("Hide the tags above a video's description that invite you to try an effect, a template, CapCut or an AI style. Location labels and the music line have their own switches.",
-                "隐藏视频简介上方邀请你试用特效、模板、CapCut 或 AI 风格的标签。位置标签和音乐栏有各自的开关。");
+                "隐藏视频描述上方的标签，邀请你尝试效果、模板、CapCut 或 AI 风格。位置标签和音乐线有自己的开关.");
+        table.put("Hide the thumbs down beside the heart on each comment. It stays while Thumbs down blocks the commenter is on.",
+                "隐藏每条评论爱心旁的大拇指朝下。开启“大拇指朝下屏蔽评论者”时它会保留.");
+    }
+
+    private static void fill21(Map<String, String> table) {
+        table.put("Hide the thumbs down on comments",
+                "隐藏评论的大拇指朝下");
         table.put("Hide the track name beside the caption.",
-                "隐藏文案旁边的音乐名。");
+                "隐藏标题旁边的曲目名称.");
         table.put("Hide the unread badges on the bottom tabs",
                 "隐藏底部选项卡上的未读徽章");
         table.put("Hide the whole column on the right, from the avatar down to the music disc.",
-                "隐藏右侧整栏，从头像到音乐唱片。");
+                "隐藏右侧的整个列，从头像到音乐光盘.");
         table.put("Hide this creator on this phone",
                 "在此手机上隐藏此创作者");
+        table.put("Hide tips on your profile",
+                "隐藏你主页上的提示");
+        table.put("Hide typing",
+                "隐藏正在输入");
         table.put("Hide unpersonalized For You videos",
-                "隐藏非个性化的为你推荐视频");
+                "隐藏非个性化的 For You 视频");
         table.put("Hide unverified content notices",
                 "隐藏未经验证的内容通知");
         table.put("Hide verified accounts",
-                "隐藏认证账户");
+                "隐藏已验证的账号");
         table.put("Hide verified creators' LIVEs",
-                "隐藏认证创作者的 LIVE");
+                "隐藏经过验证的创作者的 LIVE");
         table.put("Hide video actions",
-                "隐藏视频操作");
+                "隐藏视频动作");
         table.put("Hide video actions by ID",
                 "按 ID 隐藏视频操作");
         table.put("Hide videos marked as paid partnership or branded content.",
-                "隐藏标记为付费合作或品牌内容的视频。");
+                "隐藏标记为付费合作伙伴或品牌内容的视频.");
         table.put("Hide videos marked as using promotional music.",
-                "隐藏标记为使用促销音乐的视频。");
+                "隐藏标记为使用促销音乐的视频.");
         table.put("Hide videos posted as part of a playlist.",
-                "隐藏属于播放列表的视频。");
-    }
-
-    private static void fill14(Map<String, String> table) {
+                "隐藏作为播放列表的一部分发布的视频.");
         table.put("Hide videos posted by verified accounts.",
-                "隐藏认证账户发布的视频。");
+                "隐藏已验证账号发布的视频.");
         table.put("Hide videos that belong to a paid Series.",
-                "隐藏属于付费系列的视频。");
+                "隐藏属于付费系列的视频.");
         table.put("Hide videos that use a sound blocked with the player's sound button, or named below.",
-                "隐藏使用了被“声音播放按钮”屏蔽、或在下方列出名称的音乐的视频。");
+                "隐藏使用播放器声音按钮阻止的声音或如下命名的视频.");
         table.put("Hide videos with TikTok's AI-generated label, AI content credentials, a TikTok AI effect such as AI Alive, or a tag like #ai or #aigenerated.",
-                "隐藏带 TikTok AI 生成标签、AI 内容凭据、AI Alive 之类 TikTok AI 特效，或 #ai、#aigenerated 之类标签的视频。");
+                "使用 TikTok 的 AI 生成标签、AI 内容凭据、TikTok AI 效果（例如 AI Alive）或 #ai 或 #aigenerate 等标签隐藏视频.");
         table.put("Hide videos with a lot of views and few comments. Works the same way as views per like. Zero turns it off.",
-                "隐藏观看多而评论少的视频。工作方式与“每次点赞观看次数”相同。设为 0 关闭。");
+                "隐藏观看次数多、评论少的视频。其工作方式与按赞观看次数相同。零将其关闭.");
         table.put("Hide videos with a lot of views and few likes. Lower numbers are stricter, zero turns the rule off, and one video is kept back if everything the feed just sent would go.",
-                "隐藏观看多而点赞少的视频。数值越小越严格；设为 0 关闭该规则；如果刚加载的内容全都会被隐藏，会保留一个视频。");
+                "隐藏观看次数多但点赞少的视频。数字越低越严格，零会关闭规则，如果刚刚发送的所有内容都会消失，则保留一个视频.");
         table.put("Hide videos with blocked sounds",
                 "隐藏声音被屏蔽的视频");
         table.put("Hide videos you have already seen",
                 "隐藏你已经看过的视频");
+        table.put("Hide view counts on profile grids",
+                "在个人资料网格上隐藏观看次数");
+        table.put("Hide voice comments",
+                "隐藏语音评论");
         table.put("Hide voting cards and poll results above the comments, including polls that have ended.",
-                "隐藏评论区上方的投票卡和投票结果，包括已结束的投票。");
+                "将投票卡和民意调查结果隐藏在评论上方，包括已结束的民意调查.");
         table.put("Hide your account warning",
-                "隐藏你的账户警告");
+                "隐藏你的账号警告");
+        table.put("Hides TikTok's message when you pick a speed from the menu, or lock or unlock one with a hold.",
+                "在你从菜单选择速度，或通过长按锁定或解锁速度时，隐藏 TikTok 的提示.");
         table.put("Hides rooms in the LIVE feed you swipe through, using the rules below. Blocked creators, Creators hidden on this phone and Creator exceptions apply here too, and Blocked caption words are checked against each LIVE's title. The first room the LIVE button opens isn't filtered. If every room would be hidden, one gets through so the feed keeps loading.",
-                "按下面的规则隐藏你滑动的 LIVE 信息流中的直播间。“已屏蔽的创作者”“此手机上隐藏的创作者”和“创作者例外”在此同样生效，并用“屏蔽的文案词”检查每个 LIVE 的标题。LIVE 按钮打开的第一个直播间不会被筛选。如果所有直播间都会被隐藏，会放行一个，以便信息流继续加载。");
-        table.put("Hides the comment count, the sort and close buttons and the suggestions above them. Use Back or swipe down to close comments.",
-                "隐藏评论计数、排序和关闭按钮以及它们上方的建议。使用“后退”或向下滑动来关闭评论。");
+                "使用以下规则隐藏你滑动浏览的 LIVE 动态中的房间。“被屏蔽的创作者”、“此手机上隐藏的创作者”和“创作者例外”也适用于此处，并且会用“屏蔽的标题文字”检查每个 LIVE 的标题。通过 LIVE 按钮打开的第一个房间不会被过滤。如果所有房间都会被隐藏，则会保留一个房间，以便动态继续加载.");
+        table.put("Hides the X at the top of the comments, and the buttons next to it move over to fill the gap. Use Back or swipe down to close comments.",
+                "隐藏评论顶部的 X，旁边的按钮会移过来填补空位。使用“后退”或向下滑动来关闭评论.");
+        table.put("Hides the button that stretches the comments over the whole screen. Turn on Open the comments at full height to have them open that way.",
+                "隐藏把评论拉满整个屏幕的按钮。打开“以全高打开评论”，评论就会直接这样打开.");
+        table.put("Hides the button that turns the people you picked into a new group chat. Send separately stays.",
+                "隐藏把你选中的人建成新群聊的按钮。“分别发送”会保留.");
+        table.put("Hides the chat messages that scroll over a LIVE's video. The comment box and the room's buttons stay.",
+                "隐藏在 LIVE 画面上滚动的聊天消息。评论框和直播间的按钮会保留.");
+        table.put("Hides the comment count, the sort, translate and close buttons and the suggestions above them. Use Back or swipe down to close comments.",
+                "隐藏评论计数、排序、翻译和关闭按钮以及它们上方的建议。使用“后退”或向下滑动来关闭评论.");
         table.put("Hiding",
                 "隐藏");
         table.put("Highest",
@@ -1810,39 +2738,82 @@ final class L10nTranslationsZh_Hans {
         table.put("Historical",
                 "历史");
         table.put("Historical values",
-                "历史值");
+                "历史价值");
+        table.put("Hold TikTok's save button to download",
+                "长按 TikTok 的收藏按钮来下载");
         table.put("Hold a gate to choose several",
-                "长按门控可多选");
+                "守门选几");
         table.put("Hold a photo story",
-                "长按照片日常");
+                "举行照片故事");
+        table.put("Hold saves with",
+                "长按时的保存方式");
+        table.put("Hold speed bubble size",
+                "按住速度气泡大小");
+        table.put("Hold speed bubble style",
+                "按住速度气泡样式");
         table.put("Hold speed on Comment",
-                "按住“评论”时的播放速度");
+                "保持评论速度");
         table.put("Hold speed on Favorites",
-                "按住“收藏夹”时的播放速度");
+                "在收藏夹上保持速度");
         table.put("Hold speed on Share",
-                "按住“分享”时的播放速度");
+                "保持共享速度");
+        table.put("Hold speed slide direction",
+                "按住速度滑动方向");
         table.put("Hold the feed after the budget",
-                "预算用完后锁定信息流");
+                "在预算之后保留信息流");
         table.put("Hold the music disc at the bottom of the right column still, even where TikTok turns it. This overrides Spin the music disc.",
-                "保持右栏底部的音乐唱片不动，即使 TikTok 让它旋转。优先于“旋转音乐唱片”。");
+                "保持右栏底部的音乐光盘不动，即使 TikTok 转动它。这会覆盖旋转音乐光盘.");
         table.put("Home",
                 "首页");
+        table.put("Home screen shortcuts",
+                "主屏幕快捷方式");
         table.put("Home tab name",
                 "主页选项卡名称");
         table.put("Hook status",
-                "Hook 状态");
+                "挂钩状态");
+        table.put("How big the bubble is drawn, from %1$d to %2$d. 100 is the normal size, which already grows with your phone's font size.",
+                "气泡绘制的大小，范围为 %1$d 到 %2$d。100 为正常大小，它本身已会随手机的字体大小变大.");
         table.put("How bright the dimmed controls are, compared with how TikTok draws them.",
                 "变暗后的控件相对于 TikTok 原本绘制时的亮度。");
+        table.put("How far a double tap on the left or right third moves the video. A double tap in the middle still likes it.",
+                "双击左侧或右侧三分之一区域时视频跳转的距离。双击中间仍会点赞.");
         table.put("How far each edge press moves the video.",
-                "每次边缘按压会使视频移动多远。");
-        table.put("How long each photo stays on screen in a video made from a photo post.",
-                "由照片帖子制作的视频中每张照片在屏幕上停留的时间。");
+                "每次边缘按压会使视频移动多远.");
+        table.put("How long each photo stays on screen in a video made from a photo post. A post with just one photo runs as long as its sound. A story's video runs as long as the story does.",
+                "由照片帖子制作的视频中每张照片在屏幕上停留的时间。只有一张照片的帖子，视频时长与其声音相同。故事的视频时长与故事相同.");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("How long the controls stay bright after they last woke.",
                 "控件在上次唤醒后保持明亮的时长。");
+        table.put("How many accounts to save, counted from the top of the list, up to %1$s. With 0 it saves only the accounts already loaded.",
+                "要保存多少个帐户，从列表顶部算起，最多 %1$s 个。设为 0 时只保存已经加载的帐户.");
+        table.put("How many lines of a long comment show before more.",
+                "长评论在“更多”之前显示多少行.");
+        table.put("How many posts to save, counted from the top of the profile grid, up to %1$s. With 0 it saves only the picture, the cover and the details file.",
+                "要保存多少条帖子，从个人资料网格顶部算起，最多 %1$s 条。设为 0 时只保存头像、封面和详情文件.");
+        table.put("How many saves run at the same time. The others wait in line and start as each one ends.",
+                "同时进行的保存数量。其余的排队等候，每完成一个就开始下一个.");
         table.put("How much of a video you watch before it's hidden next time. Zero counts it after a few seconds.",
-                "下次隐藏前需要观看视频的比例。设为 0 表示几秒后即计入。");
+                "下次视频被隐藏之前你观看了多少视频。几秒钟后零开始计数.");
+        table.put("How much of the video shows through the glass pill on the main feed. Most see-through shows the most and Frosted the least.",
+                "在主信息流上透过玻璃药丸能看到多少视频。最透明露出的最多，磨砂最少.");
+        table.put("How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.",
+                "评论在视频旁边时占窗口宽度的比例。使用 0 保留 TikTok 的宽度，或使用 %1$d 到 %2$d 的百分比。重新启动 TikTok 以应用此操作.");
+        table.put("How much the video behind the glass pill on the main feed is blurred.",
+                "主信息流上玻璃药丸后面的视频被模糊的程度.");
+        table.put("How round the corners are, in dp. TikTok's own cards use about 8.",
+                "圆角有多圆，单位为 dp。TikTok 自己的卡片大约是 8.");
+        table.put("How round the main feed's floating pill and its glass lens are. Fully round gives them half circle ends.",
+                "主信息流的浮动药丸和它的玻璃透镜的圆角程度。完全圆形会让两端变成半圆.");
+        table.put("How solid the line under the caption is drawn, from 10 to 100. Lower lets more of the video show through.",
+                "说明文字下方那一行的不透明程度，从 10 到 100。数值越低，视频透出越多.");
+        table.put("How tall the main feed's floating pill is inside the bar. Compact leaves more of the video showing around it. The tabs keep their size and their taps.",
+                "主信息流的浮动药丸在底栏内的高度。紧凑会在它周围露出更多视频。选项卡保持原来的大小和点按区域.");
         table.put("How wide each edge strip is, as a percent of the screen width.",
-                "每个边缘条的宽度，以屏幕宽度的百分比表示。");
+                "每个边缘条的宽度，以屏幕宽度的百分比表示.");
+        table.put("Hue",
+                "色相");
         table.put("I come back from another screen",
                 "从其他界面返回时");
         table.put("I press and hold",
@@ -1853,32 +2824,52 @@ final class L10nTranslationsZh_Hans {
                 "点按变暗的控件");
         table.put("I tap the video",
                 "点按视频");
+        table.put("Icon changed",
+                "图标已更改");
+        table.put("Identify the song with Shazam",
+                "用 Shazam 识别歌曲");
         table.put("If that name is taken, Android adds a number to the new file.",
-                "如果该名称已被使用，Android 会向新文件添加一个数字。");
+                "如果该名称已被使用，Android 会向新文件添加一个数字.");
         table.put("If that name is taken, Metra adds a number to the new file.",
-                "如果该名称已被使用，Metra 会向新文件添加一个数字。");
+                "如果该名称已被使用，Metra 会向新文件添加一个数字.");
+        table.put("If the feed's video blinks as you swipe with See-through bottom bar on, this draws it inside TikTok instead of on a layer of its own. It can use a little more battery. Needs See-through bottom bar.",
+                "如果开启透明底栏后滑动时视频闪烁，此项会把视频直接绘制在 TikTok 内，而不是单独的图层上。可能会稍微多耗一点电。需要透明底栏.");
+        table.put("If your account gets suspended",
+                "如果你的账号被封停");
         table.put("Import a font file",
                 "导入字体文件");
+        table.put("Import an emoji font file",
+                "导入表情字体文件");
         table.put("Import finished",
                 "导入完成");
         table.put("Import loaded values",
                 "导入加载的值");
+        table.put("Import settings",
+                "导入设置");
         table.put("Import watch history",
                 "导入观看记录");
         table.put("Imported %1$d values",
-                "已导入 %1$d 个值");
-        table.put("Imported %1$d values. Undo last Lab change is in the menu.",
-                "已导入 %1$d 个值。菜单里有“撤销上次实验室更改”。");
+                "导入的 %1$d 值");
+        table.put("Imported %1$d values. The menu can undo it.",
+                "已导入 %1$d 个值，可在菜单中撤销.");
         table.put("Imported: %1$s. Pick another file to replace it.",
-                "已导入：%1$s。选择其他文件会替换它。");
+                "进口：%1$s。选择另一个文件来替换它.");
         table.put("Importing new history ended Undo for the earlier clear. You can clear the imported history.",
-                "导入新历史后，之前清除操作的撤销已失效。你可以再次清除导入的历史。");
+                "导入新历史记录结束 撤消之前的清除。你可以清除导入的历史记录.");
         table.put("Importing watch history",
                 "导入观看历史记录");
+        table.put("In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.",
+                "在 LIVE PK 中，TikTok 会限制观众看到的高分，而主播能看到完整数字。开启后，PK 进度条和连麦窗口都会显示完整分数.");
         table.put("In a chat",
                 "在聊天中");
+        table.put("In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.",
+                "使用中: TikTok 看到的是你在这里创建的身份,每次启动都保持不变. 点按可再创建一个,这会再次清除 TikTok 的数据.");
+        table.put("In your own Liked videos, Favorites and Reposts, a tap takes the video off that list instead of opening it.",
+                "在你自己的喜欢的视频、收藏和转发中，点按会把视频从该列表移除，而不是打开它.");
         table.put("Inbox",
                 "收件箱");
+        table.put("Inbox & Messaging",
+                "收件箱与消息");
         table.put("Inbox tab name",
                 "收件箱选项卡名称");
         table.put("Include diagnostic events",
@@ -1886,286 +2877,544 @@ final class L10nTranslationsZh_Hans {
         table.put("Included diagnostics",
                 "包含诊断");
         table.put("Includes all diagnostic events.",
-                "包括所有诊断事件。");
+                "包括所有诊断事件.");
         table.put("Includes these events: %1$s",
                 "包括以下事件：%1$s");
         table.put("Inserted cards",
-                "插播卡片");
+                "已插入卡片");
         table.put("Install one, then come back here.",
-                "安装一个，然后回到这里。");
-        table.put("Interface",
-                "界面");
+                "安装一个，然后回到这里.");
+        table.put("Instead of TikTok's Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press.",
+                "代替 TikTok 的观看历史。点击“个人主页”仍像以前一样工作。如果按住“个人主页”会为你切换账号，此选项会接管该操作.");
+        table.put("Instead of these settings. The list has a button that brings you back here.",
+                "代替这些设置。列表里有一个按钮可以带你回到这里.");
+        table.put("Invisible controls button",
+                "隐形控件按钮");
+        table.put("Invite friends",
+                "邀请好友");
+        table.put("It stopped before the end of the list, so the file is partial.",
+                "在列表结束前已停止，所以文件不完整.");
+        table.put("It's in %1$s, under %2$s. Tap to go there.",
+                "在%1$s的%2$s中。点击前往.");
+        table.put("Italiano",
+                "Italiano");
+        table.put("JSON",
+                "JSON");
+        table.put("Join Amplify",
+                "加入 Amplify");
         table.put("Joined",
                 "已加入");
-        table.put("Keep For You on a Home tap",
-                "点按“首页”时停留在为你推荐");
     }
 
-    private static void fill15(Map<String, String> table) {
+    private static void fill23(Map<String, String> table) {
+        table.put("Joined %s",
+                "%s加入");
+        table.put("Jump to a date",
+                "跳到某个日期");
+        table.put("Jump to a date on Favorites grids",
+                "在“收藏”网格中跳到某个日期");
+        table.put("Jump to a date on Liked grids",
+                "在“喜欢”网格中跳到某个日期");
+        table.put("Keep Clear display across videos",
+                "在视频之间保持显示清晰");
+        table.put("Keep For You on a Home tap",
+                "通过主页点击“为你保留”");
         table.put("Keep For You on a pull down",
-                "下拉刷新时停留在为你推荐");
+                "为你保留下拉菜单");
+        table.put("Keep LIVEs from these creators",
+                "保留这些创作者的直播");
         table.put("Keep a local record of what you have watched and hide those videos when the feed sends them again.",
-                "在本地记录看过的视频，信息流再次推送时隐藏它们。");
+                "保留你观看过的内容的本地记录，并在信息流再次发送这些视频时隐藏这些视频.");
         table.put("Keep a paused video paused",
                 "使暂停的视频保持暂停状态");
         table.put("Keep a photo story on screen until you tap or swipe, instead of moving on after a few seconds.",
-                "照片日常在你点按或滑动前一直停留在屏幕上，而不是几秒后自动切换。");
+                "将照片故事保留在屏幕上，直到你点击或滑动，而不是在几秒钟后继续.");
         table.put("Keep a streak going",
-                "保持连击");
+                "保持连胜");
+        table.put("Keep an activity log",
+                "保留活动记录");
+        table.put("Keep captions available",
+                "保持字幕可用");
         table.put("Keep captions in Clear display",
-                "清屏时保留字幕");
+                "保持字幕清晰显示");
+        table.put("Keep clear screen in the next LIVE",
+                "在下一个 LIVE 中保持清屏");
         table.put("Keep faded controls in Clear display",
-                "清屏时保留淡化控件");
+                "使褪色的控件保持清晰显示");
         table.put("Keep going",
-                "继续");
+                "继续前进");
+        table.put("Keep likes on this phone",
+                "在这部手机上保留点赞");
         table.put("Keep long press from quick sharing",
-                "禁止长按触发快速分享");
+                "长按可快速分享");
         table.put("Keep long press from reposting",
-                "禁止长按触发转发");
+                "长按禁止转发");
+        table.put("Keep my own watch history",
+                "保留我自己的观看历史");
         table.put("Keep offline videos out of the feed",
                 "将离线视频排除在信息流之外");
         table.put("Keep offline videos until you delete them",
                 "保留离线视频，直到你将其删除");
+        table.put("Keep out of the Inbox",
+                "不在收件箱中显示");
+        table.put("Keep photos as TikTok sent them",
+                "照片保持 TikTok 发送时的格式");
         table.put("Keep playing in the background",
                 "继续在后台播放");
         table.put("Keep playing in the background is on in Metra's Playback settings, so TikTok gets 2 for this key and an override here has no effect until that switch is off.",
-                "Metra 播放设置中的“继续在后台播放”已开启，所以此键的值为 2；在该开关关闭前，此处的覆盖不起作用。");
+                "在 Metra 的播放设置中，“继续在后台播放”处于打开状态，因此 TikTok 该键的值为 2，并且在该开关关闭之前，此处的覆盖不会产生任何效果.");
+        table.put("Keep suggestions on profiles",
+                "在个人主页保留推荐");
         table.put("Keep the Favorites tab",
                 "保留收藏夹选项卡");
+        table.put("Keep the For You feed on your real SIM",
+                "让“为你”使用真实 SIM 卡");
         table.put("Keep the LIVE quality after TikTok restarts",
                 "TikTok 重新启动后保持 LIVE 质量");
+        table.put("Keep the TikTok Minis entry in the menu your profile's top right button opens, and hide the row of app icons under it so the menu is shorter.",
+                "保留个人资料右上角按钮所打开菜单中的 TikTok 迷你条目，并隐藏其下方的应用图标行，让菜单更短.");
+        table.put("Keep the caption in sight",
+                "保持标题可见");
         table.put("Keep the clock and status icons off the screen while TikTok is open. Swipe down from the top to peek at them.",
-                "TikTok 打开时隐藏时钟和状态图标。从顶部下滑可临时查看。");
+                "当 TikTok 打开时，使时钟和状态图标远离屏幕。从顶部向下滑动即可查看它们.");
         table.put("Keep the language picked in TikTok",
-                "保留在 TikTok 中选择的语言");
+                "将所选语言保留在 TikTok 中");
+        table.put("Keep the letters after the flag",
+                "在国旗后保留字母");
+        table.put("Keep the middle unstretched",
+                "保持中间不拉伸");
         table.put("Keep the music disc still",
                 "保持音乐光盘静止");
+        table.put("Keep the next videos in full screen",
+                "全屏时保留后面的视频");
+        table.put("Keep the progress bar",
+                "保留进度条");
+        table.put("Keep the screen's brightness in the camera",
+                "在相机中保持屏幕亮度");
         table.put("Keep the screen's refresh rate",
                 "保持屏幕刷新率");
         table.put("Keep the speed you chose for the next video. Off, each new video starts at 1x and a manual choice lasts for that video only.",
-                "把你为视频选择的速度延续到下一个。关闭时，每个新视频从 1x 开始，手动选择只对该视频有效。");
-        table.put("Keep this string to %1$s characters or fewer.",
-                "此字符串不能超过 %1$s 个字符。");
-        table.put("Keep this structured value to %1$s KB or less.",
-                "此结构化值不能超过 %1$s KB。");
+                "保持你为下一个视频选择的速度。关闭时，每个新视频都会以 1x 开始，并且手动选择仅适用于该视频.");
+        table.put("Keep the video full size under comments",
+                "评论打开时保持视频原大小");
+        table.put("Keep this string to %1$s characters or fewer",
+                "将此字符串保留为 %1$s 个字符或更少");
+        table.put("Keep this structured value to %1$s KB or less",
+                "将此结构化值保持在 %1$s KB 或更小");
+        table.put("Keep two letters for",
+                "保留两个字母的国家");
+        table.put("Keep unsent messages",
+                "保留已撤回的消息");
         table.put("Keep videos out of Watch history",
                 "将视频排除在观看历史记录之外");
         table.put("Keep watching in a small window",
                 "继续在小窗口观看");
         table.put("Keep what you search for out of the search history TikTok saves on this phone. Searches already there stay until you delete them, and TikTok's servers may still keep their own record.",
-                "不把你的搜索记录存入 TikTok 在本机保存的搜索历史。已存在的记录保留到你删除为止；TikTok 服务器可能仍保留它自己的记录。");
+                "将你搜索的内容保留在此手机上保存的搜索历史记录 TikTok 之外。已有的搜索将一直保留到你删除它们为止，并且 TikTok 的服务器可能仍保留其自己的记录.");
+        table.put("Keep your place in chats",
+                "保持聊天中的位置");
         table.put("Keeps logging until you turn it off, even after a restart. TikTok can feel slower while it's on.",
-                "持续记录，直到你关闭它，重启后也继续。开启时 TikTok 可能变慢。");
+                "持续记录直到你将其关闭，即使在重新启动后也是如此。 TikTok 在开启时会感觉变慢.");
+        table.put("Keeps the cover, creator, caption and post date of each video in your Favorites on this phone as the grid loads it. If one is later deleted or made private, its tile shows the kept cover and creator instead of a grey box, and a tap shows the rest. Videos that were already gone can't be recovered.",
+                "网格加载“收藏”中的视频时，把每个视频的封面、创作者、文案和发布日期保存在这部手机上。如果某个视频之后被删除或设为私密，它的格子会显示保存的封面和创作者，而不是灰色方块，轻点可查看其余内容。之前已经消失的视频无法恢复.");
+        table.put("Keeps the times TikTok shows people in your inbox as active, on this phone only, so you can look back at them. TikTok only shows this for people who share their activity status with you.",
+                "仅在此手机上保留 TikTok 将收件箱中的人显示为活跃的时间，方便你日后回看。TikTok 只会对与你分享活动状态的人显示此信息.");
+        table.put("Kept an interrupted change. Restart TikTok to apply.",
+                "已保留中断的更改。重启 TikTok 以生效.");
+        table.put("Kept so far: %1$d",
+                "目前已保留：%1$d");
         table.put("Kept to %1$s, the nearest value this row allows",
-                "已限制为 %1$s（此行允许的最接近数值）");
+                "保留为 %1$s，该行允许的最接近的值");
         table.put("Kinds of post",
-                "帖子类型");
+                "帖子种类");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("LIVE",
                 "LIVE");
+        table.put("LIVE buttons in the long-press menu",
+                "长按菜单中的 LIVE 按钮");
         table.put("LIVE chat auto-translate",
                 "LIVE 聊天自动翻译");
+        table.put("LIVE ended or dropped. Recording saved to %1$s",
+                "LIVE 已结束或中断，录制已保存到 %1$s");
         table.put("LIVE feed",
                 "LIVE 信息流");
+        table.put("LIVE feed countries",
+                "LIVE 信息流的国家/地区");
         table.put("LIVE followers range",
-                "LIVE 粉丝数范围");
+                "LIVE 关注者范围");
+        table.put("LIVE for %1$s",
+                "已直播 %1$s");
+        table.put("LIVE name alerts",
+                "LIVE 点名提醒");
+        table.put("LIVE profile card background",
+                "LIVE 个人资料卡背景");
+        table.put("LIVE profile card text",
+                "LIVE 个人资料卡文字");
+        table.put("LIVE recording quality",
+                "LIVE 录制画质");
         table.put("LIVE recording saved to %1$s",
-                "LIVE 录像已保存到 %1$s");
+                "LIVE 录音已保存到 %1$s");
+        table.put("LIVE recording source",
+                "LIVE 录制来源");
         table.put("LIVE replays",
                 "LIVE 重播");
+        table.put("LIVE room ID",
+                "直播间 ID");
         table.put("LIVE settings",
                 "LIVE 设置");
         table.put("LIVE share actions",
                 "LIVE 分享操作");
+        table.put("LIVE time and viewers in the small window",
+                "小窗口中的 LIVE 时长和观看人数");
         table.put("LIVE videos",
                 "LIVE 视频");
         table.put("LIVE viewers range",
-                "LIVE 观看人数范围");
-        table.put("Lab data reset. Undo last Lab change is in the menu. Restart TikTok to apply this.",
-                "实验室数据已重置。菜单里有“撤销上次实验室更改”。重启 TikTok 后生效。");
-        table.put("Lab data was over its rule limit, so it was cleared without an undo copy. Restart TikTok to apply this.",
-                "实验室数据超出规则上限，已清除且未生成撤销副本。重启 TikTok 后生效。");
-        table.put("Lab overrides reset. Undo last Lab change is in the menu. Restart TikTok to apply this.",
-                "实验室覆盖已重置。菜单里有“撤销上次实验室更改”。重启 TikTok 后生效。");
-        table.put("Lab settings put back. Restart TikTok to apply this.",
-                "实验室设置已恢复。重启 TikTok 后生效。");
+                "LIVE 观众范围");
+        table.put("LIVEs from accounts you don't follow leave the stories tray. LIVEs from accounts you follow stay.",
+                "你未关注账号的直播 (LIVE) 会离开故事托盘。你关注账号的直播会保留.");
+        table.put("LIVEs only",
+                "仅直播 (LIVE)");
+        table.put("Lab data reset",
+                "实验室数据已重置");
+        table.put("Lab data reset with no undo",
+                "实验室数据已重置，无法撤销");
+        table.put("Lab overrides reset",
+                "实验室覆盖已重置");
+        table.put("Lab settings put back",
+                "实验室设置已恢复");
         table.put("Language",
                 "语言");
+        table.put("Large",
+                "大");
         table.put("Larger (1.25x)",
                 "更大 (1.25x)");
         table.put("Last change put back. Restart TikTok to apply all changes.",
-                "已恢复上次更改。重启 TikTok 后全部生效。");
+                "上次更改已放回。重新启动 TikTok 以应用所有更改.");
         table.put("Last change put back. The Feature Gate Lab rules were for another TikTok version and were left out. Restart TikTok to apply all changes.",
-                "已恢复上次更改。功能门控实验室规则属于另一个 TikTok 版本，已跳过。重启 TikTok 后全部生效。");
+                "上次更改已放回。功能门实验室规则适用于另一个 TikTok 版本，因此被排除在外。重新启动 TikTok 以应用所有更改.");
         table.put("Last original value",
-                "上次原始值");
+                "最后原始值");
         table.put("Last recording: %1$d gates.",
-                "上次记录：%1$d 个门控。");
+                "最后记录：%1$d 门.");
         table.put("Last recording: 1 gate.",
-                "上次记录：1 个门控。");
+                "最后记录：1 个门.");
+        table.put("Latency",
+                "延迟");
+        table.put("Latency %1$s s",
+                "延迟 %1$s 秒");
         table.put("Later",
-                "稍后");
+                "后来");
+        table.put("Latest first on Following",
+                "“正在关注”最新优先");
+        table.put("Latest time",
+                "最晚时间");
         table.put("Layout",
                 "布局");
+        table.put("Layout not recorded. Try again from Diagnostics.",
+                "未记录布局，请从“诊断”重试.");
+        table.put("Layout recorded. Export the report to send it.",
+                "已记录布局，导出报告即可发送.");
         table.put("Layout, search, profile and system",
-                "布局、搜索、主页和系统");
+                "布局、搜索、配置文件和系统");
+        table.put("Least liked first",
+                "点赞最少的在前");
+        table.put("Least viewed first",
+                "播放最少的在前");
+        table.put("Leave TikTok",
+                "离开 TikTok");
+        table.put("Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.",
+                "某一项留空即显示 TikTok 的原始内容。只有这部手机会显示这些值，不会向 TikTok 发送任何内容.");
+        table.put("Leave after no touch",
+                "无触摸时离开");
         table.put("Leave maximum empty to keep it unlimited.",
-                "上限留空表示不限制。");
+                "将最大数量留空以保持无限.");
+        table.put("Leave out of the Inbox badge",
+                "不计入收件箱角标");
         table.put("Leave out the interest picker, the language and gender questions, the creators to follow, the swipe up tutorial and TikTok's notification page when TikTok runs its setup. Consent, age and sign-in screens still show.",
-                "TikTok 首次运行引导时，跳过兴趣选择、语言和性别问题、推荐关注、上滑教程和通知页。同意、年龄和登录页仍会显示。");
+                "省略兴趣选择器、语言和性别问题、要关注的创建者、向上滑动教程以及 TikTok 运行其设置时 TikTok 的通知页面。同意、年龄和登录屏幕仍然显示.");
         table.put("Leave the sound out of the saved video. Save the sound as well still writes the sound file beside it if you want both.",
-                "保存视频时不带声音。如果两者都要，“同时保存声音”仍会把声音文件保存在视频旁。");
+                "保存视频时不包含声音。如果还需要单独的声音文件，“也保存声音”仍会把它写在视频旁边.");
         table.put("Leave when TikTok says time is up",
-                "TikTok 提示时间到时离开");
+                "当 TikTok 说时间到时离开");
+        table.put("Left",
+                "左侧");
+        table.put("Left TikTok after no touch",
+                "因无触摸已离开 TikTok");
         table.put("Left edge strip",
                 "左边缘条");
         table.put("Length and views per like",
-                "时长和每次点赞观看次数");
+                "每个点赞的长度和观看次数");
         table.put("Less than a minute left",
                 "还剩不到一分钟");
+        table.put("Let a LIVE fill the screen up to the top edge. The status bar comes back when you leave the LIVE. Swipe down from the top to peek at it.",
+                "让 LIVE 填充屏幕直至顶部边缘。当你离开 LIVE 时，状态栏会返回。从顶部向下滑动即可查看.");
     }
 
-    private static void fill16(Map<String, String> table) {
-        table.put("Let a LIVE fill the screen up to the top edge. The status bar comes back when you leave the LIVE. Swipe down from the top to peek at it.",
-                "让 LIVE 画面延伸到屏幕顶部。离开 LIVE 时状态栏恢复。从顶部下滑可临时查看。");
+    private static void fill25(Map<String, String> table) {
         table.put("Let a LIVE reach the top edge with the clock and status icons over it, instead of a black strip. Hide the status bar in LIVE rooms takes them away instead.",
-                "让 LIVE 延伸到顶部边缘，并让时钟和状态图标显示在画面上，而不是留下黑条。“隐藏 LIVE 房间的状态栏”会改为隐藏这些图标。");
-        table.put("Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.",
-                "让评论、转发附注和你的简介超过 TikTok 客户端的长度限制。TikTok 服务器仍可能拒绝过长内容。");
+                "让 LIVE 延伸到顶部边缘，并让时钟和状态图标显示在画面上，而不是留下黑条。“隐藏 LIVE 房间的状态栏”会改为隐藏这些图标.");
+        table.put("Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.",
+                "让评论、转发附言和个人简介超过 TikTok 应用的长度上限，并让文案带上比上限更多的话题标签。TikTok 的服务器仍可能拒绝过长的文字或话题标签太多的帖子.");
+        table.put("Let other apps play until a video starts",
+                "在视频开始播放前不打断其他应用");
         table.put("Let screenshots, screen recording and Circle to Search work on TikTok again. Restart TikTok to apply this.",
-                "让截图、录屏和圈选即搜在 TikTok 上恢复可用。重启 TikTok 后生效。");
+                "让屏幕截图、屏幕录制和圈搜索再次在 TikTok 上运行。重新启动 TikTok 以应用此操作.");
         table.put("Let the Offline videos menu use your own limit instead of TikTok's fixed one. Restart TikTok to apply this.",
-                "让“离线视频”菜单使用你自己的上限，而不是 TikTok 的固定值。重启 TikTok 后生效。");
+                "让离线视频菜单使用你自己的限制，而不是 TikTok 的固定限制。重新启动 TikTok 以应用此操作.");
+        table.put("Let the host see you",
+                "让主播看到你");
         table.put("Let the last video finish",
-                "让最后一个视频播完");
+                "让最后一个视频结束吧");
         table.put("Let the video reach the bottom of the screen on the main feed and show the tabs over it with no bar behind them.",
-                "让主信息流的视频延伸到屏幕底部，标签页直接叠在视频上，背后没有横条。");
-        table.put("Let the video reach the top of the screen on the main feed, with the clock and status icons over it. The tabs at the top stay where they are.",
-                "让主信息流的视频延伸到屏幕顶部，时钟和状态图标叠加在画面上。顶部标签页位置不变。");
+                "让视频到达主信息流的屏幕底部，并在其上方显示选项卡，且后面没有任何栏.");
+        table.put("Let the video reach the top of the screen, with the clock and status icons over it. Works on the main feed and on videos you open from search, a profile or your Liked and Favorites. The tabs at the top stay where they are.",
+                "让视频延伸到屏幕顶部，并在其上方显示时钟和状态图标。适用于主信息流，以及你从搜索、个人主页或你的“喜欢”和“收藏”中打开的视频。顶部的选项卡保持在原来的位置.");
+        table.put("Lets Home's Community grid and other pages that stop above the tabs run on under the see-through bar, so they show through it in place of the black or white band. Their last row still scrolls up clear of the tabs. Needs See-through bottom bar.",
+                "让首页的社区网格和其他停在标签上方的页面延伸到透明底栏下面，透过底栏显示出来，而不是黑色或白色的色带。最后一行仍可滚动到标签上方。需要透明底栏.");
+        table.put("Letting the host see you",
+                "正在让主播看到你");
         table.put("Licenses",
                 "许可证");
         table.put("Lift text length limits",
                 "解除文本长度限制");
+        table.put("Lifts spoken captions above TikTok's spot while the phone is sideways. Use 0 for TikTok's spot, or up to %1$d.",
+                "手机横置时，把语音字幕抬到 TikTok 的位置之上。填 0 使用 TikTok 的位置，最高 %1$d.");
+        table.put("Lifts spoken captions above TikTok's spot while the phone is upright. Use 0 for TikTok's spot, or up to %1$d.",
+                "手机竖直时，把语音字幕抬到 TikTok 的位置之上。填 0 使用 TikTok 的位置，最高 %1$d.");
+        table.put("Lifts the app's limit on pinned chats in the Inbox, usually 5, so you can pin more.",
+                "取消应用对收件箱置顶聊天的数量限制，通常为 5 个，让你可以置顶更多.");
+        table.put("Lifts the kept caption above its usual spot in Clear display. Use 0 for the usual spot, or up to %1$d.",
+                "显示清晰时，把保留的字幕抬到通常位置之上。填 0 使用通常位置，最高 %1$d.");
+        table.put("Light",
+                "细");
+        table.put("Light gray",
+                "浅灰色");
+        table.put("Light the glass rim",
+                "点亮玻璃边缘");
+        table.put("Light the main feed's glass pill from the top left, so its rim shines on the curve facing the light and stays faint where it turns away, in place of the plain bright line along the top. Needs Liquid glass look and Android 13 and up.",
+                "从左上方照亮主信息流的玻璃药丸，让边缘在朝向光线的弧角处闪亮，在背光处保持暗淡，取代顶部那条普通的亮线。需要液态玻璃外观和 Android 13 及以上版本.");
         table.put("Like",
-                "点赞");
+                "喜欢");
+        table.put("Like color",
+                "点赞颜色");
+        table.put("Like or unlike the video",
+                "喜欢或取消喜欢视频");
         table.put("Like the video",
-                "点赞视频");
+                "喜欢视频");
         table.put("Liked videos",
                 "喜欢的视频");
+        table.put("Liked videos (%1$s)",
+                "点赞的视频 (%1$s)");
+        table.put("Likes",
+                "获赞");
         table.put("Likes aren't available for this video",
                 "此视频无法点赞");
+        table.put("Likes cleared",
+                "点赞已清除");
         table.put("Likes range",
-                "点赞数范围");
+                "喜欢范围");
+        table.put("Likes removed: %1$d",
+                "已取消点赞：%1$d");
+        table.put("Likes today: %1$d, follows: %2$d",
+                "今日点赞：%1$d，关注：%2$d");
         table.put("Limit background traffic",
                 "限制后台流量");
         table.put("Limits",
                 "限制");
+        table.put("Line them up over the right column",
+                "排在右侧栏上方");
         table.put("Link copied",
                 "链接已复制");
+        table.put("Link opened the usual way",
+                "已按常规方式打开链接");
         table.put("Links",
-                "链接");
+                "友情链接");
         table.put("Links in comments open",
                 "评论里的链接打开");
+        table.put("Links to other apps in bios",
+                "简介中指向其他应用的链接");
+        table.put("Liquid glass look",
+                "液态玻璃外观");
+        table.put("Liquid glass when held",
+                "按住时呈现液态玻璃");
+        table.put("List export file type",
+                "导出列表的文件类型");
+        table.put("Listen for your name",
+                "收听你的名字");
+        table.put("Lists the people kept and when TikTok showed them as active, newest first.",
+                "列出已保留的人以及 TikTok 显示他们活跃的时间，最新的在前.");
+        table.put("Lists the videos you watch on this phone, with who posted each one and its caption. It stays on your phone.",
+                "列出你在这部手机上看过的视频，以及发布者和说明。列表只保存在你的手机上.");
+        table.put("Lite mode",
+                "轻量模式");
         table.put("Live photo clip",
-                "实况照片片段");
+                "现场照片剪辑");
         table.put("Live photo clip saved to %1$s",
-                "实况照片片段已保存到 %1$s");
+                "实时照片剪辑保存至 %1$s");
         table.put("Live photo clips: %1$s",
-                "实况照片片段：%1$s");
+                "实时照片剪辑：%1$s");
         table.put("Load more",
                 "加载更多");
         table.put("Loaded current values. Loading all known gates…",
-                "已加载当前值。正在加载所有已知门控…");
-        table.put("Loaded values are still being read. Try again in a moment.",
-                "仍在读取加载的值。稍后请重试。");
+                "加载当前值。正在加载所有已知的门…");
         table.put("Loaded-value file export failed",
-                "数值文件导出失败");
+                "加载值文件导出失败");
         table.put("Loading cancelled. The list is incomplete.",
-                "加载已取消。该列表不完整。");
+                "加载已取消。该列表不完整.");
+        table.put("Loading episodes",
+                "正在加载剧集");
         table.put("Loading gates…",
-                "正在加载门控…");
-        table.put("Loading page %1$s...",
-                "正在加载第 %1$s 页…");
+                "装载门…");
+        table.put("Loading more of the list",
+                "正在加载更多列表内容");
+        table.put("Loading page %1$s…",
+                "正在加载页面%1$s…");
+        table.put("Loading replies, %1$d of %2$d",
+                "正在加载回复，%1$d/%2$d");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Loading the gate list and TikTok's current values…",
-                "正在加载门控列表和 TikTok 的当前值…");
+                "正在加载门列表和 TikTok 的当前值…");
+        table.put("Loading the profile's posts",
+                "正在加载该个人资料的帖子");
+        table.put("Loading your comments",
+                "正在加载你的评论");
+        table.put("Local edits on other profiles",
+                "在别人的主页上做本机修改");
         table.put("Local profile counts",
-                "本地主页计数");
+                "本地档案计数");
         table.put("Local verified badge",
-                "本地认证徽章");
+                "本地验证徽章");
         table.put("Location-tagged videos",
                 "带位置标签的视频");
         table.put("Lock TikTok",
                 "锁定TikTok");
         table.put("Lock again after",
-                "多久后重新锁定");
+                "之后再次锁定");
         table.put("Lock the feed",
                 "锁定信息流");
+        table.put("Lock the feed at set times",
+                "在设定时间锁定信息流");
         table.put("Lock the hold speed with a pull down",
-                "用下拉锁定按住播放速度");
+                "通过下拉锁定保持速度");
         table.put("Lock today's budget",
                 "锁定今天的预算");
+        table.put("Locked",
+                "已锁定");
+        table.put("Locked all week",
+                "整周锁定");
+        table.put("Locked now, until %1$s",
+                "现已锁定，直到 %1$s");
         table.put("Log diagnostics",
-                "记录诊断");
+                "日志诊断");
         table.put("Log diagnostics for 15 minutes",
                 "记录诊断 15 分钟");
+        table.put("Log out",
+                "退出登录");
         table.put("Logging diagnostics until %1$s",
                 "记录诊断直到 %1$s");
         table.put("Logging until %1$s. Tap to stop now.",
-                "记录到 %1$s。点按可立即停止。");
-        table.put("Logging, hook status and reports",
-                "日志、Hook 状态和报告");
+                "记录直到 %1$s。点击立即停止.");
         table.put("Logs for 15 minutes, then stops on its own. Restarting TikTok doesn't move the end, and the switch above stays as you set it.",
-                "记录 15 分钟后自动停止。重启 TikTok 不会改变结束时间，上面的开关保持你设置的状态。");
+                "记录 15 分钟，然后自行停止。重新启动 TikTok 不会移动结尾，并且上面的开关保持你设置的状态.");
         table.put("Long press",
                 "长按");
+        table.put("Long press on For You opens my watch history",
+                "长按“为你推荐”打开我的观看历史");
+        table.put("Long press on Profile opens my watch history",
+                "长按“个人主页”打开我的观看历史");
         table.put("Long-press Home for Metra settings",
-                "长按“首页”打开 Metra 设置");
-        table.put("Long-press a bio to copy it. A profile's share sheet gets buttons that copy its username and user ID, and a video's share sheet one that copies the video ID.",
-                "长按简介即可复制。主页分享面板会添加复制用户名和用户 ID 的按钮，视频分享面板会添加复制视频 ID 的按钮。");
+                "长按 Home 进行 Metra 设置");
+        table.put("Long-press Inbox for read receipts",
+                "长按收件箱切换已读回执");
+        table.put("Long-press Profile for Activity center",
+                "长按“个人主页”打开活动中心");
+        table.put("Long-press Profile for Watch history",
+                "长按“个人主页”打开观看历史");
+        table.put("Long-press Profile to switch accounts",
+                "长按“个人主页”切换账号");
+        table.put("Long-press a bio to copy it. A profile's share sheet gets buttons that copy its username and user ID, and a video's share sheet one that copies the video ID. On a LIVE profile card, long-press the name, username or bio to copy it, or tap the copy mark by the username.",
+                "长按个人简介即可复制它。配置文件的共享表有复制其用户名和用户 ID 的按钮，视频的共享表有复制视频 ID 的按钮在 LIVE 个人资料卡上，长按名称、用户名或简介即可复制，也可点按用户名旁的复制标记.");
         table.put("Long-press menu on every post",
-                "每个帖子的长按菜单");
+                "在每个帖子上长按菜单");
+        table.put("Longest first",
+                "最长的在前");
+        table.put("Look",
+                "外观");
+        table.put("Look up a commenter's country",
+                "查询评论者的国家/地区");
         table.put("Looking for apps",
-                "正在寻找应用");
+                "寻找应用程序");
+        table.put("Looking up the song",
+                "正在查找歌曲");
         table.put("Loop a story",
-                "循环播放日常");
+                "循环播放一个故事");
+        table.put("Lower, near the bottom",
+                "更低，靠近底部");
         table.put("Lowest",
                 "最低");
-        table.put("MENUS",
-                "MENUS");
+        table.put("Lynx text color",
+                "Lynx 文字颜色");
+        table.put("MP3 (.mp3), plays anywhere",
+                "MP3 (.mp3)，随处可播放");
+        table.put("MP3 didn't work. Saving TikTok's own file.",
+                "MP3 无法使用，将保存 TikTok 的原文件.");
+        table.put("Make a sticker from a photo",
+                "用照片制作贴纸");
         table.put("Make it yours.",
-                "随心设置。");
+                "随心设置.");
+        table.put("Make sticker",
+                "制作贴纸");
+        table.put("Make the controls invisible",
+                "让控件隐形");
         table.put("Make the native action available. It starts only when you choose it.",
                 "恢复显示原生活动。只有你选择它时才会执行。");
         table.put("Makes TikTok see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make TikTok keep your current region. Restart TikTok to see the change.",
-                "让 TikTok 把你选择的国家和运营商当作 SIM 信息。你的 IP 地址、账户历史和语言都不变，其中任何一项都可能让 TikTok 保持当前地区。重启 TikTok 后生效。");
+                "使 TikTok 查看你选择作为 SIM 卡的国家/地区和运营商。你的 IP 地址、账号历史记录和语言不会改变，其中任何一项都可以使 TikTok 保留你当前的地区。重新启动 TikTok 以查看更改.");
         table.put("Makes TikTok see the country you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make TikTok keep your current region. Restart TikTok to see the change.",
-                "让 TikTok 把你选择的国家当作 SIM 信息。你的 IP 地址、账户历史和语言都不变，其中任何一项都可能让 TikTok 保持当前地区。重启 TikTok 后生效。");
+                "使 TikTok 看到你选择作为 SIM 卡的国家/地区。你的 IP 地址、账号历史记录和语言不会改变，其中任何一项都可以使 TikTok 保留你当前的地区。重新启动 TikTok 以查看更改.");
+        table.put("Makes TikTok's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart TikTok to see the change.",
+                "把 TikTok 的整个界面缩小，文字和按钮一起变小，屏幕上能放下更多内容。100 表示保持原样。重新启动 TikTok 以查看更改.");
         table.put("Makes the heart easier to tap by using the empty space around it. The icon and spacing look the same, and Reply and other buttons keep their own space.",
-                "利用爱心周围的空白区域让它更容易点中。图标和间距看起来不变，“回复”等按钮保持原有空间。");
+                "利用心脏周围的空白空间，使心脏更容易被敲击。图标和间距看起来相同，“回复”和其他按钮保留自己的空间.");
         table.put("Making a video of the photos",
                 "将照片制作成视频");
+        table.put("Making your sticker",
+                "正在制作贴纸");
+        table.put("Manage posts",
+                "管理作品");
         table.put("Manage topics",
                 "管理主题");
-    }
-
-    private static void fill17(Map<String, String> table) {
         table.put("Manager",
-                "管理器");
+                "经理");
+        table.put("Mark kept messages",
+                "标记保留的消息");
         table.put("Mark saved videos",
                 "标记已保存的视频");
         table.put("Marked as not interested",
                 "标记为不感兴趣");
+    }
+
+    private static void fill27(Map<String, String> table) {
+        table.put("Match TikTok",
+                "跟随 TikTok");
         table.put("Match locale and timezone to country",
                 "将区域设置和时区与国家/地区相匹配");
         table.put("Match region fields in requests",
-                "匹配请求中的区域字段");
+                "匹配请求中的地区字段");
         table.put("Match text stickers too",
                 "也匹配文字贴纸");
         table.put("Matches the rule: %1$s",
                 "匹配规则：%1$s");
+        table.put("Material You",
+                "Material You");
         table.put("Maximum",
                 "最大");
         table.put("Maximum post age",
-                "帖子最大时限");
+                "最高任职年龄");
         table.put("Maximum video length",
                 "最大视频长度");
         table.put("Maximum views per comment",
@@ -2174,38 +3423,58 @@ final class L10nTranslationsZh_Hans {
                 "每次点赞的最大观看次数");
         table.put("Media",
                 "媒体");
+        table.put("Media and storage",
+                "媒体和存储");
         table.put("Media config (VE)",
                 "媒体配置 (VE)");
         table.put("Media save",
                 "媒体保存");
+        table.put("Medium",
+                "中等");
+        table.put("Mentions",
+                "提及");
         table.put("Message",
-                "消息");
+                "留言");
         table.put("Message bubble colors, Inbox archive and sharing to more chats",
                 "消息气泡颜色、收件箱存档和分享到更多聊天");
+        table.put("Message search isn't on for this account",
+                "此账号未开启消息搜索");
+        table.put("Message text",
+                "消息内容");
+        table.put("Message title",
+                "消息标题");
         table.put("Messages, profiles and search still work.",
-                "消息、主页和搜索照常可用。");
+                "消息、个人资料和搜索仍然有效.");
         table.put("Metra",
                 "Metra");
+        table.put("Metra %1$s is out",
+                "Metra %1$s 已发布");
         table.put("Metra blocked TikTok's reports here. It hasn't confirmed that you stay off viewer lists.",
-                "Metra 在此拦截了 TikTok 的上报。尚未确认你已不在观看者名单中。");
+                "Metra 在此屏蔽了 TikTok 的报告。它尚未确认你是否不在观看者列表中.");
         table.put("Metra can't read the creator pattern %1$s",
-                "Metra 无法解析创作者模式 %1$s");
-        table.put("Metra hid a TikTok CAPTCHA. Turn off Hide CAPTCHA popups if something stops working.",
-                "Metra 隐藏了一个 TikTok 验证码。如果有功能失效，请关闭“隐藏验证码弹窗”。");
+                "Metra 无法读取创建者模式 %1$s");
         table.put("Metra is active",
-                "Metra 正在运行");
+                "Metra 处于活动状态");
         table.put("Metra is paused",
                 "Metra 已暂停");
         table.put("Metra is paused. Ghost mode isn't active.",
-                "Metra 已暂停。幽灵模式未启用。");
+                "Metra 已暂停。幽灵模式未激活.");
+        table.put("Metra language",
+                "Metra 语言");
+        table.put("Metra menu",
+                "Metra 菜单");
+        table.put("Metra menu in the small window",
+                "小窗口中的 Metra 菜单");
         table.put("Metra turns back on when TikTok restarts.",
-                "TikTok 重启后 Metra 会恢复。");
+                "当 TikTok 重新启动时，Metra 将重新打开.");
         table.put("Metra's downloader doesn't fill this in, so it's kept as typed: %1$s",
-                "Metra 下载器不会填写此部分，因此保留原样：%1$s");
+                "Metra 的下载器不会填写此内容，因此它保留为键入的内容：%1$s");
         table.put("Metra's downloader: %1$s",
                 "Metra 的下载器：%1$s");
+        table.put("Metra's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.",
+                "Metra 菜单可以切换直播画质、录制、复制主播的用户名、分享 LIVE 并设置录制画质。在 Android 14 或更高版本上，分享面板也有记录.");
         table.put("Metra's switches are paused. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.",
-                "Metra 的开关已暂停。你的设置仍会保存。打补丁时所做的更改（如应用名称或图标）不受影响。");
+                "Metra 的开关已暂停。你的设置将保持保存。修补时所做的更改（例如应用程序的名称或图标）将保留.");
         table.put("Microphone in use",
                 "麦克风正在使用中");
         table.put("Mini dramas",
@@ -2217,13 +3486,21 @@ final class L10nTranslationsZh_Hans {
         table.put("More hashtags per post",
                 "每个帖子有更多主题标签");
         table.put("More items are available.",
-                "还有更多项目可用。");
+                "还有更多商品可供选择.");
         table.put("More opens the comments",
-                "点“更多”打开评论");
+                "更多打开评论");
         table.put("More options",
                 "更多选择");
+        table.put("More see-through",
+                "更透明");
         table.put("More than %1$d comments were loaded, so the rest aren't in the file.",
-                "已加载的评论超过 %1$d 条，其余未包含在文件中。");
+                "已加载超过 %1$d 注释，因此其余注释不在文件中.");
+        table.put("Most liked first",
+                "点赞最多的在前");
+        table.put("Most see-through",
+                "最透明");
+        table.put("Most viewed first",
+                "播放最多的在前");
         table.put("Move down",
                 "下移");
         table.put("Move left",
@@ -2231,308 +3508,512 @@ final class L10nTranslationsZh_Hans {
         table.put("Move right",
                 "向右移动");
         table.put("Move to the next video when the current one ends. Pauses, open dialogs and screen-time holds stop it. Restart TikTok to apply this.",
-                "当前视频结束时播放下一个。暂停、打开的对话框和屏幕时间锁定会阻止它。重启 TikTok 后生效。");
+                "当前视频结束后移至下一个视频。暂停、打开对话框和屏幕时间保持都会阻止它。重新启动 TikTok 以应用此操作.");
         table.put("Move up",
                 "向上移动");
+        table.put("Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.",
+                "让“动态文字”的颜色在视频按钮下方的计数上流动，也在主页作品网格的播放量上流动.");
+        table.put("Moves Animated text's colors along the counts under a video's buttons.",
+                "让“动态文字”的颜色在视频按钮下方的计数上流动.");
+        table.put("Moves Animated text's colors along the text of comments too.",
+                "让“动态文字”的颜色也在评论的文字上流动.");
+        table.put("Moves Animated text's colors along the view counts on profile grids.",
+                "让“动态文字”的颜色在主页作品网格的播放量上流动.");
+    }
+
+    private static void fill28(Map<String, String> table) {
+        table.put("Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still.",
+                "让颜色在这些设置的行标题上流动，也在你个人主页顶部的名字和 @username 上流动。手机的动画关闭时，颜色保持静止.");
+        table.put("Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.",
+                "让颜色在这些设置的行标题上流动。手机的动画关闭时，颜色保持静止.");
+        table.put("Moves the country and the post date off the creator's row onto a line of their own below the caption.",
+                "将国家和发布日期从创作者那一行移到说明文字下方单独的一行.");
+        table.put("Music",
+                "音乐");
         table.put("Music disc",
                 "音乐唱片");
         table.put("Mute feed videos",
-                "静音信息流视频");
+                "将信息流视频静音");
         table.put("Muted",
                 "静音");
+        table.put("My likes on this phone",
+                "我在这部手机上的点赞");
+        table.put("My watch history",
+                "我的观看历史");
+        table.put("Name copied",
+                "名称已复制");
+        table.put("Names to listen for",
+                "要留意的名字");
         table.put("Nearby",
                 "附近");
+        table.put("Needs Android 13 or newer.",
+                "需要 Android 13 或更高版本.");
+        table.put("Network error. %1$d removed, %2$d skipped.",
+                "网络错误。已移除 %1$d 项，跳过 %2$d 项.");
+        table.put("Network error. %1$d removed.",
+                "网络错误。已移除 %1$d 项.");
+        table.put("Network error. %1$d unfollowed.",
+                "网络错误。已取消关注 %1$d 个.");
         table.put("Network proxy",
                 "网络代理");
         table.put("Never from these countries",
-                "绝不匹配这些国家");
+                "从来没有来自这些国家");
         table.put("New comment emoji",
                 "新评论表情符号");
         table.put("New device identity",
                 "新设备身份");
+        table.put("New style 1",
+                "新样式 1");
+        table.put("New style 2",
+                "新样式 2");
         table.put("New value",
-                "新值");
+                "新价值");
+        table.put("Newer than %1$s",
+                "晚于 %1$s");
+        table.put("Newer than a date",
+                "晚于某个日期");
+        table.put("Newest first",
+                "最新的在前");
+        table.put("Newest likes",
+                "最新的喜欢");
+        table.put("Newest saves",
+                "最新的收藏");
+        table.put("Next LIVE",
+                "下一个LIVE");
+        table.put("Next lock starts %1$s",
+                "下次锁定开始于 %1$s");
         table.put("Next message: today at %1$s.",
-                "下一条消息：今天 %1$s。");
+                "下一条消息：今天在 %1$s.");
         table.put("Next message: tomorrow at %1$s.",
-                "下一条消息：明天 %1$s。");
+                "下一条消息：明天，地址：%1$s.");
+        table.put("Next video",
+                "下一个视频");
         table.put("No",
                 "否");
+        table.put("No LIVE found to share. Reopen the LIVE.",
+                "未找到可分享的 LIVE，请重新打开 LIVE.");
+        table.put("No LIVE found. Reopen the LIVE.",
+                "未找到 LIVE，请重新打开 LIVE.");
+        table.put("No Wi-Fi for 30 minutes. Save again on Wi-Fi.",
+                "30 分钟内没有 Wi-Fi，请连上 Wi-Fi 后再保存.");
+        table.put("No accounts are showing in this list",
+                "此列表中没有显示任何帐户");
         table.put("No app on this phone opens that file",
                 "此手机上没有应用程序可以打开该文件");
         table.put("No app on this phone opens web links",
                 "此手机上的应用程序无法打开网络链接");
         table.put("No apps match this search",
                 "没有与此搜索匹配的应用");
+        table.put("No badge picture is kept",
+                "没有保存徽章图片");
+        table.put("No changes since %1$s",
+                "自 %1$s 以来没有变化");
         table.put("No chat with @%1$s turned up on this account. Open your chat with them once, then try again.",
-                "此账户上没有找到与 @%1$s 的会话。请先打开一次与对方的会话，请重试。");
-        table.put("No cleared videos fit the current history limits.",
-                "已清除的视频都不符合当前的历史限制。");
-    }
-
-    private static void fill18(Map<String, String> table) {
+                "此账号未显示与@%1$s 的聊天记录。打开与他们的聊天一次，然后重试.");
+        table.put("No clean copy yet. Saved the watermarked one to %1$s",
+                "暂无无水印版本，已保存带水印版到 %1$s");
+        table.put("No cleared videos fit the current history limits",
+                "没有已清除的视频符合当前历史记录限制");
         table.put("No comments are loaded to export yet.",
-                "尚未加载要导出的评论。");
+                "尚未加载要导出的评论.");
+        table.put("No comments to show",
+                "没有可显示的评论");
         table.put("No creator to block on this video",
-                "此视频没有可屏蔽的创作者");
+                "没有创作者可以屏蔽该视频");
         table.put("No creator to hide on this video",
                 "此视频没有可隐藏的创作者");
         table.put("No creators are hidden yet. Hide one from a video, or add a handle above.",
-                "还没有隐藏的创作者。从视频中隐藏一位，或在上方添加句柄。");
+                "尚未隐藏任何创作者。从视频中隐藏一个手柄，或在上面添加一个手柄.");
         table.put("No current value",
                 "无当前值");
         table.put("No current value and no active override",
                 "无当前值且无有效覆盖");
         table.put("No delay",
                 "无延迟");
+        table.put("No emoji font is imported",
+                "没有导入表情字体");
+        table.put("No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.",
+                "视频上不显示眼睛图标。双击 LIVE 即可让主播看到你，你打开的下一个 LIVE 会再次隐藏你。需要开启隐身观看 LIVE.");
+        table.put("No folder picker here. Type the folder in the row.",
+                "此处没有文件夹选择器，请在该行中输入文件夹.");
         table.put("No font is imported",
                 "没有导入字体");
+        table.put("No full file at this quality, so TikTok saves it",
+                "此画质没有完整文件，改由 TikTok 保存");
+        table.put("No full file for this video. Try again later.",
+                "此视频没有完整文件，请稍后再试.");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("No gate data is available. Refresh values from the menu to try again.",
-                "没有可用的门控数据。请从菜单刷新数值后重试。");
+                "没有可用的门数据。从菜单中刷新值以重试.");
         table.put("No gate reads were recorded. Use a TikTok feature while recording.",
-                "没有记录到门控读取。录制期间请使用 TikTok 功能。");
+                "没有记录门读数。录音时使用 TikTok 功能.");
         table.put("No gates match this filter.",
-                "没有门控匹配此筛选。");
+                "没有门与此过滤器匹配.");
         table.put("No gates match this search and filter.",
-                "没有门控匹配此搜索和筛选。");
+                "没有门与此搜索和过滤器匹配.");
+        table.put("No group chat named %1$s turned up on this account. Open your Inbox once so TikTok loads it, then try again.",
+                "此账号中未找到名为 %1$s 的群聊。请先打开一次收件箱让 TikTok 加载它，然后重试.");
         table.put("No hidden creators match this search. Clear the search to see them all.",
-                "没有隐藏的创作者与此搜索匹配。清除搜索即可查看全部内容。");
+                "没有隐藏的创作者与此搜索匹配。清除搜索即可查看全部内容.");
         table.put("No limit",
                 "无限制");
+        table.put("No link to send, so TikTok saves it instead",
+                "没有可发送的链接，改由 TikTok 保存");
         table.put("No matching comments. Try a different word, or clear the search with the X in the box.",
-                "没有匹配的评论。尝试使用不同的单词，或使用框中的 X 清除搜索。");
+                "没有匹配的评论。尝试使用不同的单词，或使用框中的 X 清除搜索.");
         table.put("No matching countries. Try a country name or a two-letter code.",
-                "没有匹配的国家/地区。尝试使用国家/地区名称或两个字母的代码。");
+                "没有匹配的国家/地区。尝试使用国家/地区名称或两个字母的代码.");
         table.put("No matching diagnostics found",
                 "未找到匹配的诊断");
         table.put("No matching settings",
                 "没有匹配的设置");
+        table.put("No original photos, so TikTok saves it instead",
+                "没有原始照片，改由 TikTok 保存");
         table.put("No other app takes shared text",
-                "没有其他应用接收分享的文本");
+                "没有其他应用程序接受共享文本");
+        table.put("No picture from this LIVE yet",
+                "此 LIVE 暂无画面");
         table.put("No popups have been seen yet",
                 "尚未看到弹出窗口");
         table.put("No preset selected. Choose a preset above.",
-                "未选择预设。选择上面的预设。");
-        table.put("No presets have been reviewed for TikTok %1$s yet",
-                "尚未审核 TikTok %1$s 的预设");
+                "未选择预设。选择上面的预设.");
         table.put("No profile shortcuts have been seen yet",
                 "尚未看到个人资料快捷方式");
         table.put("No recording yet. Start one, use a feature, then return here.",
-                "还没有记录。先开始一次，使用一些功能，然后回到这里。");
+                "还没有录音。启动一个，使用一项功能，然后返回此处.");
+        table.put("No reviewed presets for TikTok %1$s yet",
+                "TikTok %1$s 暂无已审核的预设");
         table.put("No rule matches this text.",
-                "没有规则与此文本匹配。");
+                "没有规则与此文本匹配.");
         table.put("No rules yet, so nothing would match.",
-                "还没有规则，所以没有任何内容可以匹配。");
+                "还没有规则，所以没有任何内容可以匹配.");
+        table.put("No search tabs have been seen yet",
+                "尚未看到搜索标签");
         table.put("No seen videos recorded yet.",
-                "还没有看过的视频记录。");
+                "尚未录制任何看过的视频.");
         table.put("No share actions have been seen yet",
-                "还没有看到分享操作");
+                "尚未看到任何分享行动");
         table.put("No share actions match this search",
                 "没有与此搜索匹配的分享操作");
         table.put("No sound to block on this video",
                 "该视频没有可屏蔽的声音");
+        table.put("No sticker could be saved. Try again.",
+                "没有贴纸保存成功，请重试.");
+        table.put("No stream found to record. Reopen the LIVE.",
+                "未找到可录制的直播流，请重新打开 LIVE.");
         table.put("No suggested accounts to clear",
-                "没有要清除的推荐账户");
+                "没有要清除的建议账号");
+        table.put("No text",
+                "无文字");
+        table.put("No video saved. The original photos are missing.",
+                "未保存视频，缺少原始照片.");
         table.put("No video selected. Open a video first.",
-                "未选择视频。先打开一个视频。");
+                "未选择视频。先打开一个视频.");
+        table.put("No videos match",
+                "没有匹配的视频");
+        table.put("Nobody follows this account yet",
+                "还没有人关注这个帐户");
         table.put("Nobody was signed in to TikTok. Sign in, and it tries again at %1$s.",
-                "没有账户登录 TikTok。登录后会在 %1$s 重试。");
+                "没有人登录 TikTok。登录后，它会在 %1$s 处再次尝试.");
+        table.put("None",
+                "无");
         table.put("None of the photos could be saved. Try again.",
-                "所有照片都无法保存。请重试。");
+                "所有照片都无法保存。再试一次.");
         table.put("None of the picked videos could be saved. Try again.",
-                "所选视频均无法保存。请重试。");
-        table.put("None of these gates had an override to reset.",
-                "这些门控都没有可重置的覆盖。");
-        table.put("None of these gates takes a true or false value.",
-                "这些门控都不接受 true 或 false 值。");
+                "所选视频均无法保存。再试一次.");
+        table.put("None of these gates had an override to reset",
+                "这些门都没有可重置的覆盖");
+        table.put("None of these gates takes a true or false value",
+                "这些门都不采用 true 或 false 值");
         table.put("None recorded",
                 "没有记录");
         table.put("Normal",
                 "正常");
-        table.put("Normal-weight captions",
-                "正常粗细的字幕");
         table.put("Not a handle or id, so ignored: %1$s",
                 "不是句柄或 ID，因此被忽略：%1$s");
         table.put("Not a part Metra fills in, so it's kept as typed: %1$s",
                 "Metra 部分未填写，因此保持键入的状态：%1$s");
+        table.put("Not available on this TikTok version",
+                "此 TikTok 版本不支持");
         table.put("Not blocked",
-                "未屏蔽");
+                "没有被阻止");
         table.put("Not interested in this video",
                 "对这个视频不感兴趣");
         table.put("Not read yet",
-                "尚未读取");
+                "尚未阅读");
         table.put("Not requested in this process yet",
                 "在此过程中尚未请求");
         table.put("Not saved yet",
                 "尚未保存");
+        table.put("Not saved. The file wasn't a playable video.",
+                "未保存。该文件不是可播放的视频.");
         table.put("Not seen",
-                "未看过");
+                "没见过");
         table.put("Not seen yet",
-                "还没看过");
-        table.put("Not sent",
-                "未发送");
+                "还没见过");
         table.put("Nothing has been checked yet, so there's nothing to report.",
-                "还没有检查过任何内容，因此没有可报告的内容。");
+                "尚未检查任何内容，因此没有任何可报告的内容.");
+        table.put("Nothing has been kept",
+                "没有保留任何消息");
         table.put("Nothing has been looked up yet. Use the app for a moment, then come back.",
-                "还没有查询过任何内容。请先用一会儿应用，再回来。");
+                "还没有查到什么。使用该应用程序一会儿，然后再回来.");
         table.put("Nothing hidden.",
-                "没有隐藏任何内容。");
+                "没有什么隐藏的.");
         table.put("Nothing is dimmed.",
                 "没有内容变暗。");
         table.put("Nothing is playing to seek",
-                "没有正在播放的视频可供跳转");
-        table.put("Nothing is playing to speed up",
-                "没有正在播放的视频可供变速");
-        table.put("Nothing new was imported. %1$d already matched, %2$d unavailable, %3$d rejected.",
-                "没有导入新内容。%1$d 个已匹配，%2$d 个不可用，%3$d 个被拒绝。");
-        table.put("Nothing new was imported. %1$d already matched, %2$d unavailable, %3$d rejected. First rejection: %4$s",
-                "没有导入新内容。%1$d 个已匹配，%2$d 个不可用，%3$d 个被拒绝。第一次拒绝：%4$s");
-        table.put("Nothing on this page changes what TikTok does until they are on.",
-                "在开启它们之前，此页面上的任何内容都不会改变 TikTok 的行为。");
-        table.put("Nothing to undo yet.",
-                "还没有可撤销的操作。");
+                "没有什么是在玩寻求的");
     }
 
-    private static void fill19(Map<String, String> table) {
+    private static void fill30(Map<String, String> table) {
+        table.put("Nothing is playing to speed up",
+                "没有播放任何内容来加快速度");
+        table.put("Nothing is saving right now",
+                "目前没有正在保存的内容");
+        table.put("Nothing new was imported",
+                "没有导入任何新内容");
+        table.put("Nothing on this page changes what TikTok does until they are on.",
+                "在它们打开之前，此页面上的任何内容都不会改变 TikTok 的功能.");
+        table.put("Nothing recorded. Start, then leave settings.",
+                "未记录任何内容，请开始后退出设置.");
+        table.put("Nothing to remove",
+                "没有可移除的内容");
+        table.put("Nothing to undo yet.",
+                "还没有什么可以撤消的.");
         table.put("Nothing wakes them. They stay dimmed.",
                 "没有任何操作能唤醒它们，它们会一直保持变暗。");
         table.put("Nothing was recorded",
                 "没有记录任何内容");
-        table.put("Nothing was recorded because Metra settings were still open. Start again, then leave settings.",
-                "Metra 设置还开着，所以没有记录内容。请重新开始，然后离开设置。");
         table.put("Nothing was sent. Check the streak settings and try again.",
-                "没有发送任何内容。请检查连击设置后重试。");
+                "没有发送任何内容。检查条纹设置并重试.");
         table.put("Notices from this project and the ones it's built on",
                 "来自该项目及其构建基础的通知");
+        table.put("Notifications",
+                "通知");
         table.put("OK",
                 "好的");
         table.put("Off",
                 "关闭");
         table.put("Off forces the value to false, on forces it to true. Reset lets TikTok decide again.",
-                "关（off）强制为 false，开（on）强制为 true。重置让 TikTok 重新决定。");
+                "Off 强制将值设置为 false，on 强制将值设置为 true。重置让 TikTok 再次决定.");
+        table.put("Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.",
+                "点按前不会生效. 在下次启动时清除一次 TikTok 的数据,并给它新的 Android ID 和广告 ID,让它看到一部没见过的手机. 你会退出登录并丢失草稿. Metra 的设置会保留.");
+        table.put("Off, only its button closes it.",
+                "关闭后只能用它的按钮关闭.");
         table.put("Off. TikTok can report views and typing.",
-                "关闭。TikTok 可以上报观看和输入。");
+                "关闭。 TikTok 可以报告视图和输入.");
+        table.put("Off: this phone's speech recognition only hears the microphone. Turn this off and on to try again.",
+                "已关闭：这台手机的语音识别只能听到麦克风。关闭后再打开即可重试.");
+        table.put("Offer Audio only in LIVE quality",
+                "在 LIVE 画质中提供仅音频");
         table.put("Offer LIVE quality in more rooms",
-                "在更多直播间提供 LIVE 画质选项");
+                "在更多房间提供 LIVE 品质");
         table.put("Offer clear screen in every LIVE room",
-                "在每个 LIVE 直播间提供清屏");
+                "每个 LIVE 房间均提供清晰的屏幕");
+        table.put("Offer full screen in more LIVEs",
+                "在更多 LIVE 中提供全屏");
         table.put("Offline videos",
                 "离线视频");
         table.put("Offline videos limit",
                 "离线视频限制");
-        table.put("On",
-                "开");
-        table.put("On a one-photo post, Download video makes an MP4 with the post's sound and no TikTok logo or end card. On a post with several photos, Download asks if you want the originals or one video.",
-                "单图帖子用“下载视频”会生成带帖子原声的 MP4，没有 TikTok 水印或结尾卡。多图帖子用“下载”时，可选择保存原图或合成一个视频。");
+        table.put("Older than %1$s",
+                "早于 %1$s");
+        table.put("Older than a date",
+                "早于某个日期");
+        table.put("Oldest first",
+                "最早的在前");
+        table.put("On a one-photo post, Download video makes an MP4 with the post's sound and no TikTok logo or end card. On a post with several photos, Download asks if you want the originals or one video. A photo story saves as a video too.",
+                "在一张照片帖子中，下载视频会生成带有帖子声音的 MP4，但没有 TikTok 徽标或结束卡。在包含多张照片的帖子中，“下载”会询问你是否想要原件或一个视频。照片故事也会保存为视频.");
+        table.put("On a profile that keeps its followers or following list private, that count shows in yellow, so you can tell it's private before you tap it. Yours too.",
+                "如果某个主页把粉丝或关注列表设为私密，对应的数字会显示为黄色，点开之前你就能知道它是私密的。你自己的主页也一样.");
+        table.put("On long profile, Liked and sound grids, scrolling brings up a handle you can drag through what's loaded, plus Top, Back and End buttons. Back returns to where you were.",
+                "在较长的主页、喜欢和音乐网格上，滚动时会出现可拖动浏览已加载内容的手柄，以及“顶部”“返回”“末尾”按钮。“返回”会回到你之前的位置.");
         table.put("On mobile data",
-                "移动数据下");
+                "关于移动数据");
         table.put("On or off",
                 "打开或关闭");
+        table.put("On screen",
+                "屏幕上");
+        table.put("On the Discover tab, which TikTok shows in some regions, hide the trending hashtags, the banners and the tabs under the search box. The search box stays and works as before.",
+                "在 TikTok 部分地区显示的“发现”标签页上，隐藏热门话题标签、横幅和搜索框下方的标签页。搜索框保留，用法不变.");
         table.put("On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.",
-                "在“好友”标签页隐藏非互关账户（包括推荐账户）的帖子、转发和 LIVE。你自己的帖子保留。");
+                "在“好友”选项卡上，隐藏非相互关注账号（包括建议账号）的帖子、转发和直播。你自己的帖子会保留.");
+        table.put("On the main feed, a light tick each time the glass lens passes a tab, as it slides after a tap or under your finger. Needs Glass lens on the current tab.",
+                "在主信息流上，玻璃透镜每经过一个选项卡就轻震一下，无论是点按后滑动还是在手指下滑动。需要当前选项卡上的玻璃透镜.");
+        table.put("On the main feed, a raised bubble of glass sits behind the tab you're on and slides to the next tab you pick. Works on any bottom bar, with or without Liquid glass look.",
+                "在主信息流上，一个凸起的玻璃气泡位于你所在的选项卡后面，并滑到你选择的下一个选项卡。适用于任何底部栏，无论是否开启液态玻璃外观.");
+        table.put("On the main feed, hold a finger on the tabs and the glass lens slides under it and swells, the tab beneath it grows, and they wobble back when you let go. On Android 13 and up the tabs bend at the lens's edge and split into color, and with Blur the video behind the bar so does the video. Needs Glass lens on the current tab.",
+                "在主信息流上，手指按住选项卡，玻璃透镜会滑到手指下并鼓起，下面的选项卡会变大，松开后它们晃动着恢复原状。在 Android 13 及以上版本，选项卡会在透镜边缘弯曲并分出彩色光，开启模糊栏后面的视频时，视频也会这样。需要当前选项卡上的玻璃透镜.");
+        table.put("On the main feed, slide a finger along the tabs and the lens follows it. Let go and that tab opens. Taps and long presses work as before. Needs Glass lens on the current tab.",
+                "在主信息流上，手指沿选项卡滑动，透镜会跟着手指移动。松开手指就会打开那个选项卡。点按和长按照常使用。需要当前选项卡上的玻璃透镜.");
         table.put("On. Metra hasn't seen TikTok send any reports since it started.",
-                "开启。自启动以来，Metra 尚未看到 TikTok 发送任何上报。");
-        table.put("On. Restore puts back the feed setup you had before.",
-                "开启。“恢复”会还原你之前的信息流设置。");
+                "上。自启动以来，Metra 尚未看到 TikTok 发送任何报告.");
+        table.put("Once a day when TikTok opens, ask GitHub if a newer Metra is out and show a card when it is. The request carries your Metra version and nothing else.",
+                "每天打开 TikTok 时最多向 GitHub 询问一次是否有更新的 Metra，有的话显示一张卡片。请求中只带有你的 Metra 版本.");
         table.put("Once today's budget runs out, the hold stays and can't be dismissed. The budget settings are locked until the day starts over. Turn this off any time before the budget runs out.",
-                "今天的预算用完后，锁定状态保留且无法关闭。预算设置会锁定到新的一天开始。预算用完前你可以随时关闭此功能。");
+                "一旦今天的预算用完，保留将继续存在且无法撤销。预算设置将被锁定，直到新的一天开始。在预算用完之前随时关闭此功能.");
+        table.put("Once you stretch the comments over the whole screen with the expand button, they open that way on the next videos too, until you shrink them again.",
+                "用展开按钮把评论拉满整个屏幕后，接下来的视频也会这样打开评论，直到你再把它缩回去.");
         table.put("One area was checked and everything it needs is here.",
-                "已检查 1 个区域，它需要的内容都在这里。");
+                "检查了一个区域，所需的一切都在这里.");
+        table.put("One at a time",
+                "一次一个");
+        table.put("One isn't on TikTok anymore",
+                "有 1 个已不在 TikTok 上");
         table.put("One language code, like en or es. Comments and captions TikTok translates come out in this language instead of the app's. Leave it empty to keep TikTok's choice.",
-                "填一个语言代码，如 en 或 es。TikTok 翻译的评论和文案会以此语言显示，而不是应用语言。留空保持 TikTok 的选择。");
+                "一种语言代码，例如 en 或 es。评论和标题 TikTok 翻译为这种语言而不是应用程序的语言。将其留空以保留 TikTok 的选择.");
         table.put("One minute left",
                 "还剩一分钟");
         table.put("One more save waiting",
-                "还有 1 个保存任务在等待");
+                "又一保存等待");
         table.put("One of the quote marks in that list has nothing to close it, so the rest of the line reads as one phrase. Add the missing quote or take the stray one out.",
-                "列表中有一个引号没有配对，导致行内其余部分被当作一个短语。请补上缺失的引号，或删掉多余的引号。");
+                "该列表中的引号之一没有任何内容可以结束它，因此该行的其余部分读作一个短语。添加缺少的报价或删除杂散的报价.");
+        table.put("One per post",
+                "每个帖子一个");
         table.put("One picked",
-                "已选 1 项");
+                "一选一");
+        table.put("One speed from %1$s to %2$s, like 1.8, for the hold and its pull-down lock. It takes the place of the speed above. Leave empty to use that one.",
+                "一个从 %1$s 到 %2$s 的速度，例如 1.8，用于按住和下拉锁定。它会替代上面的速度。留空则使用上面的速度.");
         table.put("One value per line",
                 "每行一个值");
+        table.put("One video",
+                "一个视频");
         table.put("One video was recorded before each account kept its own list. It hides nothing until you add it here.",
-                "这 1 个视频的记录产生于各账户分开保存列表之前。在你把它添加到这里之前，它不会隐藏任何内容。");
+                "在每个账号保留自己的列表之前先录制一段视频。在你将其添加到此处之前，它不会隐藏任何内容.");
         table.put("One was already saved",
-                "已有 1 个保存过");
+                "有一个之前已保存过");
+        table.put("One you saved before is left out",
+                "已跳过 1 个你之前保存过的视频");
+        table.put("Only a watermarked copy existed. Saved to %1$s",
+                "只有带水印的副本，已保存到 %1$s");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Only bottom tabs TikTok has loaded on this device are shown here. This doesn't force unavailable tabs to appear.",
-                "此处只显示 TikTok 在此设备上加载过的底部标签页。不会强制显示不可用的标签页。");
+                "此处仅显示已加载到该设备上的底部选项卡 TikTok。这不会强制显示不可用的选项卡.");
         table.put("Only fields the Lab can check and copy safely are shown.",
-                "只显示实验室能安全检查和复制的字段。");
+                "仅显示实验室可以安全检查和复制的字段.");
         table.put("Only from these countries",
                 "仅来自这些国家");
         table.put("Only on the sides of the video",
                 "仅在视频两侧");
+        table.put("Only ones from %1$s to %2$s",
+                "仅限 %1$s 至 %2$s 的内容");
+        table.put("Only ones newer than %1$s",
+                "仅限晚于 %1$s 的内容");
+        table.put("Only ones older than %1$s",
+                "仅限早于 %1$s 的内容");
+        table.put("Only show videos with these words",
+                "只显示含有这些词的视频");
         table.put("Only tabs TikTok has loaded on this device are shown here. This doesn't force unavailable tabs to appear.",
-                "此处只显示 TikTok 在此设备上加载过的标签页。不会强制显示不可用的标签页。");
+                "此处仅显示已加载到该设备上的选项卡 TikTok。这不会强制显示不可用的选项卡.");
+        table.put("Only the first %1$s are in the file.",
+                "文件中只有前 %1$s 个.");
         table.put("Only the first %1$s characters of the sample were checked.",
-                "仅检查样本的前 %1$s 字符。");
+                "仅检查样本的前 %1$s 字符.");
         table.put("Only these caption languages",
                 "仅这些字幕语言");
+        table.put("Only videos posted %1$s to %2$s",
+                "仅限 %1$s 至 %2$s 发布的视频");
+        table.put("Only videos posted after %1$s",
+                "仅限 %1$s 之后发布的视频");
+        table.put("Only videos posted before %1$s",
+                "仅限 %1$s 之前发布的视频");
         table.put("Open",
                 "打开");
         table.put("Open Metra settings",
                 "打开 Metra 设置");
         table.put("Open TikTok on",
-                "在设定时间打开 TikTok");
+                "打开 TikTok 于");
         table.put("Open a share sheet once, then return here to choose its actions.",
-                "先打开一次分享面板，然后回到这里选择其中的操作。");
+                "打开共享表一次，然后返回此处选择其操作.");
         table.put("Open and close TikTok's screens without their slide. Swipes inside a screen still follow your finger.",
-                "打开和关闭 TikTok 页面时不再带滑动动画。页面内的滑动仍跟手。");
+                "打开和关闭 TikTok 的屏幕，无需滑动。在屏幕内滑动仍会跟随你的手指.");
         table.put("Open comments",
                 "打开评论");
         table.put("Open external links directly",
                 "直接打开外部链接");
         table.put("Open messages",
                 "打开消息");
+        table.put("Open profile",
+                "打开主页");
         table.put("Open profile and story website links in your system browser instead of TikTok's in-app browser.",
-                "在系统浏览器而不是 TikTok 应用内浏览器中打开主页和日常网站链接。");
+                "在系统浏览器而不是 TikTok 的应用内浏览器中打开个人资料和故事网站链接.");
+        table.put("Open setting location",
+                "打开设置所在页面");
+        table.put("Open shared links privately",
+                "私密打开分享链接");
         table.put("Open shared videos alone",
-                "单独打开分享的视频");
+                "单独打开共享视频");
+        table.put("Open the Story when a creator is LIVE",
+                "创作者在 LIVE 时打开故事");
+        table.put("Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Metra while you wait.",
+                "在 TikTok 中打开封禁通知并点击“申诉”。如果通知已不见，请前往“设置和隐私”，然后“报告问题”，并请求复核。等待期间请暂停 Metra.");
+        table.put("Open the comments at full height",
+                "以全高打开评论");
         table.put("Open the feed anyway",
-                "仍要打开信息流");
+                "无论如何打开信息流");
         table.put("Open the feed anyway, %1$d left today",
-                "仍要打开信息流，今天还剩 %1$d");
+                "无论如何打开信息流，%1$d 今天离开");
         table.put("Open the feed anyway, the last time today",
-                "仍要打开信息流（今天最后一次）");
+                "无论如何，今天最后一次打开信息流");
         table.put("Open the feed once so Metra can see which bottom tabs TikTok loaded.",
-                "先打开一次信息流，Metra 才能看到 TikTok 加载了哪些底部标签页。");
+                "打开一次信息流，以便 Metra 可以看到 TikTok 加载了哪些底部选项卡.");
         table.put("Open the feed once so Metra can see which tabs TikTok loaded.",
-                "先打开一次信息流，Metra 才能看到 TikTok 加载了哪些标签页。");
+                "打开一次信息流，以便 Metra 可以看到 TikTok 加载了哪些选项卡.");
         table.put("Open the profile again and try once more",
-                "重新打开该主页请重试");
+                "再次打开配置文件并再试一次");
+        table.put("Open the search page",
+                "打开搜索页面");
         table.put("Open the story again and try once more",
-                "重新打开该日常请重试");
+                "再次打开故事并再试一次");
         table.put("Open your profile once, then return here to choose its shortcuts.",
-                "先打开一次你的主页，然后回到这里选择它的快捷入口。");
+                "打开你的个人资料一次，然后返回此处选择其快捷方式.");
+        table.put("Opening TikTok or your messages no longer pauses music from another app. TikTok takes the sound while a video plays and gives it back when you leave the video.",
+                "打开 TikTok 或你的消息时，不再暂停其他应用的音乐。TikTok 只在视频播放时占用声音，离开视频后就会交还.");
+        table.put("Opens Android's share sheet with the file as soon as a video is saved, video stories included, so you can send it straight to WhatsApp, Telegram or any other app. Picked videos saved together get the usual notice.",
+                "视频一保存（包括视频快拍），就用该文件打开 Android 的分享面板，方便你直接发送到 WhatsApp、Telegram 或其他任何应用。一起保存的所选视频仍显示平常的提示.");
         table.put("Opens TikTok's own profile background editor in Edit profile, and shows the backgrounds other profiles have set. TikTok's servers may still refuse to save one for an account TikTok hasn't offered it to yet.",
-                "在“编辑资料”中启用 TikTok 自带的主页背景编辑器，并显示其他主页设置的背景。对于 TikTok 尚未开放该功能的账户，服务器仍可能拒绝保存。");
+                "在编辑个人资料中打开 TikTok 自己的个人资料背景编辑器，并显示其他个人资料已设置的背景。 TikTok 的服务器可能仍然拒绝为 TikTok 尚未提供的账号保存一个.");
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
-                "打开 GitHub 反馈页，自动填入你的版本和设置。请补充发生了什么。");
+                "打开 GitHub 报告，其中填写了你的版本和设置。添加发生的情况.");
         table.put("Opens github.com in your browser",
                 "在浏览器中打开 github.com");
+        table.put("Opens the comment sheet at the full height of the screen instead of part way up. Drag it down to close it, as before.",
+                "以整个屏幕的高度打开评论，而不是只打开一部分。像以前一样向下拖动即可关闭.");
         table.put("Operator code",
-                "运营商代码");
+                "操作员代码");
         table.put("Operator name",
-                "运营商名称");
-    }
-
-    private static void fill20(Map<String, String> table) {
+                "操作员名称");
         table.put("Optional, used with the user name. It isn't shown, logged or put in a backup.",
-                "可选，与用户名一起使用。它不会被显示、记录或放入备份中。");
-        table.put("Optional. Only connections made by Android itself can sign in to a proxy, not TikTok's own. Leave empty for a proxy without a password.",
-                "可选。只有 Android 本身发起的连接能通过代理登录，TikTok 自己的连接不行。代理无密码时留空。");
+                "可选，与用户名一起使用。它不会被显示、记录或放入备份中.");
+        table.put("Optional. Leave empty for a proxy without a password. TikTok signs in through a small relay on this phone, which other apps here could reach while TikTok is open.",
+                "可选。代理没有密码时请留空。TikTok 通过此手机上的一个小型中继登录，TikTok 打开期间，此手机上的其他应用也可以访问该中继.");
         table.put("Opus (.ogg), a smaller file",
                 "Opus (.ogg)，较小的文件");
-        table.put("Opus didn't work on this phone. Saving the sound as TikTok sent it instead.",
-                "此手机不支持 Opus，声音将按 TikTok 发送的原样保存。");
-        table.put("Opus needs Android 10 or later, so sounds save as TikTok sent them.",
-                "Opus 需要 Android 10 或更高版本，因此声音按 TikTok 发送的原样保存。");
+        table.put("Opus didn't work. Saving TikTok's own file.",
+                "Opus 无法使用，将保存 TikTok 的原文件.");
+        table.put("Opus needs Android 10 or later, so it saves sounds as TikTok sent them. MP3 works on any phone.",
+                "Opus 需要 Android 10 或更高版本，因此声音保存为 TikTok 发送的原样。MP3 在任何手机上都能用.");
+        table.put("Orange",
+                "橙色");
+        table.put("Orders",
+                "订单");
+        table.put("Original",
+                "原画");
         table.put("Original language",
                 "原语言");
         table.put("Original message",
                 "原始消息");
+        table.put("Original order",
+                "原始顺序");
         table.put("Original photos",
                 "原始照片");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Original sound",
                 "原声");
         table.put("Other",
@@ -2540,188 +4021,351 @@ final class L10nTranslationsZh_Hans {
         table.put("Other feed filters",
                 "其他信息流过滤器");
         table.put("Overridden",
-                "已被覆盖");
+                "被覆盖");
         table.put("Override",
                 "覆盖");
         table.put("Override SIM details",
-                "覆盖 SIM 信息");
+                "覆盖 SIM 卡详细信息");
         table.put("Override set, not read yet",
-                "覆盖已设置，尚未读取");
+                "覆盖设置，尚未读取");
         table.put("Override store region (experimental)",
                 "覆盖商店地区（实验性）");
         table.put("Override this configuration",
                 "覆盖此配置");
         table.put("Override this gate",
-                "覆盖此门控");
+                "覆盖此门");
         table.put("Overrides are disabled in the Feature Gate Lab.",
-                "功能门控实验室中覆盖已停用。");
-        table.put("Overrides disabled. Restart TikTok to apply this.",
-                "覆盖已停用。重启 TikTok 后生效。");
-        table.put("Overrides enabled. Restart TikTok to apply this.",
-                "覆盖已启用。重启 TikTok 后生效。");
+                "覆盖在功能门实验室中被禁用.");
+        table.put("Overrides disabled. Restart TikTok to apply.",
+                "覆盖已禁用。重启 TikTok 以生效.");
+        table.put("Overrides enabled. Restart TikTok to apply.",
+                "覆盖已启用。重启 TikTok 以生效.");
         table.put("Own profile counts",
-                "自己主页计数");
+                "自己的个人资料计数");
+        table.put("Page reset to defaults",
+                "页面已恢复默认设置");
+        table.put("Pages under the bar",
+                "页面延伸到底栏下");
         table.put("Paid partnerships",
-                "付费合作");
+                "付费合作伙伴");
         table.put("Pass TikTok's install checks",
                 "通过 TikTok 的安装检查");
         table.put("Pause",
                 "暂停");
         table.put("Pause Metra",
-                "暂停Hushfeed");
+                "暂停Metra");
         table.put("Pause Metra's switches after TikTok restarts. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.",
-                "TikTok 重启后暂停 Metra 的开关。你的设置仍会保存。打补丁时所做的更改（如应用名称或图标）不受影响。");
+                "TikTok 重新启动后暂停 Metra 的开关。你的设置将保持保存。修补时所做的更改（例如应用程序的名称或图标）将保留.");
+        table.put("Pause Metra, logging, hook status and reports",
+                "暂停Metra、日志记录、挂钩状态和报告");
+        table.put("Pause and diagnostics",
+                "暂停和诊断");
+        table.put("Pause before the feed",
+                "信息流前暂停");
         table.put("Pause the video while comments are open",
-                "评论打开时暂停视频");
+                "评论开放时暂停视频");
         table.put("Paused",
                 "已暂停");
         table.put("Pauses the video behind the comment sheet while you read. It plays on from the same spot when the sheet closes.",
-                "阅读评论时暂停评论面板后面的视频。面板关闭时从原位置继续播放。");
+                "当你阅读时，将视频暂停在评论表后面。当纸张关闭时，它会从同一位置播放.");
+        table.put("People you chat with won't see that you're typing. Needs Ghost mode on.",
+                "和你聊天的人不会看到你正在输入。需要开启幽灵模式.");
         table.put("People, shortcuts and sending controls",
                 "人员、快捷方式和发送控件");
         table.put("Performance",
                 "性能");
+        table.put("Phone model for effects",
+                "特效使用的手机型号");
+        table.put("Phone's click",
+                "手机自带点击");
         table.put("Photo",
                 "照片");
         table.put("Photo and image posts",
                 "照片和图片帖子");
         table.put("Photo destination",
-                "照片保存位置");
+                "拍照目的地");
         table.put("Photo filename",
                 "照片文件名");
+        table.put("Photos",
+                "照片");
         table.put("Photos and stickers",
                 "照片和贴纸");
         table.put("Photos can't be saved to the folder in that file, so your photo folder was kept",
-                "无法把照片保存到该文件指定的文件夹，因此保留了原来的照片文件夹");
+                "照片无法保存到该文件中的文件夹中，因此你的照片文件夹被保留");
         table.put("Pick a .ttf or .otf file of up to %1$s MB.",
-                "选择不超过 %1$s MB 的 .ttf 或 .otf 文件。");
+                "选择最大为 %1$s MB 的 .ttf 或 .otf 文件.");
+        table.put("Pick a built-in font",
+                "选择内置字体");
+        table.put("Pick a cover",
+                "选择封面");
+        table.put("Pick a day",
+                "选择日期");
+        table.put("Pick a folder on internal storage, not an SD card",
+                "请选择内部存储中的文件夹，不要选 SD 卡");
+        table.put("Pick a picture to show in place of the blue check while Local verified badge is on. It's kept on this phone only and nobody else sees it.",
+                "选择一张图片，在开启本地验证徽章时代替蓝色对勾显示。图片只保存在这部手机上，别人看不到.");
+        table.put("Pick a profile picture",
+                "选择头像");
+        table.put("Pick a video quality to record the screen",
+                "请选择视频画质再录屏");
         table.put("Pick all",
                 "选择全部");
         table.put("Pick apps to add to the Share via row, before More. Each gets the same link the other apps get.",
-                "选择要添加到“分享方式”一栏的应用，显示在“更多”之前。每个应用都会收到和其他应用相同的链接。");
+                "在“更多”之前选择要添加到“通过行共享”的应用程序。每个应用程序都获得与其他应用程序获得的相同链接.");
+        table.put("Pick at least one episode",
+                "请至少选择一集");
+        table.put("Pick at least one story",
+                "请至少选择一条快拍");
+        table.put("Pick comments from your comment history to delete.",
+                "从你的评论记录中挑选要删除的评论.");
+        table.put("Pick episodes to save",
+                "选择要保存的剧集");
         table.put("Pick for saving",
-                "选择要保存的");
+                "选择保存");
+        table.put("Pick one of %1$s fonts that come with Metra. Each is shown in its own style.",
+                "从 Metra 自带的 %1$s 种字体中选择一种。每种字体都以其自身样式显示.");
+        table.put("Pick stories to save",
+                "选择要保存的快拍");
         table.put("Pick the actions to remove from the share sheet. Names you typed by hand that TikTok hasn't shown yet stay in the list above.",
-                "选择要从分享面板移除的操作。你手动输入而 TikTok 尚未显示过的名称会保留在上面的列表里。");
+                "选择要从共享表中删除的操作。你手动输入但 TikTok 尚未显示的姓名仍保留在上面的列表中.");
         table.put("Pick the buttons to take off the column. The rest stay where they are.",
-                "选择要从右栏移除的按钮。其余按钮位置不变。");
+                "选择按钮以取下该列。其余的人留在原地.");
+        table.put("Pick the export TikTok sends from Settings and privacy > Account > Download your data, in JSON format. The videos it lists as liked or favorited are saved like picked videos, up to %1$s at a time.",
+                "选择 TikTok 从“设置和隐私 > 帐户 > 下载你的数据”发来的 JSON 格式导出。其中列为已点赞或已收藏的视频会像挑选的视频一样保存，每次最多 %1$s 个.");
+        table.put("Pick the first day",
+                "选择开始日期");
+    }
+
+    private static void fill33(Map<String, String> table) {
+        table.put("Pick the last day",
+                "选择结束日期");
         table.put("Pick the parts of the screen the guard dims.",
                 "选择防护要调暗的屏幕部分。");
+        table.put("Pick the phone the effects server is told about, or type any model. An effect turned down for one phone may open for another. Empty means the Galaxy S24 Ultra.",
+                "选择告诉特效服务器的手机，或输入任意型号。对一部手机拒绝的特效，换一部手机可能就能打开。留空即为 Galaxy S24 Ultra.");
         table.put("Pick the popups to stop. The list holds the ones TikTok has tried to show on this phone, so a popup appears here after its first showing. CAPTCHA, verification, sign-in, age, ban and legal consent screens are never listed or blocked.",
-                "选择要拦截的弹窗。列表收录 TikTok 在本机尝试显示过的弹窗，因此弹窗首次出现后才会出现在这里。验证码、验证、登录、年龄、封禁和法律同意页面永远不会被列出或拦截。");
+                "选择弹出窗口以停止。该列表包含 TikTok 尝试在此手机上显示的内容，因此在首次显示后，此处会出现一个弹出窗口。验证码、验证、登录、年龄、禁令和法律同意屏幕永远不会列出或阻止.");
+        table.put("Pick the rows to take off the card a tap on a name opens in a LIVE room. The rest stay where they are.",
+                "选择要从 LIVE 直播间点按名字时打开的卡片上去掉的行。其余的保持原位.");
+        table.put("Pick the rows to take out of TikTok's Settings and privacy page. This applies the next time the page opens, and a section left with no rows loses its title too.",
+                "选择要从 TikTok 的“设置和隐私”页面中移除的行。下次打开该页面时生效，没有剩余行的分区也会隐藏其标题.");
         table.put("Pick the shortcuts to remove from the row under a profile's bio, such as TikTok Studio or Your orders. Restart TikTok to apply this.",
-                "选择要从主页简介下方一栏移除的快捷入口，例如 TikTok Studio 或 Your orders。重启 TikTok 后生效。");
+                "选择要从个人资料简介下的行中删除的快捷方式，例如 TikTok Studio 或你的订单。重新启动 TikTok 以应用此操作.");
+        table.put("Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.",
+                "选择要在个人资料视频上方的标签栏中隐藏的标签页，例如转发或喜欢的视频，并用箭头把其余标签页排成你想要的顺序。始终保留一个标签页。重新启动 TikTok 以应用此操作.");
+        table.put("Pick the tabs to remove from the top of the search results, such as Shop, LIVE or Places. The list holds the tabs TikTok has shown you, and Top always stays.",
+                "选择要从搜索结果顶部移除的标签，例如商店、LIVE 或地点。列表中是 TikTok 向你显示过的标签，“综合”始终保留.");
         table.put("Pick videos to save from profile grids",
-                "在主页视频网格中选择要保存的视频");
+                "从个人资料网格中选择要保存的视频");
         table.put("Pick what brings the dimmed controls back. A tap still does what it always does.",
                 "选择什么能让变暗的控件恢复。点按仍会照常生效。");
-        table.put("Picked the first %1$s. Save them, then tap Pick all again for the rest.",
-                "已选中前 %1$s 个。先保存它们，再点“选择全部”继续选择其余的。");
+        table.put("Pick what to leave off the Account facts sheet. The rest stays on it.",
+                "选择要从账号事实窗口中去掉的内容。其余的保留.");
+        table.put("Pick what to leave off the small line with the room ID and your connection. The rest stays on it.",
+                "选择要从显示直播间 ID 和你的连接的那行小字里去掉的内容。其余的保留.");
+        table.put("Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.",
+                "选择永不在收件箱中显示的通知。它们的行会从收件箱中移除，活动页面会在除其自身标签页外的所有列表中隐藏它们，收件箱角标也不再计入它们.");
+        table.put("Pick which notifications the Inbox badge and the bubble over it don't count. They still show in your Inbox. This applies the next time a count comes in.",
+                "选择收件箱角标和上方气泡不计入的通知。它们仍会显示在收件箱中。下次收到计数时生效.");
+        table.put("Pick which stories to save",
+                "选择要保存的快拍");
+        table.put("Picked %1$s. Save, then tap Pick all for more.",
+                "已选 %1$s 个，请先保存，再点“选择全部”继续.");
         table.put("Picked videos",
-                "已选择的视频");
+                "精选视频");
         table.put("Picks the older H.264 video format when TikTok also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.",
-                "当 TikTok 还提供更新的格式（HEVC 或 ByteVC2）时，优先选择较旧的 H.264。可缓解卡顿和发热。没有 H.264 版本的视频照常播放。");
+                "当 TikTok 还提供较新的视频格式（HEVC 或 ByteVC2）时，选择较旧的 H.264 视频格式。它可以帮助那些卡顿或发热的手机。没有 H.264 版本的视频仍然可以播放.");
+        table.put("Picture saved on this phone",
+                "图片已保存在本机");
+        table.put("Pill",
+                "胶囊");
+        table.put("Pill corners",
+                "药丸圆角");
+        table.put("Pill height",
+                "药丸高度");
+        table.put("Pill is the wide bubble with a row of dots under the speed. Circle is a small round dial with a notch for each speed around its edge.",
+                "胶囊是速度下方带一排圆点的宽气泡。圆形是一个小圆盘，边缘为每个速度标有刻度.");
+        table.put("Pin more chats",
+                "置顶更多聊天");
+        table.put("Ping",
+                "Ping 值");
+        table.put("Ping %1$s ms",
+                "Ping %1$s 毫秒");
+        table.put("Pinned videos take their place in the order instead of staying at the top, so Newest first puts them at the date they were posted.",
+                "置顶视频按所选顺序排在相应位置，而不是留在最前面，所以「最新的在前」会按发布日期放置它们.");
+        table.put("Places",
+                "地点");
+        table.put("Plain text",
+                "纯文本");
         table.put("Play",
-                "播放");
+                "玩");
         table.put("Play SDR instead of HDR",
                 "播放 SDR 而不是 HDR");
         table.put("Play Store",
                 "Play 商店");
         table.put("Play feed videos without sound and leave the phone's volume alone. Music from another app keeps playing while it's on. DMs, stories and LIVE keep their sound.",
-                "静音播放信息流视频，不改变手机音量。开启时其他应用的音乐继续播放。私信、日常和 LIVE 保留声音。");
+                "播放没有声音的信息流视频，不要管手机的音量。另一个应用程序中的音乐在打开时会继续播放。私信、故事和 LIVE 保持其声音.");
+        table.put("Play original audio",
+                "播放原声");
         table.put("Play sounds TikTok pulled",
-                "播放被 TikTok 下架的音乐");
+                "播放声音 TikTok 拉动");
+        table.put("Play the Following feed newest post first. A newer post that loads later moves up to right after the video you're watching, and nothing you've already scrolled past moves. Ads and LIVEs keep their place.",
+                "“正在关注”按发布时间从新到旧播放。稍后加载的较新内容会排到你正在看的视频之后，你已经划过的内容不会变动。广告和直播保持原位.");
         table.put("Play the audio on videos TikTok silenced because their sound was pulled for copyright or in your region. TikTok may still say the sound isn't available.",
-                "播放被 TikTok 因版权或地区原因静音的视频的音频。TikTok 仍可能提示该音乐不可用。");
+                "播放视频 TikTok 上的音频，该视频被静音，因为它们的声音因版权原因或在你所在的地区而被拉取。 TikTok 可能仍然会说声音不可用.");
+        table.put("Play videos and mini dramas in their own language instead of TikTok's AI dub in your app language. Captions and translations stay as they are.",
+                "以原语言播放视频和短剧，而不是 TikTok 按你的应用语言生成的 AI 配音。字幕和翻译保持不变.");
+        table.put("Playable games",
+                "可玩的游戏");
         table.put("Playback",
-                "播放");
-        table.put("Playback, gestures, privacy, screen time and system",
-                "播放、手势、隐私、屏幕时间和系统");
-    }
-
-    private static void fill21(Map<String, String> table) {
+                "回放");
         table.put("Player",
-                "播放器");
+                "玩家");
         table.put("Playing at %1$sx",
-                "以 %1$sx 播放中");
+                "在 %1$sx 进行比赛");
+        table.put("Playing in the background",
+                "正在后台播放");
         table.put("Playlist posts",
                 "播放列表帖子");
         table.put("Plays videos that TikTok covers with a content warning without asking you to tap through first.",
-                "直接播放带内容警告的视频，不再要求先点按确认。");
+                "播放 TikTok 包含内容警告的视频，而不要求你先点按.");
+        table.put("Policy updates",
+                "政策更新");
         table.put("Popular",
                 "热门");
         table.put("Popups",
                 "弹出窗口");
+        table.put("Português (Brasil)",
+                "Português (Brasil)");
         table.put("Post age",
-                "帖子时限");
+                "后期年龄");
+        table.put("Post date's size",
+                "发布日期大小");
         table.put("Post dates in the feed",
-                "信息流中的发布日期");
+                "在信息流中发布日期");
         table.put("Post every video as if you'd turned on TikTok's own HD upload on the post page. A clip TikTok doesn't count as high quality posts as before.",
-                "像你在发布页打开了 TikTok 自带的高清上传一样发布每个视频。TikTok 不算高清的片段仍按原样发布。");
+                "发布每个视频就好像你在帖子页面上打开了 TikTok 自己的高清上传一样。剪辑 TikTok 不像以前那样算作高质量帖子.");
+        table.put("Posted %1$s",
+                "发布于 %1$s");
         table.put("Posting",
                 "发帖");
+        table.put("Posts",
+                "帖子");
+        table.put("Posts deleted: %1$d of %2$d",
+                "已删除帖子：%1$d / %2$d");
+        table.put("Posts in a whole profile save",
+                "保存整个个人资料时的帖子数");
+        table.put("Posts to delete: %1$d. Starting in %2$d",
+                "要删除的帖子：%1$d。%2$d 秒后开始");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Prefer H.264 video",
-                "优先使用 H.264 视频");
-        table.put("Preset",
-                "预设");
-        table.put("Preset applied. Restart TikTok to use it.",
-                "预设已应用。重启 TikTok 后生效。");
-        table.put("Preset saved. Turn on overrides in the Lab to use it.",
-                "预设已保存。在实验室中开启覆盖后生效。");
+                "更喜欢 H.264 视频");
+        table.put("Preset applied",
+                "预设已应用");
+        table.put("Preset doesn't match the gates. Nothing changed.",
+                "预设与开关不匹配，未做任何更改.");
+        table.put("Preset saved. Turn on overrides to use it.",
+                "预设已保存。打开覆盖即可使用.");
         table.put("Press and hold a comment to find Block this commenter in its menu. Their comments leave the list right away and an undo banner follows.",
-                "长按一条评论，在菜单里找到“屏蔽该评论者”。相关评论会立即从列表移除，随后出现撤销横幅。");
+                "按住评论可在其菜单中找到“阻止此评论者”。他们的评论立即离开列表，随后出现撤消横幅.");
+        table.put("Press and hold a comment to find Show account country in its menu. It asks TikTok where that account is based, or where its latest videos were posted from.",
+                "按住评论可在其菜单中找到“显示账号国家/地区”。它会向 TikTok 询问该账号所在的位置，或其最新视频的发布地.");
         table.put("Press and hold a profile picture to save the full size original to your photo destination.",
-                "长按头像可将原图保存到照片保存位置。");
+                "按住个人资料图片可将全尺寸原件保存到你的照片目的地.");
         table.put("Press and hold a story to save it. Stories have no save button of their own, and holding one is how TikTok pauses it, so this takes that gesture over.",
-                "长按日常即可保存。日常没有自己的保存按钮，而长按正是 TikTok 暂停日常的手势，因此此功能接管该手势。");
+                "按住一个故事即可保存它。故事没有自己的保存按钮，按住一个按钮就是 TikTok 暂停它的方式，所以这会接管该手势.");
         table.put("Press and hold the Home tab to open these settings. A tap on Home works as before.",
-                "长按“首页”标签打开这些设置。点按“首页”仍和以前一样。");
+                "按住“主页”选项卡可打开这些设置。点击“主页”即可像以前一样工作.");
+        table.put("Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.",
+                "按住收件箱标签可开启或关闭“隐藏已读回执”，并会弹出提示说明当前状态。点按收件箱仍和以前一样。如果按住收件箱在你的账号上已有其他作用，此功能会接管该操作.");
+        table.put("Press and hold the Profile tab to open TikTok's Activity center. A tap on Profile works as before. While Long-press Profile for Watch history is on, that one takes the press.",
+                "按住“个人主页”选项卡可打开 TikTok 的活动中心。点击“个人主页”仍像以前一样工作。开启长按“个人主页”打开观看历史时，由它接管该操作.");
+        table.put("Press and hold the Profile tab to open your Watch history. A tap on Profile works as before. If holding Profile switches accounts for you, this takes that press, and the name at the top of your profile still switches accounts.",
+                "按住“个人主页”选项卡可打开观看历史。点击“个人主页”仍像以前一样工作。如果按住“个人主页”会为你切换账号，此选项会接管该操作，个人主页顶部的名称仍可切换账号.");
+        table.put("Press and hold the Profile tab to pick one of your other accounts, where TikTok left that out. A tap on Profile works as before. While Long-press Profile for Watch history is on, it takes the press. Restart TikTok to apply this.",
+                "按住“个人主页”选项卡可选择你的其他账号，适用于 TikTok 去掉了此功能的情况。点击“个人主页”仍像以前一样工作。开启长按“个人主页”打开观看历史时，由它接管该操作。重新启动 TikTok 以应用此操作.");
         table.put("Press and hold the left or right third of the screen to jump back or forward. The middle third keeps the Long press action.",
-                "按住屏幕左侧或右侧三分之一可后退或快进。中间三分之一保留长按操作。");
+                "按住屏幕的左侧或右侧三分之一可向后或向前跳。中间三分之一保持长按动作.");
+        table.put("Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.",
+                "长按右侧栏的收藏按钮，用你的下载设置保存视频。轻点仍会加入收藏。它的优先级高于“在收藏夹上保持速度”.");
         table.put("Preview a translation from a received text message's menu. The original message stays unchanged.",
-                "从收到的私信菜单预览翻译。原消息保持不变。");
+                "从收到的短信菜单中预览翻译。原始消息保持不变.");
         table.put("Preview a translation of your draft before sending it.",
-                "在发送之前预览草稿的翻译。");
+                "在发送之前预览草稿的翻译.");
+        table.put("Preview only",
+                "仅预览");
         table.put("Preview shortened. Save report keeps the full report.",
-                "预览已截短。“保存报告”会保留完整报告。");
+                "预览缩短。保存报告保留完整报告.");
         table.put("Preview translation",
                 "预览翻译");
         table.put("Preview with a made-up post:",
-                "用一个虚构的帖子预览：");
+                "用一个虚构的帖子预览:");
+        table.put("Previous LIVE",
+                "上一个LIVE");
+        table.put("Previous video",
+                "上一个视频");
         table.put("Privacy",
                 "隐私");
+        table.put("Privacy Center",
+                "隐私中心");
         table.put("Privacy and app",
                 "隐私和应用");
+        table.put("Privacy checkup",
+                "隐私检查");
         table.put("Private account",
-                "私人账户");
+                "私人账号");
+        table.put("Private videos",
+                "私密视频");
         table.put("Problem detected.",
-                "检测到问题。");
+                "检测到问题.");
         table.put("Problem detected. Story views may still be reported. Check Ghost mode diagnostics. The warning stays until TikTok restarts.",
-                "检测到问题。日常观看可能仍会被上报。请查看幽灵模式诊断。警告在 TikTok 重启前一直显示。");
+                "检测到问题。故事观看次数仍可能会被报告。检查幽灵模式诊断。该警告将一直持续到 TikTok 重新启动为止.");
+        table.put("Products in the LIVE",
+                "LIVE 中的商品");
         table.put("Profile",
-                "主页");
+                "个人主页");
         table.put("Profile background",
-                "主页背景");
+                "简介背景");
         table.put("Profile banner",
-                "主页横幅");
+                "简介横幅");
         table.put("Profile banner and new profile layout",
-                "主页横幅和新主页布局");
+                "个人资料横幅和新的个人资料布局");
+        table.put("Profile cover",
+                "个人资料封面");
+        table.put("Profile grids show the date the way TikTok writes it by the creator's name, like 2d ago or 10-12, in place of Oct 12. Day before month, Write the month as a word and Date instead of age change it the same way.",
+                "个人资料网格按 TikTok 在创作者名字旁的写法显示日期，如 2天前 或 10-12，而不是 Oct 12。日在月前、用文字写月份 和 显示日期而非时长 也会以同样方式改变它.");
         table.put("Profile picture",
                 "个人资料图片");
+        table.put("Profile picture (large)",
+                "个人资料图片 (大)");
+        table.put("Profile picture (medium)",
+                "个人资料图片 (中)");
+        table.put("Profile picture (small)",
+                "个人资料图片 (小)");
+        table.put("Profile picture links",
+                "头像链接");
         table.put("Profile picture saved to %1$s",
                 "个人资料图片已保存至 %1$s");
         table.put("Profile share actions",
                 "个人资料分享操作");
         table.put("Profile tab name",
-                "主页标签页名称");
+                "配置文件选项卡名称");
+        table.put("Promo words",
+                "推广词");
         table.put("Promotional music",
                 "宣传音乐");
-        table.put("Promotions, overlays, profile and inbox controls",
-                "推广、浮层、主页和收件箱控制");
         table.put("Proof",
                 "证明");
         table.put("Protect external pages in TikTok's browser",
                 "保护 TikTok 浏览器中的外部页面");
+        table.put("Proxy %1$s is down. Turn it off if TikTok won't load.",
+                "代理 %1$s 无法连接。TikTok 无法加载时请关闭代理.");
+        table.put("Proxy %1$s needs a user name and password",
+                "代理 %1$s 需要用户名和密码");
+        table.put("Proxy %1$s refused your user name or password",
+                "代理 %1$s 拒绝了你的用户名或密码");
         table.put("Proxy host",
                 "代理主机");
         table.put("Proxy password",
@@ -2734,418 +4378,660 @@ final class L10nTranslationsZh_Hans {
                 "代理用户名");
         table.put("Public",
                 "公共");
+        table.put("Pull down on the grid to load them",
+                "在网格上下拉即可加载");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Pulling down at the top of For You no longer reloads it.",
-                "在“为你推荐”顶部下拉不再刷新。");
+                "在“为你”顶部向下拉不再重新加载它.");
+        table.put("Purple",
+                "紫色");
         table.put("Put %1$s in %2$s first.",
-                "请先把 %1$s 放入 %2$s。");
+                "首先将 %1$s 放入 %2$s 中.");
+        table.put("Put Metra's notices, like a finished save or a block's Undo, just under the status bar instead of above the tab bar. Swipe a notice left or right to close it.",
+                "把 Metra 的通知（比如保存完成或屏蔽作者后的“撤消”）放在状态栏正下方，而不是标签栏上方。向左或向右滑动通知即可关闭.");
         table.put("Put back the settings saved before the last restore or reset.",
-                "恢复上次恢复或重置之前保存的设置。");
+                "恢复上次恢复或重置之前保存的设置.");
         table.put("Put every setting back to its default straight away. Your current settings are kept for Undo.",
-                "立即将所有设置恢复为默认值。你当前的设置将保留以供撤消。");
+                "立即将所有设置恢复为默认值。你当前的设置将保留以供撤消.");
+        table.put("Put the comment search away",
+                "收起评论搜索");
+        table.put("Puts a band of color behind the description, the author's name and the post date, so they stay readable on bright videos.",
+                "在描述、作者姓名和发布日期后面放一条色带,让它们在明亮的视频上依然清晰可读.");
+        table.put("Puts a button in a video's small window that opens Metra's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.",
+                "在视频小窗口中放一个按钮，打开 Metra 菜单，其中有保存视频、复制用户名和分享。“上一个视频”移到菜单中，窗口最小时“下一个视频”也会移入。视频继续在窗口中播放.");
         table.put("Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.",
-                "在主页、“喜欢”和“收藏夹”网格的每个视频上加一个圆圈。最多选 %1$s 个，然后点“保存”逐个保存，带进度数字和取消。");
+                "在个人资料、喜欢的或收藏夹网格中的每个视频上放置一个圆圈。选择 %1$s，然后点击“保存”将它们依次保存，并计数并取消.");
         table.put("Puts a save button in the sheet a story's Share button opens. It saves the story you're watching, and holding a story still pauses it.",
-                "在日常“分享”按钮打开的面板里加一个保存按钮。它保存你正在看的日常；长按日常仍然是暂停。");
+                "在故事的共享按钮打开的工作表中放置一个保存按钮。它会保存你正在观看的故事，并且保留故事仍然会暂停它.");
         table.put("Puts a ✓ by videos and photo posts you saved with Metra, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.",
-                "在主页网格和信息流时间旁，为用 Metra 保存过的视频和图片帖子标上 ✓。仅在“检查已保存过的视频”开启时生效。");
+                "在你使用 Metra 保存的视频和照片帖子旁边、个人资料网格上以及信息流中的时间旁边打上 ✓。仅当检查已保存的视频处于打开状态时才有效.");
+        table.put("Puts the button that stretches the comments over the whole screen on every video. TikTok only gives it to some accounts. Hide the expand button in comments wins if both are on.",
+                "在每个视频的评论里都放上把评论拉满整个屏幕的按钮。TikTok 只给部分账号这个按钮。两个开关都打开时，以“隐藏评论中的展开按钮”为准.");
+        table.put("Puts the time each message was sent under it in a chat. TikTok's own timestamps stay where they are.",
+                "在聊天中的每条消息下方显示它的发送时间。TikTok 自带的时间标记保持不变.");
         table.put("Puts your time zone after the time to the second, like EDT.",
-                "把时区缩写放在时间后面，如 EDT。");
+                "将你的时区置于时间之后，如 EDT.");
         table.put("Putting seen videos back",
-                "正在恢复看过的视频");
+                "放回看过的视频");
         table.put("Putting the saved videos back",
                 "将保存的视频放回去");
         table.put("Putting the settings back to their defaults",
                 "将设置恢复为默认值");
+        table.put("QR code",
+                "二维码");
         table.put("Quality",
                 "品质");
         table.put("Quality, files, subtitles and hand-off",
-                "画质、文件、字幕和交接");
-    }
-
-    private static void fill22(Map<String, String> table) {
+                "质量、文件、字幕和交接");
         table.put("Quality, speed and auto-advance",
-                "画质、速度和自动连播");
-        table.put("Quick setup",
-                "快速设置");
-        table.put("Quick setups",
-                "快速设置");
-        table.put("Quick setups couldn't start. Try again in a moment.",
-                "快速设置无法启动。请稍后重试。");
-        table.put("Quick setups hidden. Bring it back from %1$s.",
-                "快速设置已隐藏。可在 %1$s 找回。");
-        table.put("Quick setups on the home page",
-                "主页上的快速设置");
-        table.put("Quiet",
-                "安静");
-        table.put("Quiet hides ads, Shop and LIVE. Privacy hides your views and typing and stops tracking. Back to defaults resets every switch. Press and hold to hide this row.",
-                "“安静”隐藏广告、商城和 LIVE；“隐私”隐藏你的观看和输入并阻止跟踪；“恢复默认”重置所有开关。长按可隐藏此栏。");
+                "质量、速度和自动推进");
+        table.put("Rainbow",
+                "彩虹");
+        table.put("Random time each day",
+                "每天随机时间");
+        table.put("Read receipts hidden",
+                "已隐藏已读回执");
+        table.put("Read receipts shown",
+                "已显示已读回执");
+        table.put("Read the warning from the top of these settings again",
+                "再次阅读设置顶部的警告");
         table.put("Read-only list. Accounts won't be opened or unblocked.",
-                "只读列表。不会打开或取消屏蔽账户。");
+                "只读列表。账号不会被开设或解锁.");
         table.put("Reading",
-                "正在读取");
+                "阅读");
+        table.put("Reading the data export",
+                "正在读取数据导出");
         table.put("Reading the font file",
                 "读取字体文件");
+        table.put("Reading the picture",
+                "正在读取图片");
         table.put("Reading the seen-history file",
-                "正在读取观看历史文件");
+                "读取查看的历史文件");
         table.put("Reading watch history",
-                "正在读取观看历史");
+                "读取腕表历史");
+        table.put("Reading who you follow (%1$s)",
+                "正在读取你关注的人 (%1$s)");
+        table.put("Reading your followers (%1$s)",
+                "正在读取你的粉丝 (%1$s)");
+        table.put("Reading your saved stickers",
+                "正在读取已保存的贴纸");
+        table.put("Rebuild message search",
+                "重建消息搜索");
+        table.put("Rebuilding message search",
+                "正在重建消息搜索");
         table.put("Received message translation",
-                "收到的消息翻译");
+                "收到消息翻译");
+        table.put("Recent searches",
+                "最近搜索");
+        table.put("Recent videos show the date they were posted by the creator's name, like 10-12, in place of an age like 2d ago. Day before month and Write the month as a word change it the same way.",
+                "新视频在创作者名字旁显示发布日期，如 10-12，而不是像 2天前 这样的时长。日在月前 和 用文字写月份 也会以同样方式改变它.");
+        table.put("Recently used",
+                "最近使用");
         table.put("Record",
-                "录制");
+                "记录");
         table.put("Record LIVEs you watch",
                 "录制你观看的 LIVE");
         table.put("Record a screen's layout",
                 "记录屏幕布局");
         table.put("Record this LIVE from now",
-                "从现在开始录制这个 LIVE");
+                "从现在开始记录这个LIVE");
         table.put("Recorded gate reads (%1$d)",
-                "已记录的门控读取（%1$d）");
-        table.put("Recording gate reads. Use a feature, then return here to stop.",
-                "正在记录门控读取。使用一些功能后回到这里停止。");
-        table.put("Recording stopped early. What was recorded is saved to %1$s",
-                "录制提前停止。已录制内容保存到 %1$s");
+                "记录的门读数 (%1$d)");
+        table.put("Recording files deleted",
+                "录制文件已删除");
+        table.put("Recording files need recovery",
+                "录制文件需要恢复");
+        table.put("Recording quality",
+                "录制画质");
+        table.put("Recording quality: %1$s",
+                "录制画质：%1$s");
+        table.put("Recording stopped early. Saved to %1$s",
+                "录制提前停止，已保存到 %1$s");
         table.put("Recording this LIVE from now",
-                "正在从现在开始录制这个 LIVE");
+                "从现在开始记录这个LIVE");
+        table.put("Recording this LIVE's screen",
+                "正在录制此直播的屏幕");
+        table.put("Recording this LIVE's screen from now",
+                "现在开始录制此直播的屏幕");
+        table.put("Recording this LIVE's screen from now, without sound",
+                "现在开始录制此直播的屏幕，不带声音");
         table.put("Recording what the feed filters keep and hide. Tap to stop and save it in %1$s.",
-                "记录信息流筛选保留和隐藏的内容。点按停止并保存到 %1$s。");
-        table.put("Recovered an interrupted settings change. Restart TikTok to apply this.",
-                "已恢复一次中断的设置更改。重启 TikTok 后生效。");
+                "记录信息流过滤器保留和隐藏的内容。点击停止并将其保存在 %1$s 中.");
+        table.put("Recording. Use a feature, then come back to stop.",
+                "正在记录。使用一个功能后返回此处即可停止.");
+        table.put("Recovered recording saved to %1$s",
+                "已恢复的录制保存到 %1$s");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Refresh values",
                 "刷新值");
         table.put("Refreshing TikTok's current values…",
                 "正在刷新 TikTok 的当前值…");
         table.put("Region",
                 "地区");
-        table.put("Region spoof",
-                "地区伪装");
+        table.put("Remember expanded comments",
+                "记住展开的评论");
+        table.put("Remember saved videos",
+                "记住收藏的视频");
         table.put("Remember the last speed",
                 "记住最后的速度");
-        table.put("Remembers up to %1$s videos you saved here. If the file is still there, you get Open or Save again instead of a second copy.",
-                "最多记住你在此处保存的 %1$s 个视频。如果文件仍然存在，你将再次打开或保存，而不是第二个副本。");
+        table.put("Remembered %1$s",
+                "记住于 %1$s");
+        table.put("Remembers up to %1$s videos and sounds you saved here. If the file is still there, you get Open or Save again instead of a second copy.",
+                "最多记住你在此处保存的 %1$s 个视频和声音。如果文件还在，你会看到打开或再次保存，而不会多存一份.");
         table.put("Remind me every",
-                "提醒间隔");
+                "每一次提醒我");
         table.put("Remove",
                 "删除");
         table.put("Remove %1$s",
                 "删除 %1$s");
+        table.put("Remove all comments",
+                "删除所有评论");
+        table.put("Remove all likes",
+                "取消所有点赞");
         table.put("Remove all overrides",
                 "删除所有覆盖");
+        table.put("Remove all reposts",
+                "移除所有转发");
         table.put("Remove feed ads",
                 "删除信息流广告");
         table.put("Remove feed ads, creator commission posts, paid partnerships, and branded content.",
-                "移除信息流广告、创作者佣金帖子、付费合作和品牌内容。");
+                "删除信息流广告、创作者佣金帖子、付费合作伙伴关系和品牌内容.");
+        table.put("Remove rings in comments",
+                "去掉评论中的环");
+        table.put("Remove rings on profiles",
+                "去掉个人资料中的环");
+        table.put("Remove rings on the feed",
+                "去掉信息流中的环");
+        table.put("Remove selected comments",
+                "删除所选评论");
         table.put("Remove story rings",
-                "移除日常环");
+                "删除故事环");
         table.put("Remove the LIVE ring",
-                "移除 LIVE 环");
+                "取下 LIVE 环");
+        table.put("Remove the badge picture",
+                "移除徽章图片");
+        table.put("Remove the imported emoji font",
+                "删除导入的表情字体");
         table.put("Remove the imported font",
                 "删除导入的字体");
         table.put("Remove watermark",
                 "去除水印");
         table.put("Removed %1$s",
-                "已移除 %1$s");
+                "已删除 %1$s");
+        table.put("Removed from Favorites",
+                "已从收藏中移除");
+        table.put("Removed from Liked videos",
+                "已从喜欢的视频中移除");
+        table.put("Removed from Reposts",
+                "已从转发中移除");
+        table.put("Removed: %1$d",
+                "已删除：%1$d");
+        table.put("Removed: %1$d. The other %2$d are still there. Open your Inbox, then try again.",
+                "已删除：%1$d。其余 %2$d 条仍在。请先打开收件箱，然后重试.");
+        table.put("Removes Not interested from the share sheet, so a stray press can't change your For You feed.",
+                "从分享面板中移除“不感兴趣”，避免误触改变你的“为你推荐”信息流.");
+        table.put("Removes every message that was kept. Each chat shows TikTok's usual notice that a message was unsent.",
+                "删除所有保留的消息。每个聊天都会显示 TikTok 惯常的“消息已撤回”提示.");
+        table.put("Removes every repost from your account one after another.",
+                "逐一删除你账号中的所有转发.");
+        table.put("Removes every time kept so far.",
+                "删除目前保留的所有时间.");
+        table.put("Removes every video from Favorites one after another. A date range goes by the video's post date.",
+                "逐个将视频移出收藏。日期范围按视频的发布日期计算.");
+        table.put("Removing Favorites in %1$d",
+                "%1$d 秒后移出收藏");
+        table.put("Removing all comments in %1$d",
+                "%1$d 秒后删除所有评论");
+        table.put("Removing all likes in %1$d",
+                "%1$d 秒后取消所有点赞");
+        table.put("Removing all reposts in %1$d",
+                "%1$d 秒后移除所有转发");
+        table.put("Removing comments in %1$d",
+                "%1$d 秒后删除评论");
+        table.put("Removing likes in %1$d",
+                "%1$d 秒后取消点赞");
+        table.put("Removing reposts in %1$d",
+                "%1$d 秒后移除转发");
+        table.put("Removing the kept messages",
+                "正在删除保留的消息");
+        table.put("Removing the picked comments in %1$d",
+                "%1$d 秒后删除所选评论");
         table.put("Reopen Metra settings, then choose the file",
                 "重新打开 Metra 设置，然后选择文件");
         table.put("Replace values when TikTok asks for them",
-                "TikTok 请求时替换这些值");
+                "当 TikTok 要求时替换值");
         table.put("Replay a story from the start when it ends instead of moving to the next one. Tap or swipe to move on.",
-                "日常结束时从头重播，而不是切换到下一个。点按或滑动可继续。");
+                "故事结束时从头开始重播，而不是转到下一个故事。点击或滑动以继续.");
         table.put("Replay in the background",
                 "在后台重播");
+        table.put("Report a newer phone to effects",
+                "向特效报告更新的手机");
+        table.put("Report a newer phone to game LIVE",
+                "向游戏 LIVE 报告更新的手机");
         table.put("Report a problem",
                 "报告问题");
         table.put("Report saved to %1$s",
                 "报告保存至 %1$s");
         table.put("Repost with a comment",
-                "转发并附言");
+                "重新发布并发表评论");
+        table.put("Reposts",
+                "转发");
+        table.put("Reposts and comments go by when you made them. Likes and Favorites go by the video's post date, since TikTok doesn't say when you liked or saved one.",
+                "转发和评论按你发布的时间计算。点赞和收藏按视频的发布日期计算，因为 TikTok 不会告知你何时点赞或收藏了视频.");
+        table.put("Reposts removed: %1$d",
+                "已移除转发：%1$d");
         table.put("Required",
                 "必填");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Researched",
-                "已研究");
+                "研究过");
         table.put("Researched values",
-                "已研究的值");
+                "研究值");
         table.put("Reset",
                 "重置");
-        table.put("Reset %1$d gates of %2$d. Restart TikTok to apply this.",
-                "已重置 %2$d 个门控中的 %1$d 个。重启 TikTok 后生效。");
-        table.put("Reset %1$d gates. Restart TikTok to apply this.",
-                "已重置 %1$d 个门控。重启 TikTok 后生效。");
-        table.put("Reset 1 gate of %2$d. Restart TikTok to apply this.",
-                "已重置 %2$d 个门控中的 1 个。重启 TikTok 后生效。");
-        table.put("Reset 1 gate. Restart TikTok to apply this.",
-                "已重置 1 个门控。重启 TikTok 后生效。");
+        table.put("Reset %1$d gates",
+                "已重置 %1$d 个门");
+        table.put("Reset %1$d of %2$d gates",
+                "已重置 %2$d 个门中的 %1$d 个");
+        table.put("Reset 1 gate",
+                "已重置 1 个门");
+        table.put("Reset 1 of %2$d gates",
+                "已重置 %2$d 个门中的 1 个");
         table.put("Reset didn't finish. Some settings may still be changed.",
-                "重置未完成。部分设置可能仍被更改。");
+                "重置未完成。某些设置可能仍会更改.");
         table.put("Reset didn't finish. Some settings may still be changed. Use Undo to put them back.",
-                "重置未完成。部分设置可能仍被更改。可用“撤销”恢复。");
+                "重置未完成。某些设置可能仍会更改。使用撤消将它们放回去.");
         table.put("Reset override",
                 "重置覆盖");
         table.put("Reset position",
                 "复位位置");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Reset settings",
                 "重置设置");
+        table.put("Reset to TikTok's",
+                "已恢复 TikTok 的数值");
+        table.put("Reset to TikTok's. Open the profile again.",
+                "已恢复 TikTok 的数值。请重新打开主页.");
+        table.put("Reset to defaults",
+                "恢复默认设置");
         table.put("Restart TikTok to apply %1$d changes",
-                "重启 TikTok 以应用 %1$d 项更改");
+                "重新启动 TikTok 以应用 %1$d 更改");
         table.put("Restart TikTok to apply this",
-                "重启 TikTok 后生效");
+                "重新启动 TikTok 以应用此命令");
         table.put("Restart TikTok to apply this change",
-                "重启 TikTok 后生效");
+                "重新启动 TikTok 以应用此更改");
         table.put("Restart TikTok to apply this.",
-                "重启 TikTok 后生效。");
+                "重新启动 TikTok 以应用此操作.");
         table.put("Restart now",
-                "立即重启");
+                "立即重新启动");
         table.put("Restart pending",
-                "待重启");
+                "重启待定");
         table.put("Restore failed. Some settings may still be changed.",
-                "恢复失败。部分设置可能仍被更改。");
+                "恢复失败。某些设置可能仍会更改.");
         table.put("Restore failed. Some settings may still be changed. Use Undo to put them back.",
-                "恢复失败。部分设置可能仍被更改。可用“撤销”恢复。");
+                "恢复失败。某些设置可能仍会更改。使用撤消将它们放回去.");
         table.put("Restore seen history from a file",
-                "从文件恢复观看历史");
+                "从文件中恢复查看的历史记录");
         table.put("Restore settings",
                 "恢复设置");
-        table.put("Restore setup",
-                "恢复信息流设置");
         table.put("Restoring seen history",
-                "正在恢复观看历史");
-        table.put("Restoring setup",
-                "正在恢复信息流设置");
+                "恢复看到的历史");
         table.put("Restoring your settings",
                 "恢复你的设置");
         table.put("Resume videos after scrolling",
-                "滚动返回后继续播放");
+                "滚动后恢复视频");
         table.put("Retry",
                 "重试");
         table.put("Return a copy with the fields below changed",
-                "返回一份修改了以下字段的副本");
+                "返回以下字段已更改的副本");
         table.put("Return after using a TikTok feature to see every gate read during the recording.",
-                "使用一次 TikTok 功能后回来，查看录制期间的所有门控读取。");
+                "使用 TikTok 功能后返回以查看记录期间读取的每个门.");
         table.put("Returns %1$s",
                 "返回 %1$s");
+        table.put("Reuse of content",
+                "复用内容");
         table.put("Reviewed for TikTok %1$s",
-                "已针对 TikTok %1$s 审核");
+                "已审核 TikTok %1$s");
         table.put("Reviewed presets",
                 "已审核预设");
         table.put("Reviewed presets for TikTok %1$s",
                 "已审核 TikTok %1$s 的预设");
+        table.put("Right",
+                "右侧");
         table.put("Right away",
                 "马上");
         table.put("Right column",
                 "右栏");
         table.put("Right edge strip",
                 "右边缘条");
+        table.put("Room ID",
+                "直播间 ID");
+        table.put("Room ID %1$s",
+                "直播间 ID %1$s");
+        table.put("Room ID copied",
+                "已复制直播间 ID");
+        table.put("Round the corners on profile grids",
+                "个人资料网格显示圆角");
+        table.put("Rounder",
+                "更圆");
         table.put("Rows",
                 "行数");
         table.put("Run the progress bar from one screen edge to the other, without the gap TikTok leaves at each end.",
-                "进度条从屏幕一侧延伸到另一侧，去掉 TikTok 在两端留下的空隙。");
+                "进度条从屏幕一侧延伸到另一侧，去掉 TikTok 在两端留下的空隙.");
         table.put("SIM country preset",
                 "SIM 卡国家/地区预设");
         table.put("SOCKS5",
-                "SOCKS5");
+                "袜子5");
         table.put("STEM",
-                "STEM");
+                "科学、技术、工程和数学");
+        table.put("Safety Center",
+                "安全中心");
+        table.put("Same as Download",
+                "与“下载”相同");
+        table.put("Same as Favorites grids",
+                "与“收藏”网格相同");
+        table.put("Same as Video download quality",
+                "与“视频下载质量”相同");
+        table.put("Same as profile grids",
+                "与个人资料网格相同");
+        table.put("Same as the room",
+                "与直播间相同");
+        table.put("Same as the room records the quality you're watching. Highest records the best stream the room has, even while you watch it lower. A number records that quality, or the closest one the room has when it isn't offered.",
+                "“与直播间相同”会录制你正在观看的画质。“最高”会录制直播间最好的流，即使你以较低画质观看.数字表示录制该画质，直播间没有时录制最接近的一档.");
         table.put("Sample caption to test",
-                "用于测试的示例文案");
+                "要测试的示例标题");
         table.put("Sample category to test",
                 "要测试的样本类别");
         table.put("Save",
                 "保存");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Save a profile picture on a long press",
-                "长按保存头像");
+                "长按保存个人资料图片");
         table.put("Save a story from its share sheet",
-                "从分享面板保存日常");
+                "从分享表中保存故事");
         table.put("Save a story on a long press",
-                "长按保存日常");
+                "长按保存故事");
         table.put("Save again",
                 "再次保存");
+        table.put("Save all saved stickers",
+                "保存全部已保存的贴纸");
         table.put("Save as video",
                 "另存为视频");
+        table.put("Save box for chat stickers",
+                "聊天贴纸的保存框");
         table.put("Save build details",
                 "保存构建详细信息");
         table.put("Save cancelled. Nothing was saved.",
-                "已取消保存。没有保存任何内容。");
+                "保存已取消。什么都没有保存.");
+        table.put("Save color",
+                "收藏颜色");
         table.put("Save comments to Favorites",
                 "将评论保存到收藏夹");
         table.put("Save cover",
                 "保存封面");
         table.put("Save cover button in the share sheet",
-                "分享面板中的“保存封面”按钮");
+                "在共享表中保存封面按钮");
         table.put("Save details as JSON",
                 "将详细信息保存为 JSON");
         table.put("Save details beside the video",
                 "在视频旁边保存详细信息");
-        table.put("Save every photo in the post at full size as a JPEG, not as the screen shows it.",
-                "把帖子里的每张照片按原始尺寸保存为 JPEG，而不是按屏幕显示的样子。");
+        table.put("Save episodes",
+                "保存剧集");
+        table.put("Save episodes button in the share sheet",
+                "分享面板中的保存剧集按钮");
+        table.put("Save every photo in the post at full size, not as the screen shows it. Each one is a JPEG unless Keep photos as TikTok sent them is on.",
+                "将帖子中的每张照片以全尺寸保存，而不是屏幕显示的那样。除非开启了“照片保持 TikTok 发送时的格式”，否则每张都保存为 JPEG.");
         table.put("Save field values",
                 "保存字段值");
         table.put("Save full report",
                 "保存完整报告");
         table.put("Save in which quality?",
-                "以哪种画质保存？");
+                "以哪种质量保存?");
         table.put("Save media",
                 "保存媒体");
+        table.put("Save only on Wi-Fi",
+                "仅在 Wi-Fi 下保存");
         table.put("Save photo posts as a video",
                 "将照片帖子保存为视频");
         table.put("Save photos",
                 "保存照片");
         table.put("Save photos or a video?",
-                "保存照片还是视频？");
+                "保存照片或视频?");
         table.put("Save report",
                 "保存报告");
         table.put("Save seen history to a file",
-                "把观看历史保存到文件");
+                "将查看的历史记录保存到文件中");
+        table.put("Save sound",
+                "保存声音");
+        table.put("Save sound button in the share sheet",
+                "分享菜单中的“保存声音”按钮");
+        table.put("Save stickers as you save them",
+                "保存贴纸时同时存到文件夹");
+        table.put("Save stopped when Wi-Fi dropped. Retry on Wi-Fi.",
+                "Wi-Fi 断开，保存已停止，请在 Wi-Fi 下重试.");
         table.put("Save subtitles beside videos",
                 "保存视频旁边的字幕");
         table.put("Save the cover as well",
-                "同时保存封面");
+                "封面也保存下来");
         table.put("Save the feed capture",
                 "保存信息流捕获");
         table.put("Save the frame on screen as a photo",
                 "将屏幕上的帧保存为照片");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Save the original sound",
-                "保存原声");
+                "保存原始声音");
+        table.put("Save the photo posts as one video?",
+                "将照片帖子保存为一个视频?");
         table.put("Save the sound as well",
-                "同时保存声音");
+                "也保存声音");
         table.put("Save the video's cover",
                 "保存视频的封面");
         table.put("Save the video's cover picture at the largest size TikTok has, each time you tap Download. It goes to your photo folder, named after the video.",
-                "每次点按“下载”时，以 TikTok 提供的最大尺寸保存视频封面。保存在照片文件夹，以视频命名。");
+                "每次点击“下载”时，以 TikTok 具有的最大尺寸保存视频的封面图片。它会转到你的照片文件夹，以视频命名.");
         table.put("Save the videos @%1$s has seen, and when, to a JSON file. Anyone who opens the file can see that viewing history.",
-                "把 @%1$s 看过的视频和观看时间保存到 JSON 文件。任何打开该文件的人都能看到这些观看历史。");
+                "将 @%1$s 看过的视频以及时间保存到 JSON 文件中。任何打开该文件的人都可以看到该查看历史记录.");
         table.put("Save this account's seen videos, and when they were watched, to a JSON file. Anyone who opens the file can see that viewing history.",
-                "把此账户看过的视频和观看时间保存到 JSON 文件。任何打开该文件的人都能看到这些观看历史。");
+                "将此账号观看的视频以及观看时间保存到 JSON 文件中。任何打开该文件的人都可以看到该查看历史记录.");
+        table.put("Save this video",
+                "保存此视频");
+        table.put("Save to a collection",
+                "保存到收藏夹");
+        table.put("Save video",
+                "保存视频");
         table.put("Save videos without sound",
                 "保存没有声音的视频");
+        table.put("Save whole profile",
+                "保存整个个人资料");
+        table.put("Save whole profile in the share sheet",
+                "分享面板中的保存整个个人资料");
+        table.put("Save your likes from a TikTok data export",
+                "从 TikTok 数据导出中保存你的点赞");
         table.put("Save, restore, reset and undo your settings",
                 "保存、恢复、重置和撤消你的设置");
         table.put("Saved",
                 "已保存");
         table.put("Saved %1$s",
-                "已保存 %1$s");
+                "已保存%1$s");
+        table.put("Saved %1$s accounts to %2$s",
+                "已将 %1$s 个帐户保存到 %2$s");
         table.put("Saved %1$s of %2$s photos before the story failed",
-                "日常失败前已保存 %2$s 张中的 %1$s 张照片");
+                "在故事失败之前已保存 %1$s 张 %2$s 张照片");
         table.put("Saved %1$s of %2$s, %3$s skipped",
-                "已保存 %2$s 中的 %1$s，跳过 %3$s");
-        table.put("Saved %1$s of %2$s, %3$s skipped and the rest cancelled",
-                "已保存 %2$s 中的 %1$s，跳过 %3$s，其余已取消");
+                "已保存 %2$s 的 %1$s，已跳过 %3$s");
+        table.put("Saved %1$s of %2$s, %3$s skipped, rest cancelled",
+                "已保存 %1$s/%2$s，跳过 %3$s，其余取消");
         table.put("Saved %1$s of %2$s, the rest cancelled",
-                "已保存 %2$s 中的 %1$s，其余已取消");
+                "已保存 %2$s 的 %1$s，其余已取消");
         table.put("Saved %1$s of %2$s, the rest need more free space",
-                "已保存 %2$s 中的 %1$s，其余因空间不足未保存");
+                "已保存 %2$s 的 %1$s，其余部分需要更多可用空间");
         table.put("Saved %1$s of %2$s, the rest ran out of time",
-                "已保存 %2$s 中的 %1$s，其余因超时未保存");
-        table.put("Saved %1$s of %2$s. The server asked us to wait. Try again later.",
-                "已保存 %2$s 中的 %1$s。服务器要求等待。请稍后重试。");
+                "已保存 %2$s 的 %1$s，其余时间已用完");
+    }
+
+    private static void fill39(Map<String, String> table) {
+        table.put("Saved %1$s of %2$s. Save the rest on Wi-Fi.",
+                "已保存 %1$s/%2$s，其余请在 Wi-Fi 下保存.");
+        table.put("Saved %1$s of %2$s. Try the rest later.",
+                "已保存 %1$s/%2$s，其余请稍后再试.");
         table.put("Saved %1$s original photos",
-                "已保存 %1$s 张原图");
+                "已保存%1$s原始照片");
         table.put("Saved %1$s seen videos to the file",
                 "已将 %1$s 看过的视频保存到文件中");
+        table.put("Saved %1$s stickers",
+                "已保存 %1$s 个贴纸");
         table.put("Saved %1$s videos",
-                "已保存 %1$s 个视频");
+                "已保存 %1$s 视频");
         table.put("Saved 1 seen video to the file",
                 "已将 1 个看过的视频保存到文件中");
+        table.put("Saved in %1$s with %2$s of %3$s subtitles",
+                "已保存到 %1$s，含 %2$s 个字幕（共 %3$s 个）");
+        table.put("Saved one account to %2$s",
+                "已将 1 个帐户保存到 %2$s");
         table.put("Saved one original photo",
-                "已保存 1 张原图");
+                "保存了一张原始照片");
+        table.put("Saved one sticker",
+                "已保存 1 个贴纸");
         table.put("Saved one video",
-                "已保存 1 个视频");
+                "已保存一个视频");
+        table.put("Saved photos, covers, story photos and stickers that don't move are the exact files TikTok sent, not a new JPEG or PNG. Some galleries and computers can't open HEIF or WebP.",
+                "保存的照片、封面、故事照片和静态贴纸就是 TikTok 发送的原始文件，而不是新的 JPEG 或 PNG。部分图库和电脑无法打开 HEIF 或 WebP.");
         table.put("Saved post",
                 "已保存的帖子");
         table.put("Saved posts",
                 "已保存的帖子");
         table.put("Saved the photos as a video in %1$s",
-                "已把照片保存为视频：%1$s");
-        table.put("Saved the photos as a video in %1$s. The sound couldn't be added, so it's silent.",
-                "已把照片保存为视频：%1$s。无法加入声音，因此没有声音。");
+                "将照片另存为 %1$s 中的视频");
+        table.put("Saved the profile to %1$s",
+                "已将个人资料保存到 %1$s");
+        table.put("Saved to %1$s, but without sound",
+                "已保存到 %1$s，但没有声音");
         table.put("Saved videos forgotten. The files are still there.",
-                "已忘记保存的视频。文件仍保留。");
+                "已保存的视频被遗忘。文件还在那里.");
         table.put("Saved videos put back",
-                "已恢复保存的视频");
+                "保存的视频放回");
         table.put("Saved videos show the @username and the first line of the caption in the bottom left corner. The phone encodes the whole video again to do it, so saving takes longer. Applies to saves made by Metra.",
-                "保存的视频左下角显示 @用户名和文案第一行。手机需要重新编码整个视频，因此保存耗时更长。只对 Metra 的保存生效。");
+                "保存的视频在左下角显示@用户名和标题的第一行。手机会再次对整个视频进行编码来完成此操作，因此保存时间会更长。适用于 Metra 进行的保存.");
+        table.put("Saved videos that go away show up here",
+                "消失的收藏视频会显示在这里");
+        table.put("Saved, but a later save may make a second copy",
+                "已保存，但之后再保存可能产生第二份副本");
         table.put("Saved, override off",
                 "已保存，覆盖关闭");
+        table.put("Saved. Open the profile again.",
+                "已保存。请重新打开主页.");
         table.put("Saved. Restart TikTok to apply this.",
-                "已保存。重启 TikTok 后生效。");
+                "已保存。重新启动 TikTok 以应用此操作.");
         table.put("Saves TikTok's latest crash report on this phone so it can go in the diagnostic report.",
-                "在本机保存 TikTok 最新的崩溃报告，以便纳入诊断报告。");
+                "在此手机上保存 TikTok 的最新崩溃报告，以便将其纳入诊断报告中.");
+        table.put("Saves at once",
+                "同时保存数");
+        table.put("Saves every sticker on your Saved stickers page to the sticker folder, moving ones included. Ones saved here before are skipped.",
+                "把已保存贴纸页面中的每个贴纸都保存到贴纸文件夹，动态贴纸也包括在内。之前在这里保存过的会跳过.");
+        table.put("Saves offline videos in the sharpest quality TikTok has instead of the lighter one it usually picks. Each video takes more storage. Videos you already saved stay as they are.",
+                "以 TikTok 提供的最清晰画质保存离线视频，而不是它通常选用的较低画质。每个视频会占用更多存储空间。你已保存的视频保持不变.");
+        table.put("Saves right now",
+                "正在进行的保存");
         table.put("Saves subtitle (SRT) files with the video. They go to Movies on Android 11 and newer, Download on Android 10, and your video folder on older versions. On Android 11 and newer with Save details on, the video moves to Download or Documents and the subtitles stay in Movies.",
-                "随视频一起保存字幕（SRT）文件。Android 11 及更高版本保存到 Movies，Android 10 保存到 Download，更早版本保存到视频文件夹。Android 11 及更高版本若开启“保存详细信息”，视频会移到 Download 或 Documents，字幕保留在 Movies。");
-        table.put("Saves the caption, creator, link and post date in a text file next to the video. On Android 10 and later, the pair goes in Download or Documents under the same folder name. Applies to saves made by Metra.",
-                "把文案、创作者、链接和发布日期保存到视频旁的文本文件。Android 10 及更高版本上，两个文件一起放在 Download 或 Documents 的同名文件夹里。只对 Metra 的保存生效。");
+                "与视频一起保存字幕 (SRT) 文件。他们会在 Android 11 及更高版本上转到“电影”，在 Android 10 上转到“下载”，在旧版本上会转到你的视频文件夹。在 Android 11 及更高版本上，如果打开“保存详细信息”，视频将移至“下载”或“文档”，而字幕仍保留在“电影”中.");
+        table.put("Saves the accounts that follow you, or the ones you follow, as a CSV, JSON or plain text file in Download/Metra. They're read at about the pace of scrolling the list, up to %1$s at a time.",
+                "将关注你的帐户或你关注的帐户保存为 CSV、JSON 或纯文本文件，存放在 Download/Metra 中。读取速度大约与滑动浏览列表相当，每次最多 %1$s 个.");
+        table.put("Saves the caption, creator, link and post date in a text file next to the video, or one file for a photo post's original photos. On Android 10 and later, they go in Download or Documents under the same folder name. Applies to saves made by Metra.",
+                "将标题、创建者、链接和发布日期保存在视频旁边的文本文件中，图片帖子的原图则共用一个文件。在 Android 10 及更高版本上，它们会进入同一文件夹名称下的“下载”或“文档”。适用于 Metra 进行的保存.");
         table.put("Saves the details file in JSON format instead of plain text. Useful if another tool will read it.",
-                "以 JSON 而不是纯文本保存详细信息文件。适合给其他工具读取。");
+                "以 JSON 格式而不是纯文本格式保存详细信息文件。如果其他工具可以读取它，则很有用.");
+        table.put("Saves wait for Wi-Fi or another network that isn't metered, for up to 30 minutes, and stop if you leave it. Saving a frame still works anywhere.",
+                "保存会等待 Wi-Fi 或其他不计流量的网络，最多 30 分钟，离开该网络就会停止。保存画面在任何网络下都可以.");
         table.put("Saves your Metra settings and Feature Gate Lab rules to a file.",
-                "把你的 Metra 设置和功能门控实验室规则保存到文件。");
+                "将 Metra 设置和功能门实验室规则保存到文件中.");
         table.put("Saving",
-                "正在保存");
+                "节省");
         table.put("Saving %1$s of %2$s",
-                "正在保存 %2$s 中的 %1$s");
+                "节省 %2$s 的 %1$s");
         table.put("Saving %1$s of %2$s: %3$s",
-                "正在保存 %2$s 中的 %1$s：%3$s");
+                "保存 %2$s 的 %1$s： %3$s");
         table.put("Saving %1$s original photos",
-                "正在保存 %1$s 张原图");
-        table.put("Saving a frame from this video needs Android 7 or newer",
-                "保存该视频的帧需要 Android 7 或更高版本");
+                "保存%1$s原始照片");
+        table.put("Saving %1$s videos",
+                "正在保存 %1$s 个视频");
+        table.put("Saving %1$s. Tap Save again for the rest.",
+                "正在保存 %1$s 集。再次点按保存即可保存其余剧集.");
         table.put("Saving and sharing",
                 "保存和分享");
+        table.put("Saving frames needs Android 7 or newer",
+                "保存帧需要 Android 7 或更高版本");
         table.put("Saving one original photo",
-                "正在保存 1 张原图");
+                "保存一张原始照片");
+        table.put("Saving one video",
+                "正在保存 1 个视频");
         table.put("Saving seen history",
-                "正在保存观看历史");
+                "保存查看的历史记录");
         table.put("Saving settings backup",
                 "保存设置备份");
         table.put("Saving the cover",
                 "保存封面");
         table.put("Saving the frame",
-                "正在保存帧");
+                "保存框架");
         table.put("Saving the live photo's clip",
-                "正在保存实况照片片段");
+                "保存实时照片的剪辑");
         table.put("Saving the profile picture",
                 "保存个人资料图片");
         table.put("Saving the recording",
-                "正在保存录像");
+                "保存录音");
         table.put("Saving the sound",
                 "保存声音");
         table.put("Saving the sticker",
                 "保存贴纸");
         table.put("Saving the story",
-                "正在保存日常");
+                "保存故事");
         table.put("Saving video",
                 "保存视频");
         table.put("Saving video to %1$s",
-                "正在保存视频到 %1$s");
+                "将视频保存到 %1$s");
         table.put("Saving video: %1$s",
                 "保存视频：%1$s");
-        table.put("Screen layout recorded. Export the diagnostic report to send it.",
-                "已记录屏幕布局。导出诊断报告即可发送。");
+    }
+
+    private static void fill40(Map<String, String> table) {
+        table.put("Schedule posts",
+                "定时发布");
+        table.put("Screen",
+                "屏幕");
+        table.put("Screen recording wasn't allowed",
+                "未允许录屏");
         table.put("Screen time",
                 "屏幕时间");
         table.put("Scrolling comments on videos",
                 "滚动视频评论");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Search",
                 "搜索");
         table.put("Search Activity notifications already loaded on this screen. Loading more pauses while you search.",
-                "搜索此屏幕上已加载的活动通知。搜索时暂停加载更多。");
+                "搜索活动通知已加载到此屏幕上。搜索时加载更多暂停.");
+        table.put("Search Liked and Favorites grids",
+                "搜索“喜欢”和“收藏”网格");
         table.put("Search apps",
                 "搜索应用程序");
         table.put("Search by name or gate key",
-                "按名称或门控键搜索");
+                "按名称或门钥匙搜索");
         table.put("Search by name, description or category.",
-                "按名称、描述或类别搜索。");
+                "按名称、描述或类别搜索.");
         table.put("Search countries or operators",
                 "搜索国家或运营商");
+        table.put("Search didn't open. Restart TikTok and try again.",
+                "搜索未打开。请重启 TikTok 后重试.");
+        table.put("Search for something once, then return here to choose its tabs.",
+                "先搜索一次，然后回到这里选择标签.");
         table.put("Search hidden creators",
                 "搜索隐藏的创作者");
+        table.put("Search in the bottom bar",
+                "底部栏显示“搜索”");
+        table.put("Search instead of Home",
+                "用搜索替换主页");
         table.put("Search is unavailable on this screen",
                 "此屏幕上无法进行搜索");
         table.put("Search loaded activity",
@@ -3156,90 +5042,113 @@ final class L10nTranslationsZh_Hans {
                 "搜索分享操作");
         table.put("Search these comments",
                 "搜索这些评论");
-        table.put("Search translated titles and descriptions, then open the original setting.",
-                "搜索已翻译的标题和描述，然后打开对应设置。");
         table.put("Search within comments",
                 "在评论中搜索");
+        table.put("SecUID",
+                "SecUID");
         table.put("Seconds per photo",
                 "每张照片秒数");
         table.put("Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.",
-                "按秒。设为 0 则不限时长。如果刚加载的内容全部会被筛掉，会保留最接近上限的视频，避免信息流为空。");
+                "秒。零保留每个长度。如果刚刚发送的所有内容都将被过滤掉，则最接近限制的视频将被保留，因此信息流不会为空.");
         table.put("Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.",
-                "按秒。设为 0 则不限时长。没有已知时长的图片帖子和视频保留。如果刚加载的内容全部会被筛掉，会保留最接近上限的视频。");
+                "秒。零保留每个长度。没有已知停留时间的照片帖子和视频。如果刚刚发送的所有内容都会被过滤掉，则最接近你的限制的视频将被保留.");
+        table.put("Security & permissions",
+                "安全与权限");
+        table.put("See the saved videos that went away after Metra remembered them",
+                "查看在 Metra 记住之后消失的收藏视频");
         table.put("See-through bottom bar",
                 "透明底栏");
+        table.put("See-through lock prompt",
+                "透明锁定提示");
         table.put("See-through status bar",
-                "透明状态栏");
+                "透视状态栏");
+        table.put("Seek back / forward",
+                "后退 / 快进");
+        table.put("Seek bar on sound previews",
+                "声音试听进度条");
         table.put("Seek bar on video stories",
-                "视频日常的进度条");
+                "在视频故事中搜索栏");
         table.put("Seek by",
-                "跳转方式");
+                "寻找依据");
         table.put("Seek from the edges",
                 "从边缘拖动");
         table.put("Seen",
-                "已看过");
+                "见过");
         table.put("Seen this session",
-                "本次会话看过");
+                "看过这个会话");
         table.put("Seen videos",
                 "看过的视频");
         table.put("Seen videos cleared. You can undo until TikTok closes.",
-                "看过的视频已清除。在 TikTok 关闭前可以撤销。");
+                "看过的视频都清除了。你可以撤消直到 TikTok 关闭.");
         table.put("Seen videos put back",
-                "看过的视频已恢复");
+                "看过的视频已放回");
         table.put("Seen videos put back: %1$s of %2$s",
                 "放回的已观看视频：%1$s（共 %2$s）");
         table.put("Select",
                 "选择");
-        table.put("Select at least one field.",
-                "至少选择一个字段。");
+        table.put("Select at least one field",
+                "至少选择一个字段");
         table.put("Select every tab",
                 "选择每个选项卡");
         table.put("Selected",
                 "已选择");
+        table.put("Semi-bold",
+                "半粗");
         table.put("Send TikTok through a proxy",
-                "让 TikTok 通过代理连接");
+                "通过代理发送 TikTok");
         table.put("Send it now",
                 "立即发送");
         table.put("Send links to another app",
-                "把链接交给其他应用打开");
+                "发送链接到另一个应用程序");
         table.put("Sending feedback",
                 "发送反馈");
         table.put("Sending the message",
                 "发送消息");
         table.put("Sends TikTok's feed, search, comments and other app traffic through the proxy below. Videos and LIVE streams still connect directly. Saves and short-link lookups from Metra also connect directly, after their own address checks. Other apps aren't affected.",
-                "让 TikTok 的信息流、搜索、评论和其他应用流量走下面的代理。视频和 LIVE 直播仍直连。Metra 的保存和短链接解析在自行检查地址后也直连。不影响其他应用。");
+                "通过下面的代理发送 TikTok 的信息流、搜索、评论和其他应用程序流量。视频和 LIVE 流仍然直接连接。在检查自己的地址后，来自 Metra 的保存和短链接查找也会直接连接。其他应用程序不受影响.");
+        table.put("Sends at a different time each day, somewhere between When to send and Latest time.",
+                "每天在不同时间发送，介于何时发送和最晚时间之间.");
         table.put("Sends one message a day to each person below at the time below, so your streaks keep going on days you don't open TikTok.",
-                "每天在下面的时间给下面每个人发送一条消息，让你不打开 TikTok 的日子里连击也能保持。");
+                "每天在下面的时间向下面的每个人发送一条消息，这样你的连胜在你不打开 TikTok 的日子里会继续下去.");
         table.put("Sends today's message right away. The daily one then waits for tomorrow.",
-                "立即发送今天的消息。每日那条等明天再发。");
+                "立即发送今天的消息。日常的就等明天吧.");
         table.put("Sent to %1$d/%2$d chats. The rest still need a message.",
-                "已发送 %1$d/%2$d 个会话。其余仍需发送消息。");
+                "发送到 %1$d/%2$d 聊天。剩下的还需要留言.");
         table.put("Sent to %1$d/%2$d chats. They won't get another message today.",
-                "已发送 %1$d/%2$d 个会话。它们今天不会再收到消息。");
+                "发送到 %1$d/%2$d 聊天。今天他们不会再收到任何消息了.");
         table.put("Separate account handles or user IDs with commas. Videos from these accounts are always hidden. An entry between slashes, like /^news_/, is a search pattern checked against the handle and display name.",
-                "用逗号分隔账户句柄或用户 ID。来自这些账户的视频始终处于隐藏状态。斜杠之间的条目（如 /^news_/）是根据句柄和显示名称检查的搜索模式。");
+                "用逗号分隔账号句柄或用户 ID。来自这些账号的视频始终处于隐藏状态。斜杠之间的条目（如 /^news_/）是根据句柄和显示名称检查的搜索模式.");
+    }
+
+    private static void fill41(Map<String, String> table) {
+        table.put("Separate country codes with commas, like BR, MX. Each page of the LIVE feed asks TikTok for rooms from one of them, taking turns. TikTok doesn't say which country a room is in, and your IP address and account still count, so rooms from elsewhere can still show up. This works without the switches above. Leave empty for TikTok's usual rooms.",
+                "用逗号分隔国家/地区代码，例如 BR, MX。LIVE 信息流的每一页会轮流向 TikTok 请求其中一个国家/地区的直播间。TikTok 不会说明直播间所在的国家/地区，而且你的 IP 地址和账号仍会起作用，因此仍可能出现其他地方的直播间。无需打开上面的开关即可使用。留空则显示 TikTok 平常的直播间.");
         table.put("Separate country codes with commas, like GB, IE. Videos posted from anywhere else are hidden. Leave empty for all countries.",
-                "用逗号分隔国家/地区代码，如 GB、IE。其他地区发布的视频会被隐藏。留空表示所有国家/地区。");
+                "用逗号分隔国家/地区代码，例如 GB、IE。从其他地方发布的视频被隐藏。对于所有国家/地区留空.");
         table.put("Separate country codes with commas. Videos posted from these are hidden, whatever the list above says.",
-                "用逗号分隔国家/地区代码。这些地区发布的视频一律隐藏，无论上面的列表如何设置。");
+                "用逗号分隔国家/地区代码。无论上面的列表如何说明，从这些网站发布的视频都是隐藏的.");
         table.put("Separate handles or user IDs with commas. Their videos stay when a filter on post type, labels, age, length or counts would hide them. Ads, blocked creators, words, sounds, countries, caption languages and seen videos still apply.",
-                "用逗号分隔句柄或用户 ID。当帖子类型、标签、时限、时长或数据筛选会隐藏视频时，这些账户的视频保留。广告、被屏蔽的创作者、词语、声音、国家/地区、字幕语言和已看视频的规则仍然生效。");
+                "用逗号分隔句柄或用户 ID。当帖子类型、标签、年龄、长度或计数的过滤器将隐藏它们时，他们的视频会保留。广告、被屏蔽的创作者、文字、声音、国家/地区、字幕语言和观看的视频仍然适用.");
         table.put("Separate language codes with commas, like en, es. A video whose original caption is in another language is hidden. Videos with no caption, or only translated ones, always stay.",
-                "用逗号分隔语言代码，如 en、es。原文案为其他语言的视频会被隐藏。没有文案或只有翻译文案的视频一律保留。");
+                "用逗号分隔语言代码，例如 en、es。原始字幕为另一种语言的视频被隐藏。没有字幕或仅翻译的视频将始终保留.");
         table.put("Separate language codes with commas, like es, de. When TikTok translates for you, captions and comments in these languages stay as they were written. See translation still works when you tap it. TikTok's own Don't translate list stays the way it is.",
-                "用逗号分隔语言代码，如 es、de。当 TikTok 翻译时，这些语言的文案和评论保持原文。点“查看翻译”仍然可用。TikTok 自己的“不翻译”列表不受影响。");
+                "用逗号分隔语言代码，例如 es、de。当 TikTok 为你翻译时，这些语言的标题和注释将保持原样。当你点击它时，查看翻译仍然有效。 TikTok 自己的不翻译列表保持原样.");
         table.put("Separate names with commas, exactly as the share sheet shows them. These can be friends in the Send to row, apps such as Facebook, or actions such as Create group or Repost. The words copy, save and dislike also work before the sheet has opened.",
-                "用逗号分隔名称，须与分享面板显示的完全一致。可以是“发送给”一栏的好友、Facebook 之类的应用，或“创建群组”“转发”之类的操作。面板未打开时，copy、save、dislike 这几个词也可用。");
+                "用逗号分隔名称，与共享表中显示的名称完全相同。这些可以是“发送至”行中的朋友、Facebook 等应用程序或“创建群组”或“重新发布”等操作。复制、保存和不喜欢这些词在工作表打开之前也起作用.");
         table.put("Separate the titles of any other Inbox rows you want to hide with commas, spelled exactly. Use this for anything not listed above.",
-                "用逗号分隔想隐藏的其他收件箱栏目标题，须与显示的完全一致。用于上面未列出的栏目。");
+                "使用逗号分隔你想要隐藏的任何其他收件箱行的标题，并准确拼写。将此用于上面未列出的任何内容.");
+        table.put("Separate words or phrases with commas, like casino, promo code. Capital letters don't matter, and \"a\" & \"b\" or \"a\" !& \"b\" work as they do for Blocked caption words.",
+                "用逗号分隔词语或短语，例如 casino, promo code。不区分大小写，\"a\" & \"b\" 或 \"a\" !& \"b\" 的用法与“屏蔽的标题文字”相同.");
         table.put("Separate words or phrases with commas. Videos whose caption matches are hidden. Capital letters don't matter. Write \"a\" & \"b\" to need both phrases, or \"a\" !& \"b\" to need the first without the second.",
-                "用逗号分隔词语或短语。文案命中的视频会被隐藏。不区分大小写。写 \"a\" & \"b\" 表示两者都要，写 \"a\" !& \"b\" 表示要有前者而无后者。");
+                "用逗号分隔单词或短语。隐藏标题匹配的视频。大写字母并不重要。写“a”和“b”表示需要两个短语，或者写“a”!&“b”表示需要第一个短语而不需要第二个短语.");
         table.put("Separate words with commas, like music, chat. A LIVE is hidden when its category, topic tags or game name contains one. Capital letters don't matter.",
-                "用逗号分隔词语，如 音乐、聊天。LIVE 的分类、话题标签或游戏名包含其中之一即被隐藏。不区分大小写。");
+                "用逗号分隔单词，例如音乐、聊天。当类别、主题标签或游戏名称包含 LIVE 时，该 LIVE 将被隐藏。大写字母并不重要.");
         table.put("Separate words with commas, like saxophone, to match against sound names. Capital letters don't matter.",
-                "用逗号分隔词语（如 萨克斯），用于匹配音乐名称。不区分大小写。");
+                "用逗号分隔单词（如萨克斯管），以与声音名称匹配。大写字母并不重要.");
         table.put("Separate words with commas. A comment is hidden if it contains any of them. Capital letters don't matter. Write \"a\" & \"b\" to need both phrases, or \"a\" !& \"b\" to need the first without the second.",
-                "用逗号分隔词语。评论包含其中之一即被隐藏。不区分大小写。写 \"a\" & \"b\" 表示两者都要，写 \"a\" !& \"b\" 表示要有前者而无后者。");
+                "用逗号分隔单词。如果评论包含其中任何一个，则该评论将被隐藏。大写字母并不重要。写“a”和“b”表示需要两个短语，或者写“a”!&“b”表示需要第一个短语而不需要第二个短语.");
+        table.put("Series",
+                "系列");
         table.put("Series posts",
                 "系列帖子");
         table.put("Set a sleep timer that closes TikTok",
@@ -3247,243 +5156,428 @@ final class L10nTranslationsZh_Hans {
         table.put("Settings",
                 "设置");
         table.put("Settings are back to their defaults. Restart TikTok to apply all changes.",
-                "设置已恢复默认。重启 TikTok 后全部生效。");
+                "设置恢复为默认值。重新启动 TikTok 以应用所有更改.");
         table.put("Settings backup saved",
                 "设置备份已保存");
         table.put("Settings couldn't open",
                 "设置打不开");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Settings couldn't refresh completely. Reopen settings and try again.",
-                "设置未能完全刷新。请重新打开设置再试。");
+                "设置无法完全刷新。重新打开设置并重试.");
         table.put("Settings restored. Restart TikTok to apply all changes.",
-                "设置已恢复。重启 TikTok 后生效。");
+                "设置已恢复。重新启动 TikTok 以应用所有更改.");
         table.put("Settings restored. The Feature Gate Lab rules were for another TikTok version and were left out. Restart TikTok to apply all changes.",
-                "设置已恢复。功能门控实验室规则属于另一个 TikTok 版本，已跳过。重启 TikTok 后全部生效。");
+                "设置已恢复。功能门实验室规则适用于另一个 TikTok 版本，因此被排除在外。重新启动 TikTok 以应用所有更改.");
+        table.put("Settings theme",
+                "设置主题");
         table.put("Several photos in one comment",
-                "一条评论里有多张照片");
+                "一条评论里有几张照片");
+        table.put("Shade behind the status bar",
+                "状态栏后的阴影");
+        table.put("Shadow under the country and date",
+                "国家和日期下方的阴影");
+        table.put("Shake to report",
+                "摇一摇反馈");
         table.put("Share",
                 "分享");
+        table.put("Share a comment or send it in a chat even when TikTok says it can't be shared.",
+                "即使 TikTok 说某条评论不能分享，也可以分享它或在聊天中发送.");
+        table.put("Share any comment",
+                "分享任意评论");
+        table.put("Share in a LIVE's small window",
+                "在 LIVE 小窗口中分享");
+        table.put("Share profile",
+                "分享主页");
         table.put("Share sheet",
-                "分享面板");
+                "分享表");
+        table.put("Share the video after a save",
+                "保存后分享视频");
+        table.put("Share this LIVE",
+                "分享此 LIVE");
         table.put("Shares range",
-                "分享数范围");
+                "股票范围");
+        table.put("Shazam didn't recognize this song",
+                "Shazam 没有识别出这首歌");
+        table.put("Shazam is busy. Try again later.",
+                "Shazam 正忙。请稍后再试.");
         table.put("Shop",
-                "商城");
+                "商店");
         table.put("Shop order updates and coupon messages no longer take up rows in the Inbox. Your orders are unchanged.",
-                "商城订单更新和优惠券消息不再占用收件箱的行。你的订单不受影响。");
+                "商店订单更新和优惠券消息不再占用收件箱中的行。你的订单没有变化.");
         table.put("Shop posts",
-                "商城帖子");
+                "商店帖子");
+        table.put("Shop rating",
+                "店铺评分");
         table.put("Shop tab name",
-                "商城标签页名称");
+                "商店选项卡名称");
+        table.put("Short",
+                "较矮");
         table.put("Short date",
                 "短日期");
+        table.put("Short pulse",
+                "短脉冲");
+        table.put("Shorter",
+                "更矮");
+        table.put("Shortest first",
+                "最短的在前");
         table.put("Show",
                 "显示");
+        table.put("Show %1$s's profile card",
+                "显示 %1$s 的资料卡");
         table.put("Show @username beside a video instead of the display name the creator chose.",
-                "在视频旁显示 @用户名，而不是创作者设置的昵称。");
+                "在视频旁边显示@用户名，而不是创建者选择的显示名称.");
+        table.put("Show Block sound on sound pages",
+                "在声音页面显示阻止声音");
         table.put("Show See translation",
-                "显示“查看翻译”");
-        table.put("Show TikTok's Auto scroll action",
-                "显示 TikTok 的自动滚动操作");
-        table.put("Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.",
-                "在尚无该按钮的账户上显示 TikTok 的语音评论录制按钮。未在真实账户上验证过，可能不可用。");
+                "显示 查看翻译");
+        table.put("Show Thoughts on profiles and in your inbox, and the prompt to share one, for accounts TikTok hasn't turned them on for. TikTok's servers may still refuse to post one. Restart TikTok to apply this.",
+                "为 TikTok 尚未开启想法的账号，在个人资料和收件箱中显示想法，以及分享想法的提示。TikTok 的服务器仍可能拒绝发布。重新启动 TikTok 以应用此操作.");
+        table.put("Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.",
+                "在尚无记录口头评论的账号上显示 TikTok 的按钮。其他人可以播放你发布的内容.");
         table.put("Show TikTok's feed buttons",
                 "显示 TikTok 的信息流按钮");
         table.put("Show TikTok's own progress bar on videos where it's normally hidden.",
-                "在通常隐藏的视频上显示 TikTok 自己的进度条。");
+                "在通常隐藏的视频上显示 TikTok 自己的进度条.");
         table.put("Show a LIVE under the status bar",
                 "在状态栏下显示 LIVE");
+        table.put("Show a message of your own each time TikTok opens.",
+                "每次打开 TikTok 时显示你自己的消息.");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Show a progress bar while a video saves.",
-                "保存视频时显示进度条。");
+                "保存视频时显示进度条.");
         table.put("Show a verified badge on your own profile on this phone. Other people see your real status.",
-                "在本机上你自己的主页显示认证徽章。别人看到你的真实状态。");
+                "在此手机上你自己的个人资料中显示经过验证的徽章。别人看到你的真实状态.");
         table.put("Show a video preview thumbnail while dragging the progress bar.",
-                "拖动进度条时显示视频预览缩略图。");
+                "拖动进度条时显示视频预览缩略图.");
+        table.put("Show account country",
+                "显示账号国家/地区");
+        table.put("Show all settings as a list",
+                "以列表显示所有设置");
+        table.put("Show categories as a grid",
+                "以网格显示类别");
         table.put("Show chosen counts on your own profile on this phone. Other people see the real counts.",
-                "在本机上你自己的主页显示你设置的数值。别人看到真实数值。");
+                "在这部手机上显示你自己的个人资料中选择的计数。其他人看到了真正的数字.");
         table.put("Show commenters' handles",
                 "显示评论者的句柄");
+        table.put("Show comments",
+                "显示评论");
         table.put("Show counts as full numbers, like 1,234,567 instead of 1.2M.",
-                "以完整数字显示数据，如 1,234,567 而不是 1.2M。");
+                "将计数显示为完整数字，例如 1,234,567 而不是 1.2M.");
         table.put("Show dates on profile grids",
                 "在个人资料网格上显示日期");
         table.put("Show download progress",
                 "显示下载进度");
         table.put("Show each commenter's @username instead of the display name they chose. A reply to a reply names the person it answers the same way once their own comment has loaded.",
-                "显示每位评论者的 @用户名，而不是其设置的昵称。评论加载后，回复的回复也会以同样方式标出所回复的人。");
+                "显示每个评论者的@用户名，而不是他们选择的显示名称。一旦加载了自己的评论，对回复的回复就会以相同的方式命名回复者.");
         table.put("Show engagement rate",
-                "显示互动率");
+                "显示参与率");
+        table.put("Show exact LIVE battle scores",
+                "显示准确的 LIVE PK 分数");
         table.put("Show exact LIVE viewer counts",
                 "显示准确的 LIVE 观看人数");
         table.put("Show exact counts",
                 "显示准确计数");
         table.put("Show failures on screen",
-                "在屏幕上显示失败项");
+                "在屏幕上显示失败");
         table.put("Show follow status",
                 "显示关注状态");
         table.put("Show gates",
-                "显示门控");
+                "显示大门");
+        table.put("Show how long a LIVE has been on",
+                "显示 LIVE 已开播多久");
         table.put("Show how long each video runs under its view count on profile grids. Photo posts and videos TikTok sent no length for show none.",
-                "在个人资料网格上的观看次数下显示每个视频的时长。图片作品和 TikTok 未提供时长的视频不显示。");
+                "在个人资料网格上的观看次数下显示每个视频的时长。图片作品和 TikTok 未提供时长的视频不显示.");
+        table.put("Show how many videos a profile has",
+                "显示个人资料的视频数量");
         table.put("Show how many were filtered",
                 "显示过滤了多少个");
+        table.put("Show inbox filters",
+                "显示收件箱筛选");
         table.put("Show last report",
                 "显示上次报告");
+        table.put("Show likes",
+                "显示点赞");
+        table.put("Show likes on stories",
+                "在故事中显示点赞数");
         table.put("Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.",
-                "在创作者名字旁和个人主页网格的播放量后，以播放量的百分比显示点赞、评论、分享和收藏。");
+                "在创建者姓名旁边以及个人资料网格上的观看次数之后，以观看次数的百分比形式显示点赞、评论、分享和保存.");
+        table.put("Show message times",
+                "显示消息时间");
+        table.put("Show notices at the top",
+                "在顶部显示通知");
+        table.put("Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.",
+                "每条被点赞的评论或视频只显示一行，并计入所有点赞的人，而不是每隔几个赞就新增一行。下次加载点赞列表时生效.");
         table.put("Show only LIVEs from creators with this many followers.",
-                "只显示粉丝数达到该数量的创作者的 LIVE。");
+                "仅显示拥有这么多关注者的创作者的直播.");
         table.put("Show only LIVEs with this many people watching.",
-                "只显示观看人数达到该数量的 LIVE。");
+                "仅显示有这么多人观看的直播.");
         table.put("Show only mutual friends on the Friends tab",
                 "在“好友”选项卡上仅显示共同好友");
+        table.put("Show only the search bar on Discover",
+                "发现页只显示搜索栏");
         table.put("Show only videos with this many comments.",
-                "仅显示具有这么多评论的视频。");
+                "仅显示具有这么多评论的视频.");
         table.put("Show only videos with this many favorites.",
-                "只显示收藏数达到该数量的视频。");
+                "仅显示具有这么多收藏夹的视频.");
         table.put("Show only videos with this many likes.",
-                "仅显示有这么多点赞的视频。");
+                "仅显示有这么多点赞的视频.");
         table.put("Show only videos with this many shares.",
-                "只显示分享数达到该数量的视频。");
+                "仅显示具有这么多分享的视频.");
         table.put("Show only videos with this many views.",
-                "仅显示具有这么多观看次数的视频。");
+                "仅显示具有这么多观看次数的视频.");
         table.put("Show original",
-                "显示原文");
+                "显示原件");
         table.put("Show poll results before voting",
                 "投票前显示投票结果");
         table.put("Show search in LIVE",
                 "在 LIVE 中显示搜索");
         table.put("Show the Not interested button",
-                "显示“不感兴趣”按钮");
+                "显示不感兴趣按钮");
+        table.put("Show the activity log",
+                "显示活动记录");
         table.put("Show the block button on videos",
-                "在视频上显示屏蔽按钮");
+                "在视频上显示阻止按钮");
         table.put("Show the block sound button",
-                "显示屏蔽声音按钮");
+                "显示阻止声音按钮");
+        table.put("Show the controls",
+                "显示控件");
         table.put("Show the country a commenter's account is set to after the comment's time. Comments from accounts TikTok sends no country for stay as they are.",
-                "在评论时间旁显示评论者账户设置的国家/地区。TikTok 未提供国家/地区的账户评论保持原样。");
+                "显示评论者的账号在评论时间后设置的国家/地区。来自账号 TikTok 的评论不会按原样发送居住国家/地区.");
         table.put("Show the country a video was posted from next to the creator's name.",
-                "在创作者姓名旁边显示视频发布的国家/地区。");
+                "在创作者姓名旁边显示视频发布的国家/地区.");
+        table.put("Show the country and date under the caption",
+                "在说明文字下方显示国家和日期");
         table.put("Show the country as a flag",
                 "将国家显示为国旗");
         table.put("Show the current spoken caption while the other controls are hidden.",
-                "显示当前语音字幕，同时隐藏其他控件。");
+                "显示当前语音字幕，同时隐藏其他控件.");
         table.put("Show the day each video was posted under its view count on profile grids.",
-                "在个人资料网格上的观看次数下显示每个视频的发布日期。");
+                "在个人资料网格上的观看次数下显示每个视频的发布日期.");
         table.put("Show the handle instead of the name",
                 "显示句柄而不是名称");
         table.put("Show the hide button on videos",
                 "在视频上显示隐藏按钮");
-    }
-
-    private static void fill27(Map<String, String> table) {
+        table.put("Show the like count under the like button on someone else's story, when TikTok sends it. Your own like adds to it.",
+                "在别人的故事中，于点赞按钮下方显示点赞数（TikTok 发送该数字时）。你自己的点赞也会计入.");
         table.put("Show the main feed's tabs on a rounded, see-through dark pill that floats over the video. Needs See-through bottom bar.",
-                "把主信息流的标签页显示在一个悬浮于视频上方的圆角透明深色长条上。需要“透明底栏”。");
+                "在漂浮在视频上方的圆形透明黑色药丸上显示主信息流的选项卡。需要透明底栏.");
         table.put("Show the mute button on videos",
                 "在视频上显示静音按钮");
+    }
+
+    private static void fill43(Map<String, String> table) {
+        table.put("Show the picture before saving",
+                "保存前先查看图片");
         table.put("Show the progress bar",
                 "显示进度条");
         table.put("Show the progress bar thumbnail",
                 "显示进度条缩略图");
+        table.put("Show the room ID and your connection",
+                "显示直播间 ID 和你的连接");
+        table.put("Show the room line",
+                "显示直播间信息行");
+        table.put("Show the save button on videos",
+                "在视频上显示保存按钮");
         table.put("Show the search entry inside TikTok's LIVE drawer, where available. This doesn't add a search box to video comments.",
-                "显示 TikTok 的 LIVE 抽屉内的搜索条目（如果有）。这不会向视频评论添加搜索框。");
+                "显示 TikTok 的 LIVE 抽屉内的搜索条目（如果有）。这不会向视频评论添加搜索框.");
         table.put("Show the switch",
                 "显示开关");
         table.put("Show the time beside the progress bar",
                 "在进度条旁边显示时间");
         table.put("Show the time played and the video's length at the end of the progress bar while it's on screen.",
-                "当屏幕上显示时，在进度条末尾显示播放时间和视频长度。");
+                "当屏幕上显示时，在进度条末尾显示播放时间和视频长度.");
         table.put("Show the time to the second",
                 "将时间显示到秒");
         table.put("Show the time zone",
                 "显示时区");
+        table.put("Show the value before copying",
+                "复制前先显示内容");
         table.put("Show the whole Activity and New followers lists instead of stopping at a View all button.",
-                "完整显示活动和新的关注者列表，而不是停在“查看全部”按钮。");
-        table.put("Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off.",
-                "显示完整视频，而不是裁剪到窗口。较高的手机上本来就能放下，没有变化。在展开的折叠屏、更方的屏幕或分屏上，两侧或上下不再被裁掉。");
+                "显示整个活动和新关注者列表，而不是停在“查看全部”按钮上.");
+        table.put("Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.",
+                "显示整个视频而不是将其裁剪到窗口。对于已经适合的高手机来说，没有任何变化。在打开的折叠手机上，方形屏幕或分屏视图的侧面或末端不再被切断.在更接近方形的屏幕上，照片幻灯片也会这样处理.");
         table.put("Show translation",
                 "显示翻译");
         table.put("Show video length on profile grids",
                 "在个人资料网格上显示视频时长");
+        table.put("Show what changed since your last visit",
+                "显示自上次访问以来的变化");
         table.put("Show what is left of the budget",
-                "显示预算剩余量");
+                "显示预算的剩余金额");
         table.put("Show when a video was posted down to the second, with your time zone, in place of TikTok's short date by the creator's name.",
-                "在创作者名字旁，把 TikTok 的短日期替换为精确到秒、带你所在时区的发布时间。");
+                "显示视频发布时间，精确到秒，并用你的时区代替 TikTok 的短日期，并用创建者的姓名表示.");
+        table.put("Show when an account was made",
+                "显示账号的创建时间");
         table.put("Show when the camera or microphone is in use",
                 "显示何时使用摄像头或麦克风");
         table.put("Show where a video was posted",
                 "显示视频的发布位置");
         table.put("Show where commenters are from",
                 "显示评论者来自哪里");
+        table.put("Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.",
+                "在活动页面顶部显示你最新的评论，下方显示点赞，两部分各自滚动。中间的栏可以交换两个列表，或隐藏下方的列表直到你重新显示。在“活动”中选择其他列表时仍只显示该列表。下次打开该页面时生效.");
         table.put("Showing %1$s again",
-                "重新显示了 %1$s");
-        table.put("Shown. Tap to hide it.",
-                "已显示。点按可隐藏。");
+                "再次显示 %1$s");
+        table.put("Shows Add to Story in the share sheet and on stories even when the creator turned off content reuse. TikTok may still refuse to post it.",
+                "即使创建者关闭了内容再利用，也会在分享面板和故事上显示“添加到故事”。 TikTok 仍可能拒绝发布.");
         table.put("Shows TikTok's full sort menu on every post, with hot, newest, media and creator options, instead of the shorter one your account got. Restart TikTok to see the change.",
-                "在每个帖子上显示 TikTok 的完整排序菜单（热门、最新、图片和创作者），而不是你账户得到的简化版。重启 TikTok 后生效。");
+                "在每篇文章上显示 TikTok 的完整排序菜单，包括热门、最新、媒体和创作者选项，而不是你账号中较短的选项。重新启动 TikTok 以查看更改.");
+        table.put("Shows TikTok's own Schedule option on the post page, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up.",
+                "在发布页显示 TikTok 自己的定时发布选项，让你为帖子选择日期和时间。定时帖子能否发布仍由 TikTok 的服务器决定.");
+        table.put("Shows TikTok's own playlist option on an account TikTok hasn't offered it to yet, so you can make playlists of your videos from your profile, the post page or a video's menu. TikTok's servers may still refuse to save one.",
+                "在 TikTok 尚未开放此功能的帐号上显示 TikTok 自己的播放列表选项，让你可以在个人主页、发布页或视频菜单中用自己的视频创建播放列表。TikTok 的服务器仍可能拒绝保存.");
         table.put("Shows TikTok's play, pause, previous and next buttons on the feed. TikTok normally shows them only to people who use a screen reader. TikTok can see when you use them.",
-                "在信息流上显示 TikTok 的播放、暂停、上一个和下一个按钮。TikTok 通常只对使用屏幕阅读器的人显示。TikTok 能看到你使用了它们。");
+                "在信息流上显示 TikTok 的播放、暂停、上一个和下一个按钮。 TikTok 通常仅向使用屏幕阅读器的人显示它们。 TikTok 可以在你使用它们时看到.");
         table.put("Shows TikTok's text in the font file you import below. While both are on, this one wins over Use system font. If the file is removed or can't be read, the text goes back to what Use system font shows.",
-                "用你在下方导入的字体文件显示 TikTok 的文字。两者同时开启时，此项优先于“使用系统字体”。文件被删除或无法读取时，恢复为“使用系统字体”的显示。");
+                "显示你在下面导入的字体文件中的 TikTok 文本。当两者都打开时，这个胜过使用系统字体。如果文件被删除或无法读取，文本将返回到使用系统字体显示的内容.");
         table.put("Shows TikTok's text in your phone's font instead of TikTok Sans. Icons and gift animations keep their own fonts. Restart TikTok to see the change.",
-                "用手机字体显示 TikTok 文字，而不是 TikTok Sans。图标和礼物动画保留自己的字体。重启 TikTok 后生效。");
+                "以手机字体显示 TikTok 的文本，而不是 TikTok Sans。图标和礼物动画保留自己的字体。重新启动 TikTok 以查看更改.");
+        table.put("Shows a search button at the top left of the comments instead of the box, so the comments get that room back. Tap it to search, and tap it again to put the box away. Search within comments must be on.",
+                "在评论左上角显示一个搜索按钮来代替搜索框，把这块空间还给评论。点按它即可搜索，再点按一次即可收起搜索框。必须打开“在评论中搜索”.");
         table.put("Shows a small count under TikTok's top tabs of what the feed filter has removed since TikTok started. It shows only on the feed, and taps on it go through to the video under it.",
-                "在 TikTok 顶部标签页下方显示一个小计数，表示信息流筛选自 TikTok 启动以来移除了多少内容。只在信息流上显示，点按会穿透到下面的视频。");
+                "在 TikTok 的顶部选项卡下显示自 TikTok 启动以来信息流过滤器已删除的内容的少量计数。它仅显示在信息流上，点击它即可查看其下方的视频.");
+        table.put("Shows emoji in the font file you import below, whichever font the text is in. Restart TikTok to see the change.",
+                "无论文字使用哪种字体，都用你在下面导入的字体文件显示表情。重启 TikTok 即可看到变化.");
         table.put("Shows every emoji in your phone's own emoji font. The newest emoji your phone doesn't have yet may show as a box or in pieces.",
-                "用手机自带的表情字体显示所有表情。手机还没有的新表情可能显示为方框或缺损。");
+                "以手机自带的表情符号字体显示每个表情符号。你的手机尚未安装的最新表情符号可能会显示为盒子或碎片.");
         table.put("Shows the Duet and Stitch options even when the creator turned them off. TikTok may still refuse to accept the result.",
-                "即使创作者关闭了合拍和拼接选项，也显示它们。TikTok 仍可能拒绝合成结果。");
+                "即使创建者关闭了 Duet 和 Stitch 选项，也会显示它们。 TikTok 仍可能拒绝接受结果.");
         table.put("Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time.",
-                "用国旗代替两位字母代码，显示在创作者名字旁和评论时间旁。");
+                "在两个字母的位置显示该国的国旗，并按创建者的姓名和评论者的时间.");
+        table.put("Shows the country's two letters next to its flag, so a flag you don't recognize still tells you where it is.",
+                "在国旗旁显示国家的两个字母，即使不认识这面国旗，也能知道它来自哪里.");
+        table.put("Sideways",
+                "左右");
         table.put("Sign in to TikTok before importing watch history.",
-                "导入观看历史前请先登录 TikTok。");
+                "导入观看历史记录之前，请登录 TikTok.");
         table.put("Sign in to TikTok before saving or restoring seen history.",
-                "保存或恢复观看历史前请先登录 TikTok。");
+                "在保存或恢复查看的历史记录之前，请登录 TikTok.");
+        table.put("Sign in to TikTok first",
+                "请先登录 TikTok");
         table.put("Sign in to edit your own profile counts",
-                "登录后才能编辑自己主页的计数");
+                "登录以编辑你自己的个人资料计数");
         table.put("Sign in to view this list",
                 "登录查看此列表");
         table.put("Sign in without a passkey",
-                "不使用通行密钥登录");
+                "无需密码即可登录");
+        table.put("Sign up",
+                "注册");
+        table.put("Since %1$s: %2$s",
+                "自 %1$s 以来：%2$s");
+        table.put("Size limit reached. Recording saved to %1$s",
+                "已达大小上限，录制已保存到 %1$s");
+        table.put("Size of the LIVE buttons",
+                "LIVE 按钮的大小");
+        table.put("Size of the buttons on videos",
+                "视频上按钮的大小");
         table.put("Skip TikTok's setup screens",
-                "跳过 TikTok 的引导页");
+                "跳过 TikTok 的设置屏幕");
         table.put("Skip content warnings",
                 "跳过内容警告");
+        table.put("Skip promo lines",
+                "跳过推广字幕行");
+        table.put("Skip the Share to sheet after a save",
+                "保存后跳过分享面板");
         table.put("Skip the puzzle TikTok shows while you're just browsing. A puzzle right after you like, follow, comment or repost still shows, and so do sign-in, SMS and two-step checks. If something stops working, turn this off.",
-                "只浏览时跳过 TikTok 显示的验证拼图。点赞、关注、评论或转发后的拼图仍会显示，登录、短信和两步验证也不例外。如有功能失效，请关闭此功能。");
+                "在浏览时跳过 TikTok 显示的谜题。在你点赞、关注、评论或转发后，谜题仍然会显示，登录、SMS 和两步检查也是如此。如果某些东西停止工作，请将其关闭.");
         table.put("Skip the splash ad",
-                "跳过开屏广告");
+                "跳过醒目广告");
         table.put("Skip update checks",
                 "跳过更新检查");
+        table.put("Skipped %1$s with no date",
+                "已跳过 %1$s 项无日期的内容");
+    }
+
+    private static void fill44(Map<String, String> table) {
+        table.put("Skipped a creator pattern that could stall: %1$s",
+                "已跳过可能卡住的创作者模式：%1$s");
+        table.put("Skipped a creator pattern that's too long: %1$s",
+                "已跳过过长的创作者模式：%1$s");
+        table.put("Skipped a promo line",
+                "已跳过一行推广内容");
         table.put("Skipped entries are invalid, expired, already recorded, or older than the newest %1$s videos.",
-                "被跳过的条目无效、已过期、已有记录，或早于最新的 %1$s 个视频。");
+                "跳过的条目无效、已过期、已录制或早于最新的 %1$s 视频.");
+        table.put("Skipped one with no date",
+                "已跳过 1 项无日期的内容");
+        table.put("Skipping videos from %1$s",
+                "正在跳过来自 %1$s 的视频");
+        table.put("Skipping videos tagged %1$s",
+                "正在跳过带有 %1$s 标签的视频");
         table.put("Skipping videos with %1$s",
-                "正在跳过使用 %1$s 的视频");
+                "使用 %1$s 跳过视频");
+        table.put("Skips the part of a video where a caption line has a word from Promo words, like a casino or promo code plug, and shows Undo. It reads the video's own captions, so a video without any plays as usual.",
+                "某行字幕含有“推广词”里的词时（例如赌场或优惠码广告），跳过视频的这一段，并显示撤消。它读取视频自带的字幕，所以没有字幕的视频照常播放.");
         table.put("Sleep timer off",
                 "睡眠定时器关闭");
-        table.put("Some Calm feed settings changed. Restore still puts back your earlier setup.",
-                "部分平静信息流设置已更改。“恢复”仍会还原你之前的设置。");
+        table.put("Slide across the tabs",
+                "在选项卡上滑动");
+        table.put("Slide to change the hold speed",
+                "滑动更改按住时的速度");
+        table.put("Small",
+                "小");
+        table.put("Smaller text sizes",
+                "更小的文字大小");
+        table.put("Smallest",
+                "最小");
+        table.put("Soft blur",
+                "轻度模糊");
+        table.put("Soft tick",
+                "轻柔震动");
+        table.put("Some home screens drop the icon when it changes. If yours does, add TikTok back from the app list.",
+                "有些主屏幕会在图标更改时将其移除。如果你的主屏幕会这样，请从应用列表重新添加 TikTok.");
         table.put("Some of these notes are in English.",
-                "其中一些注释是英文的。");
+                "其中一些注释是英文的.");
+        table.put("Some recording files remain. Try deleting them again.",
+                "仍有录制文件未删除。请再次尝试删除.");
+        table.put("Some replies weren't loaded, so they aren't in the file.",
+                "有些回复未能加载，因此不在文件中.");
         table.put("Something is missing from %1$s. Tap for the whole report.",
-                "%1$s 缺少部分内容。点按查看完整报告。");
+                "%1$s 缺少某些内容。点击查看整个报告.");
+        table.put("Song copied",
+                "已复制歌曲");
+        table.put("Sort loaded videos in collections",
+                "对收藏夹中已加载的视频排序");
+        table.put("Sort loaded videos on Favorites grids",
+                "对“收藏”网格中已加载的视频排序");
+        table.put("Sort loaded videos on Liked grids",
+                "对“喜欢”网格中已加载的视频排序");
+        table.put("Sort loaded videos on profile grids",
+                "对个人资料网格中已加载的视频排序");
+        table.put("Sort loaded videos on sound pages",
+                "对声音页中已加载的视频排序");
+        table.put("Sort pinned videos with the rest",
+                "置顶视频与其他视频一起排序");
+        table.put("Sort this grid",
+                "排序此网格");
+        table.put("Sorts a profile or Liked grid with pinned videos first. While an order is on, the grid keeps loading by itself up to %1$s videos, so the order covers more than the first screen. A button in the grid's top corner changes the order right there.",
+                "对个人资料或喜欢网格排序，置顶视频仍排在最前。选择排序后，网格会自动继续加载，最多 %1$s 个视频，让排序覆盖的不只是第一屏。网格顶部角落的按钮可直接更改排序.");
+        table.put("Sorts the videos on a sound's page the same way, loading up to %1$s of them while an order is on.",
+                "以同样方式对声音页面上的视频排序，选定顺序时最多加载 %1$s 个视频.");
         table.put("Sound",
                 "声音");
         table.put("Sound IDs saved by the player's sound button, separated by commas. Remove one to unblock it.",
-                "“声音播放按钮”保存的音乐 ID，用逗号分隔。删除一项即解除屏蔽。");
+                "播放器声音按钮保存的声音 ID，以逗号分隔。删除一个即可解锁.");
         table.put("Sound format",
                 "声音格式");
         table.put("Sound link copied",
                 "声音链接已复制");
         table.put("Sound on",
-                "声音已开启");
+                "声音打开");
+        table.put("Sound position",
+                "声音位置");
         table.put("Sound saved to %1$s",
                 "声音保存至 %1$s");
         table.put("Sound: %1$s",
                 "声音：%1$s");
+        table.put("Sounds",
+                "声音");
         table.put("Source",
                 "来源");
+        table.put("Speech recognition has no model for your phone's language. Download one in Android's speech settings, then open the LIVE again.",
+                "语音识别没有适用于你手机语言的模型。在 Android 的语音设置里下载一个，然后重新打开 LIVE.");
+        table.put("Speech recognition kept failing in the last LIVE. Open the LIVE again to retry.",
+                "语音识别在上一个 LIVE 里一直失败。重新打开 LIVE 即可重试.");
         table.put("Speed",
                 "速度");
         table.put("Speed menu choices",
@@ -3491,151 +5585,239 @@ final class L10nTranslationsZh_Hans {
         table.put("Speed up this video, double tap again to undo",
                 "加快该视频的速度，再次双击即可撤消");
         table.put("Speed while you hold the video",
-                "按住视频时的播放速度");
+                "按住视频时速度");
         table.put("Spin the music disc",
-                "旋转音乐唱片");
+                "旋转音乐光盘");
         table.put("Split comment minimum width",
                 "分割评论最小宽度");
+        table.put("Split the Activity page",
+                "拆分活动页面");
+        table.put("Stack the buttons above TikTok's own on the right, starting over the avatar. They follow the column instead of staying where you dragged them.",
+                "把按钮叠放在右侧 TikTok 自带按钮的上方，从头像上方开始。它们会跟随右侧栏，而不是停在你拖到的位置.");
+        table.put("Standard",
+                "标准");
+        table.put("Start LIVEs at",
+                "LIVE 起始画质");
         table.put("Start each new video at your default. A manual choice lasts until the video changes.",
-                "以默认值开始每个新视频。手动选择将持续到视频发生变化为止。");
+                "以默认值开始每个新视频。手动选择将持续到视频发生变化为止.");
+        table.put("Start feature gate recording",
+                "开始功能门记录");
+        table.put("Start recording",
+                "开始录音");
+        table.put("Start recording a LIVE's stream when you enter the room. Stop won't restart it until you leave and enter again. Screen recordings still need a tap and Android's permission.",
+                "进入直播间时自动开始录制直播流。点击停止后，只有退出并重新进入该直播间才会再次录制。录屏仍需手动点击并获得 Android 授权.");
+        table.put("Start tapping this LIVE",
+                "开始点击此 LIVE");
+        table.put("Start the day at",
+                "新的一天开始于");
     }
 
-    private static void fill28(Map<String, String> table) {
-        table.put("Start feature gate recording",
-                "开始功能门控记录");
-        table.put("Start recording",
-                "开始录制");
-        table.put("Start the day at",
-                "新的一天从何时开始");
+    private static void fill45(Map<String, String> table) {
         table.put("Start today over",
-                "重新开始今天");
+                "从今天开始");
         table.put("Start typing",
                 "开始打字");
         table.put("Starts after %1$s other saves",
-                "排在 %1$s 个其他保存任务之后");
+                "在 %1$s 其他保存后开始");
         table.put("Starts after one other save",
-                "排在另外 1 个保存任务之后");
+                "在另一次保存后开始");
+        table.put("Startup message",
+                "启动消息");
         table.put("Stay on the video in full screen",
-                "全屏停留在视频上");
+                "保持全屏观看视频");
         table.put("Staying on a video",
                 "停留在视频上");
         table.put("Sticker",
                 "贴纸");
+        table.put("Sticker added to Saved",
+                "贴纸已保存");
         table.put("Sticker destination",
-                "贴纸保存位置");
+                "贴纸目的地");
         table.put("Sticker saved to %1$s",
                 "贴纸已保存至 %1$s");
+        table.put("Stickers",
+                "贴纸");
         table.put("Stickers can't be saved to the folder in that file, so your sticker folder was kept",
-                "无法把贴纸保存到该文件指定的文件夹，因此保留了原来的贴纸文件夹");
+                "贴纸无法保存到该文件中的文件夹中，因此你的贴纸文件夹被保留");
         table.put("Stickers: %1$s",
                 "贴纸：%1$s");
         table.put("Still here. Nothing is waiting.",
-                "还在这里。没有任务在等待。");
+                "还在这里。没有什么在等待.");
+        table.put("Still looking up the song",
+                "仍在查找歌曲");
+        table.put("Still reading loaded values. Try again soon.",
+                "仍在读取已加载的值，请稍后重试.");
         table.put("Still reading the record. Tap again in a moment.",
-                "仍在读取记录。请稍后再次点按。");
+                "还在看记录。稍后再次点击.");
         table.put("Still saving the last one",
-                "还在保存上一个");
+                "还保存着最后一张");
         table.put("Still waiting for the file app.",
-                "仍在等待文件应用。");
+                "仍在等待文件应用程序.");
         table.put("Still waiting for the file app. Tap to stop waiting.",
-                "仍在等待文件应用。点按可停止等待。");
+                "仍在等待文件应用程序。点击即可停止等待.");
         table.put("Stop",
                 "停止");
         table.put("Stop LIVE previews opening by themselves",
-                "阻止 LIVE 预览自动打开");
+                "停止LIVE预览自行打开");
         table.put("Stop TikTok loading upcoming videos ahead of time and setting up notifications. You won't get notifications, messages included, while this is on. Videos may take a moment longer to start.",
-                "阻止 TikTok 提前加载后续视频和设置通知。开启后你不会收到任何通知，包括私信。视频开始播放可能稍慢。");
+                "停止 TikTok 提前加载即将播放的视频并设置通知。开启此功能后，你将不会收到通知（包括消息）。视频可能需要更长的时间才能开始.");
         table.put("Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos may take a moment longer to start.",
-                "阻止 TikTok 提前加载后续视频。流量更省，但视频开始播放可能稍慢。");
+                "停止 TikTok 提前加载即将播放的视频。它使用的数据较少，但视频可能需要更长的时间才能启动.");
         table.put("Stop TikTok reading what you copied. Copying a link from TikTok still works.",
-                "阻止 TikTok 读取你复制的内容。从 TikTok 复制链接仍然可用。");
+                "停止 TikTok 阅读你复制的内容。从 TikTok 复制链接仍然有效.");
         table.put("Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.",
-                "阻止 TikTok 的内置 AI 引擎启动，这样它拿不到 TikTok 记录的使用数据副本。TikTok 的行为如同引擎不存在。");
+                "停止 TikTok 的内置 AI 引擎启动，这样它就不会获得 TikTok 记录的有关你的使用的所有内容的副本。 TikTok 的工作方式就好像引擎不存在一样.");
         table.put("Stop TikTok's speed tests",
                 "停止 TikTok 的速度测试");
         table.put("Stop a long press on Like from opening TikTok's repost action.",
-                "阻止长按“点赞”触发 TikTok 的转发操作。");
+                "停止长按“赞”以打开 TikTok 的转发操作.");
         table.put("Stop a long press on Share from opening TikTok's quick share action.",
-                "阻止长按“分享”触发 TikTok 的快速分享操作。");
+                "停止长按“分享”以打开 TikTok 的快速分享操作.");
         table.put("Stop analytics and tracking",
                 "停止分析和跟踪");
         table.put("Stop and save the feed capture",
                 "停止并保存信息流捕获");
         table.put("Stop feature gate recording",
-                "停止功能门控记录");
+                "停止功能门记录");
+        table.put("Stop loading",
+                "停止加载");
         table.put("Stop on-device AI profiling",
-                "阻止设备端 AI 画像");
+                "停止设备上的 AI 分析");
         table.put("Stop recording this LIVE",
-                "停止录制这个 LIVE");
+                "停止录制此LIVE");
         table.put("Stop search results playing on their own",
                 "停止搜索结果自行播放");
+        table.put("Stop tapping this LIVE",
+                "停止点击此 LIVE");
+        table.put("Stop the blink under the bar",
+                "消除底栏下的闪烁");
         table.put("Stop the brand animation that plays over the comments when what someone typed matches an advertiser's trigger.",
-                "当输入内容命中广告触发词时，阻止评论区上方的品牌动画。");
+                "当某人输入的内容与广告商的触发器匹配时，停止在评论上播放的品牌动画.");
         table.put("Stop the bubble TikTok floats at the top of the feed to point you to a LIVE.",
-                "阻止 TikTok 悬浮在信息流顶部指向 LIVE 的气泡。");
+                "停止气泡 TikTok 漂浮在信息流顶部，将你指向 LIVE.");
         table.put("Stop the bubble that asks you to share a video with friends after you like it.",
-                "阻止点赞后提示与好友分享视频的气泡。");
+                "停止要求你在喜欢视频后与朋友分享的气泡.");
         table.put("Stop the full-screen ad TikTok can show while it starts up.",
-                "阻止 TikTok 启动时显示的全屏广告。");
+                "停止启动时显示的全屏广告 TikTok.");
         table.put("Stop the notifications TikTok sends about popular videos it picked for you. Messages, comments, likes, follows and videos from accounts you follow still come through.",
-                "阻止 TikTok 推送它为你挑选的热门视频通知。你关注账户的消息、评论、点赞、关注和视频通知仍会送达。");
+                "停止 TikTok 发送有关它为你挑选的热门视频的通知。你关注的账号中的消息、评论、点赞、关注和视频仍然会出现.");
         table.put("Stop the short vibrations TikTok plays on its own taps and gestures. Your keyboard and your phone's own haptics stay as they are.",
-                "阻止 TikTok 在自己的点按和手势上产生短暂振动。键盘和手机自身的触感不受影响。");
+                "停止 TikTok 通过其自己的点击和手势播放的短暂振动。你的键盘和手机本身的触觉保持原样.");
+        table.put("Stop the streak alerts that slide in over TikTok, the Streak Pet invite in your Inbox, and the streak messages and tips it adds to your chats.",
+                "停止在 TikTok 上方滑入的连续互动提醒、收件箱里的 Streak Pet 邀请，以及它加入聊天的连续互动消息和提示.");
         table.put("Stop the two background tasks TikTok uses to check for updates, one of them when your phone starts. Some in-app update prompts may stop. Play Store updates still work.",
-                "阻止 TikTok 用于检查更新的两个后台任务（其中之一在手机开机时运行）。部分应用内更新提示可能消失。Play 商店更新不受影响。");
+                "停止 TikTok 用于检查更新的两个后台任务，其中之一是在手机启动时停止。某些应用内更新提示可能会停止。 Play 商店更新仍然有效.");
         table.put("Stop video looping",
                 "停止视频循环");
         table.put("Stop videos at the end instead of replaying them.",
-                "视频播完即停，不再循环重播。");
+                "最后停止视频而不是重播它们.");
         table.put("Stop waiting",
                 "停止等待");
         table.put("Stopped after dismissing %1$s suggested accounts",
-                "忽略 %1$s 个推荐账户后停止");
+                "驳回 %1$s 建议账号后停止");
         table.put("Stopped after dismissing one suggested account",
-                "忽略 1 个推荐账户后停止");
+                "驳回一个建议账号后停止");
+        table.put("Stopped because you left the list",
+                "已停止，因为你离开了列表");
+        table.put("Stopped because you left the profile",
+                "已停止，因为你离开了个人资料");
+        table.put("Stopped before anyone was read",
+                "在读取到任何人之前已停止");
+        table.put("Stopped by an unexpected error",
+                "因意外错误而停止");
         table.put("Stopped waiting for the file app. It hasn't said yet whether the backup was saved.",
-                "已停止等待文件应用。备份是否已保存尚无结果。");
+                "停止等待文件应用程序。目前还没有说明备份是否已保存.");
         table.put("Stopped waiting for the file app. It hasn't said yet whether the export was saved.",
-                "已停止等待文件应用。导出是否已保存尚无结果。");
+                "停止等待文件应用程序。目前尚未透露导出是否已保存.");
         table.put("Stopped waiting for the file app. Nothing was changed.",
-                "已停止等待文件应用。没有更改任何内容。");
+                "停止等待文件应用程序。一切都没有改变.");
         table.put("Stopped waiting for the file app. Nothing was exported.",
-                "已停止等待文件应用。没有导出任何内容。");
-        table.put("Stopped waiting for the file app. Nothing was imported.",
-                "已停止等待文件应用。没有导入任何内容。");
-        table.put("Stopping after this file",
-                "保存此文件后停止");
-        table.put("Stops TikTok from reading your phone's motion and compass sensors. Apps can use them to recognize your phone.",
-                "阻止 TikTok 读取手机的运动和指南针传感器。应用程序可以使用它们来识别你的手机。");
-        table.put("Stops TikTok from reporting the videos you watch, so they don't get added to Watch history in Activity center. Your views won't count and For You learns less. Likes, follows and searches are still seen.",
-                "阻止 TikTok 上报你观看的视频，它们不会进入活动中心的观看历史。你的观看不再计数，“为你推荐”学到的东西变少。点赞、关注和搜索仍会被看到。");
-        table.put("Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too.",
-                "阻止 TikTok 发送使用报告、广告跟踪和崩溃报告。TikTok 自己的诊断工具也会静默。");
-        table.put("Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.",
-                "阻止 TikTok 把屏幕刷新率降到视频帧率。在 90 或 120 Hz 手机上，这种请求会让整个应用（包括滑动）变慢。");
-        table.put("Stops the bedtime wind-down, the breathing exercise and the daily limit screen TikTok puts over the feed. Works only on accounts TikTok knows belong to adults. Teen accounts, and ones a parent links with Family Pairing, keep them. With Leave when TikTok says time is up on, the daily limit screen still shows so that switch can work.",
-                "关闭 TikTok 叠加在信息流上的睡前放松、呼吸练习和每日限额页。只对 TikTok 认定为成人的账户生效。青少年账户和家长通过家庭配对关联的账户保留它们。开启“TikTok 提示时间到时离开”时，每日限额页仍会显示，以便该功能工作。");
-        table.put("Stops websites you open from inside TikTok from reaching back into the app. TikTok's own pages, such as Activity center, Watch history, shop checkout and CAPTCHA, keep working.",
-                "阻止从 TikTok 内打开的网站回连应用。TikTok 自己的页面（如活动中心、观看历史、商城结账和验证码）照常工作。");
-        table.put("Store TikTok thinks it came from",
-                "TikTok 认为其来源的应用商店");
-        table.put("Stores the caption, creator, post date and link inside the video file, where media players can read them. Applies to saves made by Metra.",
-                "把文案、创作者、发布日期和链接写入视频文件内，媒体播放器可读取。只对 Metra 的保存生效。");
+                "停止等待文件应用程序。没有任何东西被出口.");
     }
 
-    private static void fill29(Map<String, String> table) {
+    private static void fill46(Map<String, String> table) {
+        table.put("Stopped waiting for the file app. Nothing was imported.",
+                "停止等待文件应用程序。没有进口任何东西.");
+        table.put("Stopped. %1$d removed, %2$d skipped.",
+                "已停止。已移除 %1$d 项，跳过 %2$d 项.");
+        table.put("Stopped. %1$d removed.",
+                "已停止。已移除 %1$d 项.");
+        table.put("Stopped. %1$d unfollowed.",
+                "已停止。已取消关注 %1$d 个.");
+        table.put("Stopped. Search carries on later.",
+                "已停止。搜索稍后会继续.");
+        table.put("Stopped. Something opened over the list.",
+                "已停止。有内容在列表上方打开.");
+        table.put("Stopped. Something opened over the profile.",
+                "已停止。有内容在个人资料上方打开.");
+        table.put("Stopped. TikTok asked for a check.",
+                "已停止。TikTok 要求进行验证.");
+        table.put("Stopped. TikTok showed an error.",
+                "已停止。TikTok 显示了错误.");
+        table.put("Stopping after this file",
+                "在此文件后停止");
+        table.put("Stops TikTok from reading your phone's motion and compass sensors. Apps can use them to recognize your phone.",
+                "阻止 TikTok 读取手机的运动和指南针传感器。应用程序可以使用它们来识别你的手机.");
+        table.put("Stops TikTok from reporting the videos you watch, so they don't get added to Watch history in Activity center. Your views won't count and For You learns less. Likes, follows and searches are still seen.",
+                "阻止 TikTok 报告你观看的视频，这样它们就不会添加到活动中心的观看历史记录中。你的观点不会起作用，而 For You 学到的东西会更少。点赞、关注和搜索仍然可见.");
+        table.put("Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.",
+                "阻止 TikTok 发送使用报告、广告跟踪和崩溃报告。 TikTok 自己的诊断工具也变得安静。 TikTok 为检查自身请求而下载的设置仍会照常送达.");
+        table.put("Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.",
+                "阻止 TikTok 减慢屏幕速度以匹配每个视频的帧速率。在 90 或 120 Hz 手机上，该请求会使整个应用程序（包括滚动）运行速度变慢.");
+        table.put("Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.",
+                "阻止 TikTok 在你拍摄、编辑或发布视频时调亮屏幕。前置闪光灯仍会让屏幕变白，但使用你自己的亮度.");
+        table.put("Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual.",
+                "阻止 TikTok 告诉对方你已读了他们的消息。你自己的未读标记仍会照常清除.");
+        table.put("Stops the bedtime wind-down, the breathing exercise and the daily limit screen TikTok puts over the feed. Works only on accounts TikTok knows belong to adults. Teen accounts, and ones a parent links with Family Pairing, keep them. With Leave when TikTok says time is up on, the daily limit screen still shows so that switch can work.",
+                "停止就寝时间放松、呼吸练习和每日限制屏幕 TikTok 关闭信息流。仅适用于 TikTok 知道属于成人的账号。青少年账号以及家长与 Family Pairing 关联的账号请保留。当 TikTok 说时间到时离开时，每日限制屏幕仍然显示，以便开关可以工作.");
+        table.put("Stops websites you open from inside TikTok from reaching back into the app. TikTok's own pages, such as Activity center, Watch history, shop checkout and CAPTCHA, keep working.",
+                "阻止你从 TikTok 内部打开的网站返回应用程序。 TikTok自己的页面，如活动中心、观看历史、商店结账和验证码继续运行.");
+        table.put("Storage almost full. Recording saved to %1$s",
+                "存储空间快满了，录制已保存到 %1$s");
+        table.put("Store TikTok thinks it came from",
+                "TikTok 认为自己来自哪个商店");
+        table.put("Stores the caption, creator, post date and link inside the video file, where media players can read them. Applies to saves made by Metra.",
+                "将标题、创建者、发布日期和链接存储在视频文件中，供媒体播放器读取。适用于 Metra 进行的保存.");
         table.put("Stories",
-                "日常");
+                "故事");
+        table.put("Stories and LIVEs",
+                "故事和直播 (LIVE)");
+        table.put("Stories from accounts you don't follow leave the stories tray. Stories from accounts you follow stay.",
+                "你未关注账号的故事会离开故事托盘。你关注账号的故事会保留.");
+        table.put("Stories only",
+                "仅故事");
+        table.put("Stories tray shows",
+                "故事托盘显示");
         table.put("Story",
-                "日常");
+                "故事");
+        table.put("Story %1$s",
+                "快拍 %1$s");
+        table.put("Story circle size",
+                "故事圆圈大小");
         table.put("Story position",
-                "日常位置");
+                "故事位置");
+        table.put("Story ring color",
+                "故事圆环颜色");
         table.put("Story saved to %1$s",
-                "日常已保存到 %1$s");
+                "故事保存至 %1$s");
         table.put("Streak",
-                "连击");
+                "连胜");
+        table.put("Stream only",
+                "仅直播流");
+        table.put("Stream only saves the room's own video, as before. Screen records what your phone shows while you watch, with the sound the app plays when TikTok has the microphone permission. Android asks you to allow screen recording each time, and shows its own notice while it records. A screen recording looks as sharp as the quality you're watching. Hold the Record button in a LIVE to change it.",
+                "仅直播流会像以前一样保存直播间自己的视频。屏幕会录下手机观看时显示的内容，TikTok 有麦克风权限时还会带上应用播放的声音。安卓每次都会请你允许录屏，录制时也会显示它自己的提示。录屏的清晰度与你正在观看的画质相同。在 LIVE 中长按记录按钮即可更改.");
+        table.put("Stream quality",
+                "直播画质");
+        table.put("Stretch the video to the screen",
+                "将视频拉伸至屏幕");
+        table.put("Strong blur",
+                "强烈模糊");
         table.put("Structured value observed",
-                "观察到的结构化值");
+                "观察到的结构化价值");
+        table.put("Subscriber-only posts",
+                "仅限订阅者的帖子");
+        table.put("Subscriber-only posts can't be saved",
+                "无法保存仅限订阅者的帖子");
         table.put("Subtitle language",
                 "字幕语言");
         table.put("Subtitles",
@@ -3644,546 +5826,742 @@ final class L10nTranslationsZh_Hans {
                 "字幕：%1$s");
         table.put("Support",
                 "支持");
-        table.put("Support Metra",
-                "支持 Metra");
         table.put("Support Metra patches",
                 "支持 Metra 补丁");
+        table.put("Swap lists",
+                "交换列表");
         table.put("Swap the website in shared links",
-                "替换分享链接中的网址");
+                "交换共享链接中的网站");
+        table.put("Swipe LIVEs in your Following row's order",
+                "按“正在关注”行的顺序滑动 LIVE");
+        table.put("Swipe alerts away sideways",
+                "左右滑动关闭提醒");
         table.put("Swipe for brightness and volume",
                 "滑动即可调节亮度和音量");
         table.put("Swipe left",
                 "向左滑动");
+        table.put("Swipe the alerts that slide in over TikTok, like someone sending you new messages, left or right to close them. Swiping up and tapping work as before.",
+                "向左或向右滑动在 TikTok 上方弹出的提醒（比如有人给你发了新消息）即可关闭。上滑和点按照常使用.");
         table.put("Swiping a message sideways no longer starts a reply to it. Taps and long presses work as before.",
-                "横向滑动消息不再进入回复。点按和长按照常。");
+                "向侧面滑动消息不再开始回复。点击和长按的工作方式与以前一样.");
+        table.put("Swiping right on the For You feed no longer opens TikTok's side menu, with Your orders, TikTok Minis and more.",
+                "在“为你推荐”信息流上向右滑动不再打开 TikTok 的侧面菜单，其中包含你的订单、TikTok 迷你等.");
+        table.put("Switch account",
+                "切换账号");
+        table.put("Switched to %1$s",
+                "已切换到 %1$s");
         table.put("System",
                 "系统");
+        table.put("System and other notices",
+                "系统及其他通知");
         table.put("Tag saved videos with their details",
-                "给保存的视频写入详细信息");
+                "为保存的视频添加详细信息标签");
+    }
+
+    private static void fill47(Map<String, String> table) {
+        table.put("Take Metra out of TikTok's Settings and privacy. To open these settings, press and hold For You at the top of the feed, or Home if Long-press Home for Metra settings is on. If neither press can open them, the row stays.",
+                "从 TikTok 的“设置和隐私”中移除 Metra。要打开这些设置，请长按信息流顶部的“为你”，如果已开启“长按 Home 进行 Metra 设置”，也可以长按 Home。如果两者都无法打开，此行会保留.");
         table.put("Take the Add comment bar off videos you open from a profile, a hashtag, a sound or search, so the video fills the screen down to the bottom. The comment button on the right still opens comments.",
-                "把“添加评论”栏从你从主页、话题、音乐或搜索打开的视频上移除，让视频一直延伸到屏幕底部。右侧的评论按钮仍可打开评论。");
-        table.put("Take the pulsing LIVE ring off profile pictures on the feed and in comments. Tapping the picture of a creator who's live opens their profile instead of the LIVE.",
-                "移除信息流和评论中头像上的脉动 LIVE 光环。点击正在直播创作者的头像会打开其主页而不是直播间。");
+                "将添加评论栏从你从个人资料、主题标签、声音或搜索中打开的视频中删除，以便视频填满屏幕直至底部。右侧的评论按钮仍然可以打开评论.");
+        table.put("Take the pulsing LIVE ring off profile pictures on the feed, in comments and on profiles. Tapping the picture of a creator who's live opens their profile instead of the LIVE.",
+                "去掉信息流、评论和个人资料中头像上跳动的 LIVE 环。点按正在直播的创作者的头像会打开其个人资料，而不是进入 LIVE.");
+        table.put("Take the rings off profile pictures in comments. Needs Remove story rings or Remove the LIVE ring.",
+                "去掉评论中头像上的环。需要先开启“删除故事环”或“取下 LIVE 环”.");
+        table.put("Take the rings off the big picture at the top of a profile. Needs Remove story rings or Remove the LIVE ring.",
+                "去掉个人资料顶部大头像上的环。需要先开启“删除故事环”或“取下 LIVE 环”.");
+        table.put("Take the rings off the creator's picture in the feed's right column. Needs Remove story rings or Remove the LIVE ring.",
+                "去掉信息流右侧栏中创作者头像上的环。需要先开启“删除故事环”或“取下 LIVE 环”.");
         table.put("Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.",
-                "移除信息流、评论和主页头像上的日常环。点击头像会打开主页而不是日常。");
-        table.put("Takes TikTok's own Auto scroll action out of the video panel. Auto-advance keeps working.",
-                "把 TikTok 自带的自动滚动操作从视频面板移除。自动连播不受影响。");
+                "将故事圈从信息流、评论和个人资料中的个人资料照片中删除。点击图片会打开个人资料而不是故事.");
+        table.put("Takes TikTok's AI Cast button off the camera's side toolbar. Open the camera again to see the change.",
+                "从相机侧边工具栏移除 TikTok 的 AI Cast 按钮。重新打开相机即可看到变化.");
+        table.put("Takes TikTok's own Auto scroll action out of the video panel and the Auto scroll label off the top of videos. Tablets and unfolded foldables also lose the Auto scroll switch beside videos. Works with Auto-advance off too.",
+                "从视频面板中移除 TikTok 自己的自动滚动操作，并去掉视频顶部的自动滚动标签。平板和展开的折叠屏上视频旁的自动滚动开关也会移除。关闭自动前进时也有效.");
+        table.put("Takes out the Comment bar with one-tap emoji that TikTok puts under some videos, like your friends' posts. The comment button on the right still opens comments.",
+                "移除 TikTok 在部分视频（比如朋友的作品）下方放置的带一键表情的“评论”栏。右侧的评论按钮照样能打开评论.");
+        table.put("Takes out the small bar above the progress bar that says a friend reposted the video, or asks you to repost it.",
+                "移除进度条上方显示好友转发了该视频或提示你转发的小条.");
+        table.put("Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts them in the menu you get by holding the middle of a LIVE.",
+                "将记录和自动点击按钮以及幽灵模式的眼睛从视频上移到长按 LIVE 中间时出现的菜单中.");
+        table.put("Takes the view count and its play icon off each video on profile grids. Dates, lengths and the engagement rate you turned on move up in its place.",
+                "从个人资料网格上的每个视频移除观看次数及其播放图标。你开启的日期、时长和互动率会上移到它的位置.");
+        table.put("Tall",
+                "较高");
+        table.put("Taller",
+                "更高");
+        table.put("Tap @names in bios",
+                "点按简介中的 @用户名");
         table.put("Tap Repost on the bar under a video twice within %1$d seconds. A repost with a note is left alone.",
-                "在 %1$d 秒内连点两次视频下方栏上的“转发”。带附言的转发不受影响。");
+                "在 %1$d 秒内点击视频下方栏上的重新发布两次。带注释的转发将被保留.");
+        table.put("Tap Stop or leave the room to save it.",
+                "点按停止或离开直播间即可保存.");
         table.put("Tap a comment's heart twice within %1$d seconds. A double tap on the comment needs a second one too. Removing a like stays immediate.",
-                "在 %1$d 秒内连点两次评论的爱心。双击评论本身也需要第二次。取消点赞仍然立即生效。");
+                "在 %1$d 秒内点击评论的心两次。双击评论还需要第二次。立即删除点赞.");
         table.put("Tap a story's heart twice within %1$d seconds. Removing a like stays immediate.",
-                "在 %1$d 秒内连点两次日常的爱心。取消点赞仍然立即生效。");
+                "在 %1$d 秒内点击故事的核心两次。立即删除点赞.");
+        table.put("Tap a video to remove it",
+                "点按视频即可移除");
         table.put("Tap again to follow",
-                "再次点按确认关注");
+                "再次点击即可关注");
         table.put("Tap again to like",
-                "再次点按确认点赞");
+                "再次点按即可喜欢");
         table.put("Tap again to repost",
-                "再次点按确认转发");
+                "再次点击即可重新发布");
+        table.put("Tap brings the controls back",
+                "点按恢复控件");
         table.put("Tap the feed Follow button twice within %1$d seconds.",
-                "在 %1$d 秒内连点两次信息流的关注按钮。");
+                "在 %1$d 秒内点击信息流 Follow 按钮两次.");
         table.put("Tap the like heart twice within %1$d seconds. Removing a like stays immediate.",
-                "在 %1$d 秒内连点两次点赞爱心。取消点赞仍然立即生效。");
+                "在 %1$d 秒内点击相似的心两次。立即删除点赞.");
+        table.put("Tap to apply changes",
+                "点击以应用更改");
+        table.put("Tap to see the order now",
+                "点击以立即查看顺序");
         table.put("Tap to start the feed",
-                "点按以启动信息流");
+                "点击以开始信息流");
         table.put("Tap to start, then scroll until the feed problem shows up and come back here to save it. The file has no captions or names, and videos and creators appear only as short codes. Read it before you share it.",
-                "点按开始，然后滚动到信息流问题出现，回到这里保存。文件不含文案和名字，视频和创作者只显示为短代码。分享前请先查看内容。");
+                "点击开始，然后滚动直到出现信息流问题，然后返回此处保存。该文件没有标题或名称，视频和创建者仅显示为短代码。在分享之前先阅读它.");
         table.put("Tap, then go to the screen with what you want hidden. After %1$d seconds Metra records how that screen is built, without any of its text, for the diagnostic report.",
-                "点按，然后前往包含想隐藏内容的屏幕。%1$d 秒后 Metra 记录该屏幕的结构（不含文字），用于诊断报告。");
+                "点击，然后转到包含你想要隐藏的内容的屏幕。 %1$d 秒后，Metra 记录该屏幕的构建方式（不包含任何文本）以用于诊断报告.");
+        table.put("Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.",
+                "点按聊天中别人发来的贴纸会打开一个带有保存媒体的框。在聊天中长按 TikTok 自带的贴纸，它的菜单里也会出现保存媒体。关闭此项即可同时跳过两者.");
         table.put("Tapping more under a video opens its comments with the whole caption at the top instead of spreading the caption over the video. A tap on the caption itself does the same. Photo posts keep TikTok's own page for this.",
-                "点按视频下方的“更多”会在顶部显示完整文案并打开评论，而不是把文案铺在视频上。点按文案本身效果相同。图片帖子保留 TikTok 自己的页面。");
+                "点击视频下方的“更多”会打开评论，整个标题位于顶部，而不是将标题散布在视频上。点击标题本身也能起到同样的作用。为此，照片帖子保留 TikTok 自己的页面.");
+        table.put("Teal",
+                "青色");
         table.put("Technical details",
                 "技术细节");
         table.put("Technical details, %1$s",
                 "技术细节，%1$s");
+        table.put("Tells you when your name comes up in a LIVE, in the chat or said out loud in a room with captions on. You get a notification when TikTok's notifications are on, and a banner in the room when they're off.",
+                "当有人在 LIVE 中提到你的名字时提醒你，包括聊天消息，以及在开启字幕的直播间里被大声说出。TikTok 通知开启时会收到通知，关闭时会在直播间显示横幅.");
+        table.put("Terms and Policies",
+                "条款和政策");
         table.put("Text sticker words",
-                "文案贴纸关键词");
+                "文字贴纸字");
         table.put("That JSON file doesn't contain the supported TikTok watch history.",
-                "该 JSON 文件不包含受支持的 TikTok 观看历史记录。");
+                "该 JSON 文件不包含受支持的 TikTok 观看历史记录.");
         table.put("That backup was written by a newer Metra than this one. Nothing was altered.",
-                "该备份由比当前版本更新的 Metra 写入。未更改任何内容。");
+                "该备份是由比这个更新的 Metra 编写的。一切都没有改变.");
         table.put("That creator is already in the list",
-                "该创作者已在列表中");
-        table.put("That creator pattern could stall the feed, so it was skipped: %1$s",
-                "该创作者模式可能导致信息流卡死，已跳过：%1$s");
+                "该创建者已在列表中");
         table.put("That creator pattern could stall the feed, so it wasn't added: %1$s",
-                "该创作者模式可能导致信息流卡死，未添加：%1$s");
-        table.put("That creator pattern is too long to use, so it was skipped: %1$s",
-                "该创作者模式过长无法使用，已跳过：%1$s");
+                "该创建者模式可能会导致信息流停止，因此未添加它：%1$s");
         table.put("That creator pattern is too long, so it wasn't added: %1$s",
-                "该创作者模式过长，未添加：%1$s");
+                "该创建者模式太长，因此未添加：%1$s");
+        table.put("That export lists no liked or favorited videos",
+                "该导出中没有点赞或收藏的视频");
         table.put("That file has more than %1$s watch-history entries.",
-                "该文件包含超过 %1$s 条观看历史。");
+                "该文件具有超过 %1$s 观看历史记录条目.");
         table.put("That file is larger than %1$s MB. Choose a seen-history file saved by Metra.",
-                "该文件大于 %1$s MB。请选择 Metra 保存的观看历史文件。");
+                "该文件大于 %1$s MB。选择 Metra 保存的查看历史记录文件.");
         table.put("That file is larger than %1$s MB. Choose a smaller font file.",
-                "该文件大于 %1$s MB。请选择较小的字体文件。");
+                "该文件大于 %1$s MB。选择较小的字体文件.");
         table.put("That file is larger than %1$s MB. Choose a smaller watch-history export.",
-                "该文件大于 %1$s MB。请选择较小的观看历史导出文件。");
+                "该文件大于 %1$s MB。选择较小的观看历史记录导出.");
+        table.put("That file is larger than %1$s MB. Choose the JSON file from the export.",
+                "该文件大于 %1$s MB。请选择导出中的 JSON 文件.");
         table.put("That file is too large to be a settings backup. Nothing was altered.",
-                "该文件太大，不是设置备份。未更改任何内容。");
+                "该文件太大，无法作为设置备份。一切都没有改变.");
         table.put("That file isn't a font Android can use. Choose a .ttf or .otf file.",
-                "该文件不是 Android 可用的字体。请选择 .ttf 或 .otf 文件。");
+                "该文件不是 Android 可以使用的字体。选择 .ttf 或 .otf 文件.");
         table.put("That file isn't a loaded-values export, or it's larger than the Lab accepts",
-                "该文件不是已加载数值的导出，或超过实验室接受的大小");
+                "该文件不是加载值导出，或者它大于实验室接受的大小");
+        table.put("That file isn't a picture this phone can open. Choose a PNG, JPEG or WebP.",
+                "这个文件不是这部手机能打开的图片。请选择 PNG、JPEG 或 WebP.");
         table.put("That file isn't readable text, so it may have been damaged in transit. Nothing was altered.",
-                "该文件不是可读文本，可能在传输中损坏。未更改任何内容。");
+                "该文件不是可读文本，因此可能在传输过程中已损坏。一切都没有改变.");
         table.put("That file lists more than %1$s videos. Nothing was restored.",
-                "该文件列出超过 %1$s 个视频。未恢复任何内容。");
+                "该文件列出了超过 %1$s 个视频。什么都没有恢复.");
         table.put("That file was saved by a newer Metra. Update Metra, then try again.",
-                "该文件由更新版本的 Metra 保存。请更新 Metra 后重试。");
+                "该文件由较新的 Metra 保存。更新 Metra，然后重试.");
         table.put("That folder name has a character Android doesn't allow. Use letters, numbers, spaces or dashes.",
-                "该文件夹名称含有 Android 不允许的字符。请使用字母、数字、空格或短横线。");
+                "该文件夹名称包含 Android 不允许的字符。使用字母、数字、空格或破折号.");
         table.put("That is %1$d minutes today",
-                "今天共 %1$d 分钟");
-        table.put("That is %1$d videos today",
-                "今天共 %1$d 个视频");
-        table.put("That is one minute today",
-                "今天共 1 分钟");
-        table.put("That is one video today",
-                "今天共 1 个视频");
-        table.put("That isn't a Metra settings backup. Nothing was altered.",
-                "这不是 Metra 设置备份。未更改任何内容。");
+                "今天是 %1$d 分钟");
     }
 
-    private static void fill30(Map<String, String> table) {
+    private static void fill48(Map<String, String> table) {
+        table.put("That is %1$d videos today",
+                "这是今天的 %1$d 视频");
+        table.put("That is one minute today",
+                "这是今天的一分钟");
+        table.put("That is one video today",
+                "这是今天的一个视频");
+        table.put("That isn't a Metra settings backup. Nothing was altered.",
+                "这不是 Metra 设置备份。一切都没有改变.");
+        table.put("That isn't a TikTok data export in JSON format. Choose user_data_tiktok.json or the zip it came in.",
+                "这不是 JSON 格式的 TikTok 数据导出。请选择 user_data_tiktok.json 或包含它的 zip 文件.");
         table.put("That isn't a seen-history file saved by Metra. For TikTok's own data export, use Import watch history.",
-                "这不是 Metra 保存的观看历史文件。TikTok 自己的数据导出请用“导入观看历史”。");
+                "这不是 Metra 保存的可见历史文件。对于 TikTok 自己的数据导出，请使用导入观察历史记录.");
         table.put("That isn't an app name. Try something like com.example.downloader, or leave the box empty to keep saving in TikTok.",
-                "这不是有效的应用名。请输入类似 com.example.downloader 的内容，或留空以继续保存在 TikTok 内。");
-        table.put("That isn't valid JSON. Check the brackets and quotes.",
-                "这不是有效的 JSON。检查括号和引号。");
+                "这不是应用程序名称。尝试类似 com.example.downloader 的内容，或者将框留空以继续保存在 TikTok 中.");
         table.put("That list has too many entries. Keep it to %1$s or fewer.",
-                "该列表条目过多。请保持在 %1$s 条以内。");
+                "该列表的条目太多。将其保持在 %1$s 或更少.");
+        table.put("That list is full",
+                "该列表已满");
         table.put("That list is too large. Keep it to %1$s KB or less.",
-                "该列表过大。请保持在 %1$s KB 以内。");
+                "该列表太大了。将其保持在 %1$s KB 或更小.");
         table.put("That loosens the budget. It waits until %1$s.",
-                "这会放宽预算。将等到 %1$s 生效。");
+                "这会放松预算。它会等到 %1$s.");
         table.put("That loosens the lock. It waits until %1$s.",
-                "这会放宽锁定。将等到 %1$s 生效。");
+                "这样锁就松开了。它会等到 %1$s.");
+        table.put("That picture is larger than %1$s MB. Choose a smaller one.",
+                "这张图片超过 %1$s MB。请选一张更小的.");
         table.put("That preset isn't recognized. Choose another.",
-                "无法识别该预设。请选择其他预设。");
+                "该预设无法识别。选择另一个.");
         table.put("That seen-history file is damaged or was edited. Nothing was restored.",
-                "该观看历史文件已损坏或被修改。未恢复任何内容。");
+                "该查看历史文件已损坏或已被编辑。什么都没有恢复.");
         table.put("That settings backup contains a feed rule list larger than Metra accepts. Nothing was altered.",
-                "该设置备份包含的信息流规则列表超过 Metra 接受的大小。未更改任何内容。");
+                "该设置备份包含的信息流规则列表大于 Metra 接受的大小。一切都没有改变.");
         table.put("That settings backup holds a value Metra can't read. Nothing was altered.",
-                "该设置备份中有 Metra 无法读取的值。未更改任何内容。");
+                "该设置备份保存的值 Metra 无法读取。一切都没有改变.");
         table.put("That settings backup holds more Feature Gate Lab rules than the Lab takes. Nothing was altered.",
-                "该设置备份包含的功能门控实验室规则超过实验室上限。未更改任何内容。");
+                "该设置备份保存的功能门实验室规则多于实验室所占用的规则。一切都没有改变.");
         table.put("That settings backup is damaged or only partly downloaded. Nothing was altered.",
-                "该设置备份已损坏或未下载完整。未更改任何内容。");
+                "该设置备份已损坏或仅下载了部分。一切都没有改变.");
         table.put("That settings backup is incomplete, so it may have been cut short. Nothing was altered.",
-                "该设置备份不完整，可能被截断。未更改任何内容。");
+                "该设置备份不完整，因此可能已被缩短。一切都没有改变.");
         table.put("That settings change didn't go through. Nothing was altered.",
-                "该设置更改未完成。未更改任何内容。");
-        table.put("That setup couldn't be applied. Nothing was changed.",
-                "无法应用该信息流设置。未做任何更改。");
+                "该设置更改没有完成。一切都没有改变.");
         table.put("That sticker is in a format Metra can't read",
-                "该贴纸的格式 Metra 无法读取");
+                "该贴纸的格式为 Metra 无法读取");
         table.put("That watch-history file is damaged. Nothing was imported.",
-                "该观看历史文件已损坏。未导入任何内容。");
+                "该观看历史文件已损坏。没有进口任何东西.");
         table.put("The Activity row of likes and comments on your posts leaves the Inbox. Notifications about them still arrive.",
-                "你收到的帖子点赞和评论的“活动”一栏从收件箱移除。相关通知仍会送达。");
+                "对你帖子的点赞和评论的活动行会离开收件箱。关于他们的通知仍然会到达.");
         table.put("The Archive row leaves the Inbox. Archived chats are kept.",
-                "“存档”一栏从收件箱移除。已存档的会话保留。");
+                "存档行离开收件箱。存档的聊天记录将被保留.");
         table.put("The Bulletin board rows TikTok adds to the Inbox leave the list. Chats and the other rows stay where they are.",
-                "TikTok 添加到收件箱的公告板栏目从列表移除。会话和其他栏目位置不变。");
+                "公告板行 TikTok 添加到收件箱离开列表。聊天和其他行保留在原处.");
+        table.put("The Contacts row with its Find button leaves the Inbox. Your phone's contacts permission isn't changed.",
+                "带“查找”按钮的“联系人”行会从收件箱中移除。手机的通讯录权限不会改变.");
+        table.put("The Copy name, Copy username, Copy user ID and Copy video ID buttons on a share sheet open a small sheet with the value and a Copy button instead of copying right away. Account facts opens at the bottom with a Copy button on every line.",
+                "分享面板上的“复制昵称”“复制用户名”“复制用户 ID”和“复制视频 ID”按钮会先打开一个显示内容和“复制”按钮的小窗口，而不是直接复制。账号事实会在屏幕底部打开，每一行都有“复制”按钮.");
         table.put("The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.",
-                "信息流上方的“关注”和“为你推荐”名称将消失。在信息流和搜索按钮之间滑动保持原样。");
-        table.put("The LIVE ended or the connection dropped. What was recorded is saved to %1$s",
-                "LIVE 结束或连接断开。录制的内容保存到 %1$s");
-        table.put("The LIVE recording TikTok closed on couldn't be saved. Its unfinished file was cleared.",
-                "TikTok 关闭时正在进行的 LIVE 录制无法保存。未完成的文件已清除。");
+                "信息流上方的“关注”和“为你推荐”名称将消失。在信息流和搜索按钮之间滑动保持原样.");
+        table.put("The Home tab becomes a search button. Its icon and name say Search, and a tap opens TikTok's search instead of For You. TikTok starts on Inbox, or on Profile when Inbox is hidden, so the feed doesn't play when you open it.",
+                "“主页”选项卡变成搜索按钮。它的图标和名称显示为“搜索”，点击会打开 TikTok 的搜索，而不是“为你推荐”。TikTok 启动时打开收件箱，收件箱被隐藏时打开个人资料，因此打开时不会播放推荐内容.");
+        table.put("The LIVE stayed at %1$s",
+                "LIVE 仍为 %1$s");
         table.put("The Lab can't check this. TikTok gets it exactly as typed.",
-                "实验室无法检查此项。TikTok 将原样收到输入内容。");
+                "实验室无法检查这一点。 TikTok 完全按照键入的方式获取它.");
         table.put("The Lab couldn't open. Go back and open it again.",
-                "实验室无法打开。请返回后重新打开。");
-        table.put("The Lab keeps at most %1$s rules. This change would make %2$s, so nothing was changed.",
-                "实验室最多保存 %1$s 条规则。此更改会变成 %2$s 条，因此未做任何更改。");
+                "实验室无法打开。返回并再次打开它.");
         table.put("The Message requests row leaves the Inbox. Requests keep arriving and wait there until you turn this off.",
-                "“消息请求”一栏从收件箱移除。请求仍在到达并等待，直到你关闭此功能。");
+                "消息请求行离开收件箱。请求不断到达并在那里等待，直到你将其关闭.");
         table.put("The New followers row leaves the top of the Inbox. The accounts still follow you.",
-                "“新的关注者”一栏从收件箱顶部移除。这些账户仍然关注你。");
+                "新关注者行离开收件箱顶部。账号仍然跟着你.");
+        table.put("The On this day memory at the front of the stories tray goes, and the stories after it move into its place. Nothing is deleted.",
+                "故事托盘最前面的那年今日 (On this day) 回忆会消失，后面的故事会补上它的位置。不会删除任何内容.");
+        table.put("The Stories button at the top of the Following feed turns to glass with round ends. On Android 12 and up, the video behind it is blurred too.",
+                "“正在关注”信息流顶部的故事按钮会变成两端圆润的玻璃效果。在 Android 12 及更高版本上，它后面的视频也会被模糊处理.");
+        table.put("The Suggested accounts row under a profile's Follow button still shows, so you can find similar accounts after you follow someone.",
+                "个人主页关注按钮下的推荐账号一栏会继续显示，方便你关注某人后找到相似的账号.");
         table.put("The Tako assistant's conversation leaves the Inbox list. The Tako bubble on the feed has its own switch under Feed tabs.",
-                "Tako 助手的对话从收件箱列表移除。信息流上的 Tako 气泡在“信息流标签页”下有单独的开关。");
+                "Tako 助理的对话离开收件箱列表。 信息流上的 Tako 气泡在信息流选项卡下有自己的开关.");
+        table.put("The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.",
+                "故事托盘中的想法圆圈会连同便签气泡一起消失。头像上方的气泡由“隐藏对个人资料的想法”隐藏.");
         table.put("The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on Override SIM details in Metra settings > Region spoof, set SIM country preset to Japan, NTT DOCOMO (44010), then restart TikTok.",
                 "LIVE 直播间的“翻译评论”按钮还需要日本 SIM。在 Metra 设置 > 地区伪装中开启“覆盖 SIM 信息”，把“SIM 国家/地区预设”设为 Japan, NTT DOCOMO (44010)，然后重启 TikTok。");
+        table.put("The Widget circle at the end of the stories tray goes. TikTok's home screen widget still works.",
+                "故事托盘末尾的小组件 (Widget) 圆圈会消失。TikTok 的主屏幕小组件仍可正常使用.");
         table.put("The accounts TikTok suggests you follow no longer take up rows in the Inbox.",
-                "TikTok 推荐关注的账户不再占用收件箱的行。");
+                "TikTok 建议你关注的账号不再占用收件箱中的行.");
+        table.put("The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.",
+                "TikTok 建议你关注的账号不再占用收件箱中的行。空的“正在关注”页也不再显示热门创作者.");
+        table.put("The activity log is empty",
+                "活动记录为空");
         table.put("The activity status control leaves the Inbox header. Whether others see you as active is unchanged.",
-                "在线状态控件从收件箱标题移除。别人是否看到你在线不变。");
+                "活动状态控件保留收件箱标题。其他人是否认为你活跃并没有改变.");
         table.put("The add people icon leaves the Inbox header. Only the shortcut goes, so friend suggestions elsewhere are unchanged.",
-                "添加好友图标从收件箱标题移除。只是移除了快捷入口，别处的好友推荐不变。");
+                "添加人员图标会离开收件箱标题。只有捷径走，所以其他地方的好友推荐没有变化.");
         table.put("The already-saved check failed. Try again.",
-                "“已保存过”检查失败。请重试。");
+                "已保存的检查失败。再试一次.");
         table.put("The backup didn't start and its partial file couldn't be removed. Delete it from the folder you chose.",
-                "备份未能开始，且残留的部分文件无法删除。请从你选择的文件夹中删除它。");
+                "备份未启动，且无法删除其部分文件。从你选择的文件夹中将其删除.");
         table.put("The backup wasn't saved. Back up again when the file app is ready.",
-                "备份未保存。请等文件应用就绪后重新备份。");
+                "备份未保存。当文件应用程序准备就绪时再次备份.");
         table.put("The banner at the top of the Inbox that invites you to start a group chat stops showing. Groups you're already in are unchanged.",
-                "收件箱顶部邀请发起群聊的横幅不再显示。已加入的群聊不变。");
+                "收件箱顶部邀请你开始群聊的横幅停止显示。你已加入的组保持不变.");
+        table.put("The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.",
+                "你收藏的视频上的书签及其动画。按补丁保留打补丁时选择的颜色.");
+        table.put("The buttons, caption and tabs fade away instead of vanishing at once, and a touch during the fade brings them back. With Android's animations turned off they still vanish at once.",
+                "按钮、标题和选项卡会逐渐淡出，而不是一下子消失，淡出时触摸屏幕会让它们恢复。关闭 Android 动画时，它们仍会立即消失.");
         table.put("The catalog says this key is %1$s and this override is %2$s. Reset the override and make a new one.",
-                "目录显示此键是 %1$s，而此覆盖是 %2$s。请重置覆盖并重新创建。");
+                "目录显示此密钥为 %1$s，此覆盖为 %2$s。重置覆盖并创建一个新覆盖.");
+        table.put("The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.",
+                "收件箱和关注动态顶部托盘中的圆圈。圆圈下方的名字保持原来的大小.");
+        table.put("The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.",
+                "TikTok 按钮和红色文字、关注加号和未读圆点的颜色。按补丁保留打补丁时选择的颜色.");
         table.put("The comment button also opens a video's comments with its caption at the top. The caption over the video goes away while this is on.",
-                "评论按钮也会在顶部带完整文案打开视频评论。开启期间，铺在视频上的文案消失。");
+                "评论按钮还可以打开视频评论，其标题位于顶部。当此功能开启时，视频上的字幕就会消失.");
         table.put("The cover couldn't be saved. Try again.",
-                "封面无法保存。请重试。");
+                "封面无法保存。再试一次.");
         table.put("The diagnostic report couldn't be saved yet. Try again in a moment.",
-                "诊断报告暂时无法保存。请稍后重试。");
+                "诊断报告尚无法保存。稍后再试一次.");
         table.put("The diagnostic report couldn't be saved. Try again.",
-                "诊断报告保存失败。请重试。");
-        table.put("The downloader app you chose isn't installed. Check Send links to another app under Downloads.",
-                "你选择的下载器应用未安装。请检查“下载”下的“把链接交给其他应用打开”。");
-        table.put("The export wasn't saved. Export again when the file app is ready.",
-                "导出未保存。请等文件应用就绪后重新导出。");
-        table.put("The feed capture couldn't be saved. Tap the row to try again.",
-                "信息流捕获保存失败。点按该行重试。");
+                "无法保存诊断报告。再试一次.");
+    }
+
+    private static void fill49(Map<String, String> table) {
+        table.put("The end of the random window. If it's earlier than When to send, the window runs past midnight.",
+                "随机时间段的结束时间。如果早于何时发送，时间段会跨过午夜.");
+        table.put("The export wasn't saved. Try again.",
+                "导出未保存，请重试.");
         table.put("The feed capture is still being saved",
                 "信息流捕获仍在保存中");
         table.put("The feed doesn't end. This is a fine time to leave it.",
-                "信息流没有结束。现在是离开的好时机。");
+                "信息流还没有结束。这是离开它的好时机.");
         table.put("The feed is locked",
                 "信息流已锁定");
+        table.put("The feed is locked until %1$s. Messages, profiles and search still work.",
+                "信息流锁定到 %1$s。私信、个人主页和搜索仍可使用.");
         table.put("The feed is open again",
                 "信息流再次开放");
+        table.put("The feed locks by itself during these hours, on your phone's clock. Write days and hours like Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00. Leave the days out for every day. A time that ends earlier than it starts runs past midnight.",
+                "信息流会在这些时间按手机时钟自动锁定。像这样填写日期和时间：Mon-Fri 21:00-07:00; Sat Sun 13:00-15:00。不写日期表示每天。结束早于开始的时间段会跨过午夜.");
         table.put("The feed slowly dims during the last 45 seconds before the hold, so it doesn't come as a sudden stop. Needs a time budget and a hold.",
-                "锁定前最后 45 秒信息流逐渐变暗，避免突然中断。需要时间预算和锁定。");
+                "在暂停前的最后 45 秒内，信号会慢慢变暗，因此不会突然停止。需要时间预算和保留.");
         table.put("The feed stops when this video ends.",
-                "当该视频结束时，信息流将停止。");
+                "当该视频结束时，信息流将停止.");
         table.put("The feed waits for one tap before it starts playing again when you come back to the app. Messages, profiles and search are still one tap away.",
-                "回到应用时，信息流等你点按一次才继续播放。消息、主页和搜索仍是一次点按即达。");
+                "当你返回应用程序时，信息流会等待一次点击，然后才会再次开始播放。消息、个人资料和搜索仍然只需轻轻一按即可完成.");
+        table.put("The file %1$s couldn't be removed. Delete it from TikTok's folder under Android/data to turn Metra back on.",
+                "无法删除文件 %1$s。将其从 Android/data 下的 TikTok 文件夹中删除，以重新打开 Metra.");
         table.put("The file app still has the last file. Try again once it lets go, or restart TikTok.",
-                "文件应用仍占用上一个文件。等它释放后重试，或重启 TikTok。");
-        table.put("The file hushfeed-safe-mode couldn't be removed. Delete it from TikTok's folder under Android/data to turn Metra back on.",
-                "无法删除文件 hushfeed-safe-mode。请从 Android/data 下的 TikTok 文件夹中删除它，以重新启用 Metra。");
+                "文件应用程序仍然保留着最后一个文件。松开后重试，或重新启动 TikTok.");
+        table.put("The file couldn't be saved. Try again.",
+                "无法保存文件。请重试.");
         table.put("The frame couldn't be read. Try again.",
-                "无法读取该帧。请重试。");
+                "无法读取该框架。再试一次.");
         table.put("The frame couldn't be saved. Try again.",
-                "帧保存失败。请重试。");
+                "无法保存该帧。再试一次.");
+        table.put("The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.",
+                "玻璃条的边缘会像真玻璃的边沿一样折射后面模糊的视频，颜色也会更鲜艳一些。需要模糊栏后面的视频和 Android 13 及以上版本.");
+        table.put("The heading at the top. Leave it empty for none.",
+                "顶部的标题。留空则不显示.");
+        table.put("The heart on a video you liked and its animation. As patched keeps the color picked while patching.",
+                "你点赞的视频上的爱心及其动画。按补丁保留打补丁时选择的颜色.");
+        table.put("The host can see you",
+                "主播能看到你");
+        table.put("The host can see you now",
+                "主播现在能看到你");
+        table.put("The host sees you next time you open it",
+                "下次你打开时主播就会看到你");
+        table.put("The host won't see you next time you open it",
+                "下次你打开时主播就不会看到你");
         table.put("The hour both budgets reset, on a 24 hour clock. The default is 4 in the morning, so a late night still counts as the same day.",
-                "两个预算重置的时间，采用 24 小时制。默认时间为凌晨 4 点，因此深夜仍算作同一天。");
+                "两个预算重置的时间，采用 24 小时制。默认时间为凌晨 4 点，因此深夜仍算作同一天.");
         table.put("The last feed capture wasn't saved. Tap to try again.",
-                "上次的信息流捕获未保存。点按重试。");
+                "上次的信息流捕获未保存。点击重试.");
+        table.put("The last one is still waiting for Wi-Fi",
+                "上一个还在等待 Wi-Fi");
         table.put("The last one is still waiting to start",
                 "最后一期还在等待开始");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("The last report is still being saved",
                 "最新报告仍在保存中");
         table.put("The list changed while loading. Results are incomplete.",
-                "加载期间列表发生了变化。结果不完整。");
+                "加载时列表发生变化。结果不完整.");
         table.put("The list reached its limit. More items may remain.",
-                "列表已到达上限。可能还有更多项目。");
+                "该列表已达到极限。可能会留下更多物品.");
         table.put("The list stopped making progress. Results are incomplete.",
-                "列表停止推进。结果不完整。");
-        table.put("The live photo's clip couldn't be saved. Try again.",
-                "实况照片片段保存失败。请重试。");
-        table.put("The loaded-values file you chose couldn't be read. Try again.",
-                "无法读取你选择的已加载数值文件。请重试。");
+                "该清单停止取得进展。结果不完整.");
         table.put("The message didn't go through. It tries again at %1$s.",
-                "消息未发出。将在 %1$s 重试。");
+                "消息没有传出去。它在 %1$s 再次尝试.");
         table.put("The network proxy from that file is off. Check its address before you turn it on",
-                "该文件中的网络代理处于关闭状态。开启前请检查其地址");
-        table.put("The original photos aren't available, so TikTok's own save runs instead",
-                "原图不可用，改用 TikTok 自带的保存");
-        table.put("The original photos aren't available. No video was saved.",
-                "原图不可用。未保存视频。");
+                "该文件的网络代理已关闭。打开之前检查其地址");
         table.put("The override changes no fields. Edit the field values, or reset the override.",
-                "覆盖未更改任何字段。请编辑字段值，或重置该覆盖。");
+                "覆盖不会更改任何字段。编辑字段值，或重置覆盖.");
         table.put("The override couldn't be applied: %1$s. Edit the field values, or reset the override.",
-                "无法应用覆盖：%1$s。请编辑字段值，或重置该覆盖。");
+                "无法应用覆盖：%1$s。编辑字段值，或重置覆盖.");
         table.put("The override doesn't say what list to return. Edit the field values, or reset the override.",
-                "覆盖未指明要返回的列表。请编辑字段值，或重置该覆盖。");
+                "覆盖没有说明要返回什么列表。编辑字段值，或重置覆盖.");
         table.put("The partial file couldn't be removed. Delete it from the folder you chose.",
-                "残留的部分文件无法删除。请从你选择的文件夹中删除它。");
-        table.put("The phone is running out of room. What was recorded is saved to %1$s",
-                "手机空间不足。已录制内容保存到 %1$s");
+                "无法删除部分文件。从你选择的文件夹中将其删除.");
         table.put("The port the proxy listens on, like 8080 or 1080.",
-                "代理侦听的端口，例如 8080 或 1080。");
+                "代理侦听的端口，例如 8080 或 1080.");
         table.put("The presets couldn't load. Open the Lab again.",
-                "无法加载预设。再次打开实验室。");
+                "无法加载预设。再次打开实验室.");
+        table.put("The profile couldn't be saved. Try again.",
+                "无法保存个人资料。请重试.");
+        table.put("The profile picture couldn't be loaded. Try again.",
+                "无法加载个人资料图片。再试一次.");
         table.put("The profile picture couldn't be saved. Try again.",
-                "无法保存个人资料图片。请重试。");
-        table.put("The proxy at %1$s asks for a password, and TikTok can't send one. Use a proxy that doesn't need one.",
-                "%1$s 的代理需要密码，TikTok 无法发送密码。请使用无需密码的代理。");
+                "无法保存个人资料图片。再试一次.");
         table.put("The proxy's address, like 192.168.1.20 or proxy.example.com.",
-                "代理的地址，例如 192.168.1.20 或 proxy.example.com。");
+                "代理的地址，例如 192.168.1.20 或 proxy.example.com.");
+        table.put("The publication state of these older recording files is unknown. Export a copy or delete the retained files.",
+                "这些旧录制文件的发布状态未知。请导出副本或删除保留的文件.");
         table.put("The quality choice is still open",
-                "画质选择仍打开着");
-        table.put("The record of an interrupted settings change couldn't be read, so it was set aside. Check your settings.",
-                "中断的设置更改记录无法读取，已被搁置。请检查你的设置。");
+                "品质选择依然开放");
+        table.put("The quality you picked last",
+                "你上次选的画质");
         table.put("The recording couldn't be saved. Try again.",
-                "录制保存失败。请重试。");
-        table.put("The recording reached its size limit and was saved to %1$s",
-                "录制达到大小上限，已保存到 %1$s");
+                "录音无法保存。再试一次.");
+        table.put("The recording couldn't start. Try again.",
+                "录音无法开始。再试一次.");
+        table.put("The recovery record is damaged. Export a copy of the recording files or delete them.",
+                "恢复记录已损坏。请导出录制文件的副本或将其删除.");
+        table.put("The red words on TikTok's Lynx pages, like the suggested searches. As patched keeps the color picked while patching.",
+                "TikTok Lynx 页面上的红色文字，例如搜索建议。按补丁保留打补丁时选择的颜色.");
         table.put("The report couldn't be saved. Try again.",
-                "报告保存失败。请重试。");
+                "无法保存报告。再试一次.");
         table.put("The request timed out. The list may be incomplete.",
-                "请求超时。该列表可能不完整。");
+                "请求超时。该列表可能不完整.");
+        table.put("The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.",
+                "你还没看过的故事周围的圆环。已看过的故事圆环保持灰色.");
         table.put("The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.",
-                "收件箱顶部的一排日常头像已移除。日常仍可从信息流和主页播放。");
+                "收件箱顶部的一排故事头像出现了。故事仍然通过信息流和个人资料播放.");
         table.put("The saved-video choice couldn't open. Try again.",
-                "保存视频选项无法打开。请重试。");
+                "无法打开已保存的视频选项。再试一次.");
         table.put("The saved-video choice is still open",
-                "保存视频选择仍打开着");
+                "保存视频的选择仍然开放");
+        table.put("The screen recording did not finish. Its files can be exported but may not play.",
+                "屏幕录制未完成。文件可以导出，但可能无法播放.");
         table.put("The server asked us to wait. Try again later.",
-                "服务器要求等待。请稍后重试。");
+                "服务员要求我们稍等。稍后再试.");
         table.put("The setting couldn't finish updating. Its saved value is shown.",
-                "该设置未能完成更新。显示的是其保存值。");
+                "该设置无法完成更新。显示其保存值.");
         table.put("The settings backup was rejected. Nothing was altered.",
-                "设置备份被拒绝。未更改任何内容。");
+                "设置备份被拒绝。一切都没有改变.");
+    }
+
+    private static void fill50(Map<String, String> table) {
+        table.put("The small window's button opens",
+                "小窗口按钮打开");
         table.put("The smallest value is above the largest",
                 "最小值高于最大值");
+        table.put("The song couldn't be looked up. Try again.",
+                "无法查找这首歌。请重试.");
         table.put("The sound couldn't be saved. Try again.",
-                "声音保存失败。请重试。");
+                "声音无法保存。再试一次.");
         table.put("The sticker couldn't be saved. Try again.",
-                "贴纸保存失败。请重试。");
+                "无法保存贴纸。再试一次.");
         table.put("The sticker suggestion banner stops showing in a chat. Your own stickers are still in the sticker picker.",
-                "贴纸建议横幅不再在聊天中显示。你自己的贴纸仍在贴纸选择器里。");
+                "贴纸建议横幅停止在聊天中显示。你自己的贴纸仍在贴纸选择器中.");
         table.put("The story couldn't be saved. Try again.",
-                "日常保存失败。请重试。");
-        table.put("The thumbs down on each comment blocks the commenter instead of disliking. The comment dims, an undo banner follows, and a second tap unblocks.",
-                "每条评论上的“点踩”改为屏蔽评论者，而不是点踩。评论变暗并出现撤销横幅，再点一次取消屏蔽。");
+                "故事无法保存。再试一次.");
+        table.put("The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.",
+                "每条评论上的大拇指朝下会屏蔽评论者，而不是点踩。他们的评论立即离开列表，随后出现撤消横幅.");
+        table.put("The tick on the main feed's tabs. Short pulse is one quick tap of the motor. Phone's click is the click your phone makes elsewhere. Soft tick rings a little longer. Full tick is the phone's strongest tick.",
+                "主信息流选项卡上的震动。短脉冲是马达的一次快速轻击。手机自带点击是手机在其他地方使用的点击感。轻柔震动的余震稍长一些。完整震动是手机最强的震动.");
         table.put("The time of day the message goes out.",
-                "消息发出的时间。");
-        table.put("The video couldn't be made from these photos. Try again.",
-                "无法用这些照片合成视频。请重试。");
-        table.put("The video couldn't be saved. Try again, or choose Automatic.",
-                "视频保存失败。请重试，或选择“自动”。");
-        table.put("The video was saved, but its record couldn't be updated. A later save may make another copy.",
-                "视频已保存，但其记录未能更新。下次保存可能产生另一份副本。");
-        table.put("The video without the watermark couldn't be fetched, so TikTok's watermarked copy was saved to %1$s. Try again later for the clean copy.",
-                "无法获取无水印视频，已保存 TikTok 带水印的副本到 %1$s。稍后重试可获得无水印版本。");
+                "消息发出的时间.");
+        table.put("The trays at the top of the Inbox and the Following feed. Your own circle always stays.",
+                "收件箱和关注动态顶部的托盘。你自己的圆圈始终保留.");
+        table.put("The video keeps its size when you open the comments, and the comments cover its lower part instead of pushing it up into a smaller box.",
+                "打开评论时视频保持原来的大小，评论盖住视频的下半部分，而不是把视频推到上方的小框里.");
+        table.put("The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.",
+                "在你离开 TikTok Lite 或关闭屏幕后，你正在观看的视频会继续播放，并有一条通知可以暂停或关闭它。重新启动 TikTok Lite 以应用此操作.");
         table.put("The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.",
-                "离开 TikTok 或熄屏后，正在看的视频继续播完，并带 TikTok 自带的媒体通知可暂停。开启期间，TikTok 的后台播放开关保持开启。重启 TikTok 后生效。");
+                "在你离开 TikTok 或关闭屏幕后，你正在观看的视频将继续播放到最后，并通过 TikTok 自己的媒体通知来暂停。当此功能打开时，TikTok 的后台播放开关保持打开状态。重新启动 TikTok 以应用此操作.");
         table.put("The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays.",
-                "语音和视频通话按钮从聊天顶部移除。来电仍会响铃，聊天详情按钮保留。");
+                "语音和视频通话按钮离开了聊天的顶部。来电仍然响起，并且聊天详细信息按钮仍然保留.");
         table.put("The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did.",
-                "底部标签页图标下的文字消失。图标保留，每个标签页打开的内容不变。");
-        table.put("Their usernames, separated by commas or new lines. Each person must already have a chat with you.",
-                "他们的用户名，用逗号或换行分隔。每个人必须已经和你有过会话。");
+                "底部选项卡图标下方的文字消失。图标保留下来，每个选项卡都会像往常一样打开.");
+        table.put("Theme, animated text and language",
+                "主题、动态文字和语言");
         table.put("There is no Lab change to undo.",
-                "没有可撤消的实验室更改。");
+                "没有可撤消的实验室更改.");
         table.put("There is no diagnostic data to clear",
                 "没有要清除的诊断数据");
         table.put("There is no diagnostic data to put back",
                 "没有可放回的诊断数据");
         table.put("There isn't enough room on the phone to record",
-                "手机空间不足，无法录制");
+                "手机空间不足，无法录音");
         table.put("There was nothing to put back",
-                "没有可恢复的内容");
+                "没有什么可以放回去的");
         table.put("There were no saved videos to forget",
                 "没有可忘记的已保存视频");
         table.put("There's no video on screen to save a frame from",
-                "屏幕上没有可截取帧的视频");
+                "屏幕上没有视频可保存帧");
         table.put("These are posts saved by your signed-in account. Other Favorites categories aren't included.",
-                "这些是当前登录账户保存的帖子。不包括其他收藏夹分类。");
-        table.put("These loaded values are for a different TikTok version.",
-                "这些已加载数值属于另一个 TikTok 版本。");
+                "这些是你登录账号保存的帖子。不包括其他收藏夹类别.");
+        table.put("These loaded values are for a different TikTok version",
+                "这些加载的值适用于不同的 TikTok 版本");
         table.put("These notes are in English.",
-                "这些注释是英文的。");
+                "这些注释是英文的.");
         table.put("This LIVE's stream can't be saved",
-                "无法保存此 LIVE 的画面");
+                "无法保存此 LIVE 的流");
+        table.put("This account can't make stickers",
+                "此账号无法制作贴纸");
+        table.put("This account doesn't follow anyone yet",
+                "这个帐户还没有关注任何人");
         table.put("This catalog entry is no longer available. Refresh the Lab and try again.",
-                "此目录条目已不可用。请刷新实验室后重试。");
+                "该目录条目不再可用。刷新实验室并重试.");
         table.put("This change couldn't be saved. Try again.",
-                "此更改保存失败。请重试。");
-    }
-
-    private static void fill32(Map<String, String> table) {
+                "无法保存此更改。再试一次.");
         table.put("This configuration has no fields that can be copied and changed safely on this build.",
-                "此配置没有可在此版本上安全复制和修改的字段。");
-        table.put("This file has no loaded values in it.",
-                "此文件中没有已加载数值。");
-        table.put("This file isn't a loaded-values export from the Feature Gate Lab.",
-                "此文件不是功能门控实验室导出的已加载数值文件。");
-        table.put("This gate type isn't supported.",
-                "不支持此门控类型。");
-        table.put("This is the video's own sound, so YouTube Music won't have it",
-                "这是视频自带的音乐，YouTube Music 上不会有");
+                "此配置没有可以在此版本上安全复制和更改的字段.");
+        table.put("This file has no loaded values in it",
+                "该文件中没有加载的值");
+        table.put("This file isn't a loaded-values export",
+                "此文件不是加载值的导出文件");
+        table.put("This gate type isn't supported",
+                "不支持此门类型");
         table.put("This key isn't in Metra's list, so its type can't be checked. Reset the override.",
-                "此键不在 Metra 的列表中，无法检查其类型。请重置该覆盖。");
+                "该键不在 Metra 的列表中，因此无法检查其类型。重置覆盖.");
         table.put("This key touches account safety. Forcing it can change login, region, payment or security checks.",
-                "此键涉及账户安全。强制它可能改变登录、地区、支付或安全检查。");
+                "这个键涉及账号安全。强制设置它可能会改变登录、地区、付款或安全检查.");
         table.put("This line opens a rule and doesn't finish it: %1$s. Write two phrases as \"a\" & \"b\" for both, or \"a\" !& \"b\" for the first without the second.",
-                "此行开启了一条规则但没有写完：%1$s。两个短语写成 \"a\" & \"b\" 表示都要，\"a\" !& \"b\" 表示要有前者而无后者。");
+                "此行打开一条规则但未完成它：%1$s。将两个短语写为“a”和“b”，或者将第一个短语写为“a”！&“b”，而没有第二个.");
         table.put("This list is too long to preview here. Saving still follows the usual limit.",
-                "列表太长，无法在此预览。保存时仍遵循常规上限。");
+                "此列表太长，无法在此处预览。储蓄仍遵循通常的限额.");
         table.put("This list isn't available on this TikTok build.",
-                "此列表在此 TikTok 版本上不可用。");
+                "此列表在此 TikTok 版本上不可用.");
+        table.put("This original sound isn't on YouTube Music",
+                "此原声不在 YouTube Music 上");
+        table.put("This page is already at its defaults",
+                "此页面已是默认设置");
         table.put("This phone has no file picker, so there's no way to choose a file here",
-                "此手机没有文件选择器，无法在这里选择文件");
-        table.put("This phone has no folder picker. Type the folder into the row instead.",
-                "此手机没有文件夹选择器。请直接在输入行填写文件夹。");
-        table.put("This preset doesn't match the installed gates. Nothing changed.",
-                "此预设与已安装的门控不匹配。未做任何更改。");
+                "这款手机没有文件选择器，因此无法在此处选择文件");
+        table.put("This phone has no speech recognition. Choose one under Android's voice input settings, then open the LIVE again.",
+                "这台手机没有语音识别。在 Android 的语音输入设置里选择一个，然后重新打开 LIVE.");
+        table.put("This photo post is already saved",
+                "该照片帖子已保存");
         table.put("This preset isn't available for your installed TikTok version.",
-                "此预设不适用于你安装的 TikTok 版本。");
+                "此预设不适用于你安装的 TikTok 版本.");
         table.put("This profile picture isn't available to save",
-                "该头像无法保存");
-        table.put("This quality isn't available as a complete file, so TikTok's own save runs instead",
-                "此画质没有完整文件，改用 TikTok 自带的保存");
+                "该个人资料照片无法保存");
+        table.put("This screen recording has no sound",
+                "这段屏幕录制没有声音");
+        table.put("This setting isn't available. Search for another setting.",
+                "此设置不可用. 请搜索其他设置.");
         table.put("This setting's value can't be copied on this build, so it can't be overridden. Reset the override.",
-                "此设置的值无法在此版本上复制，因此无法覆盖。请重置该覆盖。");
+                "无法在此版本上复制此设置的值，因此无法覆盖它。重置覆盖.");
+        table.put("This sound is already saved",
+                "该声音已保存");
+        table.put("This sound is too quiet to identify",
+                "这段声音太小，无法识别");
+        table.put("This story is already saved",
+                "该故事已保存");
         table.put("This story isn't available to save",
-                "该日常无法保存");
-        table.put("This value is required.",
-                "此项为必填。");
+                "该故事无法保存");
+        table.put("This value is required",
+                "该值是必需的");
         table.put("This video has no cover to save",
                 "该视频没有可保存的封面");
         table.put("This video has no link to copy",
                 "该视频没有可复制的链接");
-        table.put("This video has no link to send, so TikTok's own save runs instead",
-                "该视频没有可发送的链接，改用 TikTok 自带的保存");
         table.put("This video has no original sound to save",
                 "该视频没有可保存的原声");
         table.put("This video has no sound of its own",
                 "该视频没有自己的声音");
+    }
+
+    private static void fill51(Map<String, String> table) {
+        table.put("This video has no sound to identify",
+                "这个视频没有可识别的声音");
+        table.put("This video has no sound to save",
+                "该视频没有可保存的声音");
         table.put("This video is already saved",
                 "该视频已保存");
-        table.put("This video is already saved. Open TikTok to save another copy.",
-                "此视频已保存过。打开 TikTok 可再保存一份副本。");
-        table.put("This video isn't available as a complete file. Try again later.",
-                "此视频没有完整文件。请稍后再试。");
         table.put("This video's sound has no title to look for",
-                "此视频的音乐没有可搜索的标题");
-        table.put("Those photos can't be tried again now. Save the post again to get the rest.",
-                "这些照片现在无法重试。重新保存该帖子可获得其余部分。");
+                "该视频的声音没有可查找的标题");
+        table.put("Three at once",
+                "同时三个");
+        table.put("Three letters",
+                "三个字母");
         table.put("Thumbs down blocks the commenter",
-                "点踩即屏蔽评论者");
+                "大拇指朝下屏蔽评论者");
+        table.put("Tick one preset to fill the SIM details, or several to use a different one each time TikTok starts.",
+                "勾选一个预设来填充 SIM 卡详细信息，或勾选多个，在每次 TikTok 启动时使用不同的预设.");
+        table.put("TikTok Beta",
+                "TikTok Beta");
+        table.put("TikTok Plus",
+                "TikTok Plus");
         table.put("TikTok account facts",
-                "TikTok 账户信息");
+                "TikTok 账号事实");
+        table.put("TikTok can see this.",
+                "TikTok 能看到这一点.");
+        table.put("TikTok can't lock without a phone screen lock",
+                "手机没有锁屏，TikTok 无法锁定");
         table.put("TikTok checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since TikTok has other checks.",
-                "TikTok 会检查应用的签名和安装方式。此功能按 Play 商店版本的方式回应这些检查。如果关注或点赞在刷新后被撤销，可以试试。不一定有效，TikTok 还有其他检查。");
+                "TikTok 检查它是如何签名和安装的。这将按照 Play 商店版本的方式回答这些检查。如果关注或喜欢在刷新后自行撤消，请尝试一下。它可能没有帮助，因为 TikTok 还有其他检查.");
         table.put("TikTok closed during these saves",
-                "TikTok 在这些保存期间关闭了");
+                "TikTok 在这些保存期间关闭");
         table.put("TikTok closed three times within a minute of starting, so Metra paused itself. Your settings stay as they are.",
-                "TikTok 在启动后一分钟内关闭了 3 次，因此 Metra 自行暂停。你的设置保持不变。");
+                "TikTok 在启动后一分钟内关闭了 3 次，因此 Metra 自行暂停。你的设置保持原样.");
         table.put("TikTok closed. What was recorded is saved to %1$s",
                 "TikTok 已关闭。录制的内容保存到 %1$s");
         table.put("TikTok closes at %1$s",
-                "TikTok 将于 %1$s 关闭");
+                "TikTok 收盘于 %1$s");
+        table.put("TikTok colors",
+                "TikTok 配色");
         table.put("TikTok default",
-                "TikTok 默认");
+                "TikTok 默认值");
         table.put("TikTok default (hold to speed up, quick share)",
                 "TikTok 默认（按住加速，快速分享）");
         table.put("TikTok default (open the creator's profile)",
-                "TikTok 默认（打开创作者主页）");
+                "TikTok 默认（打开创建者的个人资料）");
         table.put("TikTok didn't accept the feedback. Try again later.",
-                "TikTok 未接受反馈。请稍后重试。");
+                "TikTok 未接受反馈。稍后再试.");
         table.put("TikTok didn't block %1$s. Try again in a moment.",
-                "TikTok 未能屏蔽 %1$s。请稍后重试。");
+                "TikTok 没有阻止 %1$s。稍后再试一次.");
         table.put("TikTok didn't unblock %1$s. Try again in a moment.",
-                "TikTok 未能取消屏蔽 %1$s。请稍后重试。");
+                "TikTok 未解锁 %1$s。稍后再试一次.");
         table.put("TikTok forgets the LIVE quality you picked when it closes. This starts rooms at that quality again after a restart. A room whose stream doesn't have it opens at TikTok's choice.",
-                "TikTok 关闭后会忘记你选择的 LIVE 画质。此功能在重启后以该画质打开直播间。没有对应画质的直播间按 TikTok 的选择打开。");
+                "TikTok 会忘记你在关闭时选择的 LIVE 质量。这会在重新启动后再次以该质量启动房间。没有该流的房间由 TikTok 选择打开.");
         table.put("TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.",
-                "TikTok 拿到的是空白广告 ID，如同你在 Android 中删除广告 ID 后的状态。应用无法用它识别你的手机。");
+                "TikTok 获得一个空白广告 ID，就像 Android 在删除广告 ID 后给出的那样。应用程序无法使用它来识别你的手机.");
         table.put("TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.",
-                "TikTok 无法从手机获取位置。“地区”设置改变国家和时区；此开关阻止精确位置。");
+                "TikTok 无法从你的手机获取位置信息。“地区”设置会更改你的国家/地区和时区。这个开关会阻止获取精确位置.");
+        table.put("TikTok gives no country for this account",
+                "TikTok 未提供该账号的国家/地区");
+        table.put("TikTok goes back to this phone's IDs after the restart. Tap again to cancel.",
+                "重启后 TikTok 会换回这部手机的 ID. 再次点按可取消.");
         table.put("TikTok hasn't loaded this setting yet. Open the part of the app that uses it, then come back.",
-                "TikTok 尚未加载此设置。请先打开使用它的应用界面，再回到这里。");
+                "TikTok 尚未加载此设置。打开使用它的应用程序部分，然后返回.");
         table.put("TikTok is locked",
                 "TikTok 已锁定");
-        table.put("TikTok isn't locked because this phone has no screen lock",
-                "TikTok 未锁定，因为此手机没有屏幕锁定");
+        table.put("TikTok isn't ready yet. Open your Inbox, then try again.",
+                "TikTok 尚未准备好。请先打开收件箱，然后重试.");
         table.put("TikTok lets you pick a LIVE's quality only in some rooms. This adds Video quality to the menu in most of the others, and the next room opens at the quality you picked last.",
-                "TikTok 只在部分直播间提供 LIVE 画质选择。此功能把“视频画质”加到其余大多数直播间的菜单，下一个直播间会以上次选择的画质打开。");
+                "TikTok 允许你仅在某些房间中选择 LIVE 的品质。这会将视频质量添加到大多数其他房间的菜单中，并且下一个房间会以你上次选择的质量打开.");
         table.put("TikTok may have taken this message. Delivery isn't confirmed, so it won't be retried today.",
-                "TikTok 可能已收到此消息。发送未确认，今天不会重试。");
-        table.put("TikTok only had its watermarked copy of this story, so that copy was saved to %1$s",
-                "TikTok 只有该日常的带水印副本，因此该副本被保存到 %1$s");
+                "TikTok 可能已收到此消息。交货尚未确认，因此今天不会重试.");
+        table.put("TikTok needs the microphone permission for speech recognition. Allow it in Android's app settings, then open the LIVE again.",
+                "TikTok 需要麦克风权限才能使用语音识别。在 Android 的应用设置里允许，然后重新打开 LIVE.");
+        table.put("TikTok opens a Share to sheet a few seconds after it saves a video. This stops it. The share button and the saved notice stay as they are.",
+                "TikTok 保存视频几秒后会打开分享面板。开启后就不再打开。分享按钮和已保存提示保持不变.");
         table.put("TikTok read it",
-                "TikTok 已读取");
+                "TikTok 阅读它");
         table.put("TikTok read it, but the override couldn't be applied. Reset it and save it again.",
-                "TikTok 已读取，但无法应用覆盖。请重置后重新保存。");
+                "TikTok 读取它，但无法应用覆盖。重置并再次保存.");
+        table.put("TikTok red",
+                "TikTok 红");
         table.put("TikTok refused the follow with code %1$s",
-                "TikTok 拒绝了关注（代码 %1$s）");
-        table.put("TikTok refused the follow with code %1$s. A hidden CAPTCHA may be the cause.",
-                "TikTok 拒绝了关注（代码 %1$s）。原因可能是隐藏的验证码。");
+                "TikTok 拒绝了关注，代码 %1$s");
         table.put("TikTok refused the follow: %1$s",
                 "TikTok 拒绝了关注：%1$s");
-        table.put("TikTok refused the follow: %1$s A hidden CAPTCHA may be the cause.",
-                "TikTok 拒绝了关注：%1$s 原因可能是隐藏的验证码。");
+        table.put("TikTok refused the like with code %1$s",
+                "TikTok 拒绝了点赞，代码 %1$s");
+        table.put("TikTok refused the like: %1$s",
+                "TikTok 拒绝了点赞：%1$s");
         table.put("TikTok refused this request (%1$s).",
-                "TikTok 拒绝了此请求 (%1$s)。");
+                "TikTok 拒绝了此请求 (%1$s).");
+        table.put("TikTok refused to list your comments",
+                "TikTok 拒绝列出你的评论");
+        table.put("TikTok refused. %1$d removed, %2$d skipped.",
+                "TikTok 拒绝了请求。已移除 %1$d 项，跳过 %2$d 项.");
+        table.put("TikTok refused. %1$d removed.",
+                "TikTok 拒绝了请求。已移除 %1$d 项.");
+        table.put("TikTok refused. %1$d unfollowed.",
+                "TikTok 拒绝了。已取消关注 %1$d 个.");
         table.put("TikTok removes videos saved for offline viewing after a set time, sometimes only two days, watched or not. With this on they stay until you delete them in TikTok's Offline videos settings. TikTok can still clear watched ones when your phone is low on space.",
-                "TikTok 会在一段时间后删除离线视频，有时只有两天，看没看都会删。开启后它们保留到你在 TikTok 的“离线视频”设置中删除为止。手机空间不足时 TikTok 仍可能清除已观看的。");
+                "TikTok 在设定的时间（有时仅两天）后删除保存用于离线观看的视频，无论观看与否。启用此功能后，它们会一直保留，直到你在 TikTok 的离线视频设置中删除它们为止。当你的手机空间不足时，TikTok 仍然可以清除观看的内容.");
         table.put("TikTok reports additional filtered accounts. This list is incomplete.",
-                "TikTok 另外报告了已筛选的账户。此列表不完整。");
+                "TikTok 报告其他已过滤的账号。此列表不完整.");
+        table.put("TikTok reports no more items in this list.",
+                "TikTok 报告此列表中不再有任何项目.");
+        table.put("TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.",
+                "TikTok 看到的是一个空的联系人列表，而不是你的。查找你可能认识的朋友和人无法再使用你的联系人.");
+        table.put("TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.",
+                "TikTok 看到的是一个空的应用程序列表，而不是手机上的应用程序。检查一个特定的应用程序，例如当 TikTok 打开你点击的应用程序时，仍然有效.");
+        table.put("TikTok showed no posts to save",
+                "TikTok 没有显示可保存的帖子");
+        table.put("TikTok shows %1$s, the closest color this build carries.",
+                "TikTok 显示 %1$s，这是此版本中最接近的颜色.");
+        table.put("TikTok shows its full screen button only in LIVEs streamed from a computer or a shared screen. This shows it in every other LIVE with a wide video.",
+                "TikTok 只在从电脑或共享屏幕直播的 LIVE 中显示全屏按钮。开启后，其他画面为横屏的 LIVE 也会显示它.");
+        table.put("TikTok slips the videos it saved for offline viewing back into For You when it can't load enough new ones. This takes them all out. Your offline list stays as it is.",
+                "当 TikTok 无法加载足够的新视频时，会将其保存的供离线观看的视频滑回到“For You”中。这会将他们全部带走。你的离线列表保持原样.");
+        table.put("TikTok sometimes tests a change that empties the Favorites tab on your profile. This keeps the tab and your saved videos.",
+                "TikTok 有时会测试一项更改，以清空你的个人资料上的“收藏夹”选项卡。这会保留该选项卡和你保存的视频.");
+        table.put("TikTok sometimes tests your phone's speed in a background process that can use a lot of memory. This stops that test from starting. One already running ends when TikTok restarts.",
+                "TikTok 有时会在可能使用大量内存的后台进程中测试手机的速度。这会阻止该测试开始。当 TikTok 重新启动时，已经运行的一个会结束.");
     }
 
-    private static void fill33(Map<String, String> table) {
-        table.put("TikTok reports no more items in this list.",
-                "TikTok 报告此列表没有更多项目。");
-        table.put("TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.",
-                "TikTok 看到的是空的通讯录。“找朋友”和“你可能认识的人”无法再使用你的联系人。");
-        table.put("TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.",
-                "TikTok 看到的是空的应用列表，而不是手机上的应用。针对单个应用的检查（如打开你点按的应用）仍然可用。");
-        table.put("TikTok slips the videos it saved for offline viewing back into For You when it can't load enough new ones. This takes them all out. Your offline list stays as it is.",
-                "TikTok 在加载不出足够新视频时，会把离线视频混入“为你推荐”。此功能把它们全部移除。你的离线列表保持不变。");
-        table.put("TikTok sometimes tests a change that empties the Favorites tab on your profile. This keeps the tab and your saved videos.",
-                "TikTok 有时会测试清空主页“收藏夹”标签的更改。此功能保留该标签和你收藏的视频。");
-        table.put("TikTok sometimes tests your phone's speed in a background process that can use a lot of memory. This stops that test from starting. One already running ends when TikTok restarts.",
-                "TikTok 有时会在可能占用大量内存的后台进程中测试手机性能。此功能阻止该测试启动。已在运行的测试在 TikTok 重启时结束。");
+    private static void fill52(Map<String, String> table) {
         table.put("TikTok starts as a new phone after the restart. Tap again to cancel.",
-                "重启后 TikTok 会当作新手机启动。再次点按可取消。");
-        table.put("TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app.",
-                "TikTok 会把你的手机当作没有通行密钥的设备，登录时改为要求密码或通过邮件/短信验证码。密码管理器不会把通行密钥交给打补丁的应用。");
+                "重启后 TikTok 会以新手机的身份启动。再次点按可取消.");
+        table.put("TikTok stopped answering before the end of the list, so the file is partial.",
+                "TikTok 在列表结束前停止了响应，所以文件不完整.");
+        table.put("TikTok stopped loading more posts",
+                "TikTok 已停止加载更多帖子");
+        table.put("TikTok tests more than one set of icons for the bottom bar. Pick one here, or leave it to TikTok.",
+                "TikTok 正在为底部栏测试多套图标。可在此选择一套，或交给 TikTok 决定.");
+        table.put("TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app. If TikTok's 2-step check still wants only a passkey, add email or text as a way to verify on tiktok.com or another phone first.",
+                "TikTok 将你的手机视为没有密钥的手机，因此登录时会要求你通过电子邮件或短信输入密码或代码。密码管理器不会将密钥交给已修补的应用程序。如果 TikTok 的两步验证仍然只要求密钥，请先在 tiktok.com 或另一部手机上添加电子邮件或短信作为验证方式.");
+        table.put("TikTok yellow",
+                "TikTok 黄");
         table.put("TikTok's background play and Auto scroll",
                 "TikTok的后台播放和自动滚动");
+        table.put("TikTok's color",
+                "TikTok 的颜色");
         table.put("TikTok's downloader: %1$s",
                 "TikTok 的下载器：%1$s");
+        table.put("TikTok's help page for banned accounts",
+                "TikTok 关于被封禁账号的帮助页面");
         table.put("TikTok's hold to speed up",
-                "TikTok 的按住加速");
+                "TikTok 按住可加速");
         table.put("TikTok's messages didn't start in time. It tries again at %1$s.",
-                "TikTok 的消息未能按时启动。将在 %1$s 重试。");
+                "TikTok 的消息没有及时开始。它在 %1$s 再次尝试.");
         table.put("TikTok's own daily screen-time reminder sends the app to the background instead of waiting to be dismissed. Coming straight back leaves the reminder on screen, so the limit stays reachable. Needs a daily limit set under TikTok's Settings and privacy, under Time and well-being.",
-                "TikTok 自带的每日屏幕时间提醒改为把应用送到后台，而不是等待你关闭。直接返回时提醒仍在屏幕上，限额仍可达。需要在 TikTok 的“设置和隐私 > 时间管理”中设置每日限额。");
+                "TikTok 自己的每日屏幕时间提醒会将应用程序发送到后台，而不是等待被关闭。直接回来会在屏幕上留下提醒，因此仍然可以达到限制。需要在 TikTok 的“设置”和“隐私”下的“时间和健康”下设置每日限额.");
         table.put("TikTok's own name",
                 "TikTok 自己的名字");
         table.put("TikTok's own value",
                 "TikTok 自身的值");
+        table.put("TikTok's server picks the qualities a game LIVE can stream in, and some phones get fewer than they can handle. While you set up a LIVE, this tells the LIVE server you have a Galaxy S25 Ultra. Sign-in and everything else still see your real phone. A quality your phone can't keep up with may stutter.",
+                "游戏 LIVE 可用哪些画质直播由 TikTok 服务器决定，部分手机拿到的比它能承受的少。在你设置 LIVE 时，此设置会告诉 LIVE 服务器你使用的是 Galaxy S25 Ultra。登录和其他一切仍会看到你的真实手机。手机跟不上的画质可能会卡顿.");
+        table.put("TikTok's servers keep sending it new settings, which is how it tests new layouts and features on people. With this on, TikTok keeps the ones it has now and ignores new ones. If something in TikTok stops working, turn this off so it can get fixes.",
+                "TikTok 的服务器会不断给它发送新设置，它就是这样拿用户测试新布局和新功能的。开启后，TikTok 会保留现有设置并忽略新的设置。如果 TikTok 里有功能失灵，请关闭此项，让它能收到修复.");
+        table.put("TikTok's servers pick which country's TikTok you get by the SIM they're told about. Metra tells them your real SIM so pictures load where you are, except in countries where TikTok is blocked or restricted. Turn this on if your region won't change or you can't post. Pictures may then not load without a VPN.",
+                "TikTok 服务器会按告知它们的 SIM 卡决定你看到哪个国家/地区的 TikTok。Metra 会告诉它们你的真实 SIM 卡，让图片在你所在的地方正常加载，但在 TikTok 被封锁或受限的国家/地区除外。如果你的地区改不过来或无法发布，请打开此项。这样在没有 VPN 时图片可能无法加载.");
         table.put("TikTok's size",
                 "TikTok 的大小");
-        table.put("TikTok's suggested reply cells and their intro banner stop showing in a chat. Messages you type or receive are untouched.",
-                "TikTok 的建议回复单元格及其介绍横幅停止在聊天中显示。你输入或接收的消息不会受到影响。");
+        table.put("TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.",
+                "TikTok 的条款不允许使用像这样修改过的应用版本，但到目前为止，还没有人报告过账号因使用 Metra 而被封禁。标有红色 ! 的开关会改变应用告诉 ByteDance（TikTok 背后的公司）的内容，因此它能看出这些开关已打开。如果你想稳妥一些，请保持关闭.");
         table.put("TikTok's total: %1$s. Filtered accounts: %2$s.",
-                "TikTok 总计：%1$s。已筛选账户：%2$s。");
+                "TikTok 总计：%1$s。过滤的账号：%2$s.");
+        table.put("TikTok's width",
+                "TikTok 的宽度");
+        table.put("Time and well-being",
+                "时间与健康");
+        table.put("Time zone",
+                "时区");
         table.put("Timed logging stopped",
                 "定时记录已停止");
         table.put("Times you can open the feed anyway",
-                "今天仍可打开信息流的次数");
+                "你无论如何都可以打开信息流的次数");
+        table.put("Tiếng Việt",
+                "Tiếng Việt");
         table.put("Today can't start over while Wait a day to loosen the budget is on. The day starts over at %1$s.",
-                "开启“等一天再放宽预算”期间，今天无法重新开始。新的一天从 %1$s 开始。");
+                "当“等待一天放松预算”开始时，今天无法重新开始。这一天从 %1$s 开始.");
         table.put("Today has moved on, so there's nothing to put back",
-                "今天已过去，没有可恢复的内容");
+                "今天已经过去了，所以没有什么可以挽回的");
         table.put("Today is back where it was",
-                "今天已恢复原样");
+                "今天又回到原来的位置了");
         table.put("Today started over. Tap again to put the counts back.",
-                "今天已重新开始。再次点按可恢复计数。");
+                "今天又重新开始了。再次点击可恢复计数.");
         table.put("Today starts again",
                 "今天又开始了");
         table.put("Today's budget is locked. The day starts over at %1$s.",
-                "今天的预算已锁定。新的一天从 %1$s 开始。");
+                "今天的预算已锁定。这一天从 %1$s 开始.");
         table.put("Today's budget is locked. The feed opens again at %1$s. Messages, profiles and search still work.",
-                "今天的预算已锁定。信息流将在 %1$s 重新开放。消息、主页和搜索仍可用。");
+                "今天的预算已锁定。该信息流在 %1$s 再次打开。消息、个人资料和搜索仍然有效.");
         table.put("Today's budget is locked. This can be changed again at %1$s.",
-                "今天的预算已锁定。可在 %1$s 后再次更改。");
+                "今天的预算已锁定。可以在 %1$s 再次更改此设置.");
         table.put("Today: %1$d minute",
                 "今天：%1$d 分钟");
         table.put("Today: %1$d minutes",
                 "今天：%1$d 分钟");
         table.put("Today: %1$d video",
-                "今天：%1$d 个视频");
+                "今天：%1$d 视频");
         table.put("Today: %1$d videos",
-                "今天：%1$d 个视频");
+                "今天：%1$d 视频");
         table.put("Too late to put the saved videos back",
                 "为时已晚，无法恢复已保存的视频");
-        table.put("Too many media saves are already running. Try again in a moment.",
-                "正在运行的媒体保存任务过多。请稍后重试。");
+        table.put("Too many saves running. Try again soon.",
+                "同时保存过多，请稍后再试.");
+        table.put("Top",
+                "顶部");
+        table.put("Top left double tap",
+                "左上角双击");
+        table.put("Top right double tap",
+                "右上角双击");
         table.put("Top tabs and search",
                 "顶部标签和搜索");
         table.put("Tracking",
@@ -4193,7 +6571,7 @@ final class L10nTranslationsZh_Hans {
         table.put("Translate button in comments",
                 "评论中的翻译按钮");
         table.put("Translate comments as they load, using TikTok's own translator.",
-                "加载时用 TikTok 自带的翻译翻译评论。");
+                "使用 TikTok 自己的翻译器在加载时翻译注释.");
         table.put("Translate draft",
                 "翻译草稿");
         table.put("Translate into",
@@ -4207,15 +6585,24 @@ final class L10nTranslationsZh_Hans {
         table.put("Transparent",
                 "透明");
         table.put("Try a different word or clear the search.",
-                "试试其他关键词或清除搜索。");
+                "尝试使用不同的单词或清除搜索.");
         table.put("Try a different word or clear the search. Switches from patches you didn't tick in Morphe Manager aren't listed.",
-                "试试其他关键词或清除搜索。你在 Morphe Manager 里未勾选的补丁的开关不会列出。");
+                "尝试使用不同的单词或清除搜索。未列出你未在 Morphe Manager 中勾选的补丁的切换.");
         table.put("Try again, or go back to TikTok.",
-                "请重试，或返回 TikTok。");
+                "再试一次，或返回 TikTok.");
+        table.put("Turn Clear display on or off",
+                "开启或关闭清除显示");
         table.put("Turn Metra back on",
                 "重新打开 Metra");
+    }
+
+    private static void fill53(Map<String, String> table) {
+        table.put("Turn off %1$s first.",
+                "首先关闭 %1$s.");
+        table.put("Turn off Line them up over the right column to move it",
+                "关闭“排在右侧栏上方”即可移动它");
         table.put("Turn off double tap to react",
-                "关闭双击回应");
+                "关闭双击即可做出反应");
         table.put("Turn off haptics",
                 "关闭触觉");
         table.put("Turn off push notifications",
@@ -4223,62 +6610,103 @@ final class L10nTranslationsZh_Hans {
         table.put("Turn off screen transitions",
                 "关闭屏幕过渡");
         table.put("Turn off swipe to reply",
-                "关闭滑动回复");
+                "关闭滑动回复功能");
+        table.put("Turn off the swipe to the side menu",
+                "关闭滑向侧面菜单的手势");
         table.put("Turn off the timer (TikTok closes at %1$s)",
                 "关闭计时器（TikTok 在 %1$s 关闭）");
         table.put("Turn on %1$s first.",
-                "请先开启 %1$s。");
+                "首先打开 %1$s.");
         table.put("Turn on Keep a streak going first",
-                "请先开启“保持连击”");
+                "首先打开“保持连胜”");
+        table.put("Turn on Thoughts",
+                "开启想法");
         table.put("Turn on overrides",
                 "打开覆盖");
         table.put("Turn the music disc at the bottom of the right column while a video plays, the way TikTok used to.",
-                "视频播放时旋转右栏底部的音乐唱片，像 TikTok 以前那样。");
-        table.put("Turned off %1$d gates of %2$d. The rest don't take a true or false value. Restart TikTok to apply this.",
-                "已关闭 %2$d 个门控中的 %1$d 个。其余的不接受 true 或 false 值。重启 TikTok 后生效。");
-    }
-
-    private static void fill34(Map<String, String> table) {
-        table.put("Turned off %1$d gates. Restart TikTok to apply this.",
-                "已关闭 %1$d 个门控。重启 TikTok 后生效。");
-        table.put("Turned off 1 gate of %2$d. The rest don't take a true or false value. Restart TikTok to apply this.",
-                "已关闭 %2$d 个门控中的 1 个。其余的不接受 true 或 false 值。重启 TikTok 后生效。");
-        table.put("Turned off 1 gate. Restart TikTok to apply this.",
-                "已关闭 1 个门控。重启 TikTok 后生效。");
+                "播放视频时，转动右栏底部的音乐光盘，就像 TikTok 以前那样.");
+        table.put("Turned off %1$d gates",
+                "已关闭 %1$d 个门");
+        table.put("Turned off %1$d of %2$d gates",
+                "已关闭 %2$d 个门中的 %1$d 个");
+        table.put("Turned off %1$d overrides. Check them for TikTok %2$s.",
+                "已关闭 %1$d 个覆盖，请针对 TikTok %2$s 重新检查.");
+        table.put("Turned off 1 gate",
+                "已关闭 1 个门");
+        table.put("Turned off 1 of %2$d gates",
+                "已关闭 %2$d 个门中的 1 个");
+        table.put("Turned off 1 override. Check it for TikTok %2$s.",
+                "已关闭 1 个覆盖，请针对 TikTok %2$s 重新检查.");
         table.put("Turns off TikTok's notification service, so nothing it sends reaches your notification shade and it can't wake your phone. You won't hear about new messages until you open TikTok. Notifications hidden while this is on don't come back. Ongoing ones like media controls stay.",
-                "关闭 TikTok 的通知服务，它发送的任何通知都不会到达通知栏，也无法唤醒手机。在打开 TikTok 前，你不会收到新消息提示。开启期间被隐藏的通知不会恢复。媒体控制等常驻通知保留。");
+                "关闭 TikTok 的通知服务，因此它发送的任何内容都不会到达你的通知栏，并且无法唤醒你的手机。在打开 TikTok 之前，你不会听到新消息。开启此功能时隐藏的通知不会再出现。诸如媒体控制之类的持续性措施将保留.");
         table.put("Turns off at %1$s",
-                "将于 %1$s 关闭");
+                "于 %1$s 关闭");
+        table.put("Turns on the dark theme TikTok Lite carries but never lets you pick. Restart TikTok Lite to see the change.",
+                "开启 TikTok Lite 自带但从不让你选择的深色主题。重新启动 TikTok Lite 即可看到变化.");
+        table.put("Two at once",
+                "同时两个");
+        table.put("Two letters",
+                "两个字母");
+        table.put("Two letters reads US, three reads USA. It applies by the creator's name, by a commenter's time and in Account facts.",
+                "两个字母显示为 US，三个字母显示为 USA。适用于创作者名字旁、评论时间旁和账号事实中.");
         table.put("Two letters, like us, gb or jp.",
-                "两个字母，如 us、gb 或 jp。");
+                "两个字母，例如 us，gb 或 jp.");
         table.put("Type",
                 "类型");
+        table.put("Type a color code of six hex digits, like #2D7FF9.",
+                "请输入六位十六进制颜色代码，例如 #2D7FF9.");
         table.put("Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.",
-                "输入一个网站名，替换分享或复制链接中的 tiktok.com，如 vxtiktok.com。留空则分享 TikTok 原链接。只改 TikTok 链接，且只改网站名。");
+                "在你共享或复制的链接中键入要使用的网站名称，而不是 tiktok.com，例如 vxtiktok.com。留空以共享 TikTok 自己的链接。仅 TikTok 链接发生变化，并且仅网站名称发生变化.");
+        table.put("Type another model",
+                "输入其他型号");
         table.put("Type one language code here, like en.",
-                "在此输入一个语言代码，如 en。");
+                "在此输入一种语言代码，例如 en.");
         table.put("Type some sample text to see whether these rules match it.",
-                "输入示例文字，检查这些规则是否命中。");
+                "输入一些示例文本以查看这些规则是否匹配.");
         table.put("Type the other app's ID, like com.dv.adm. The save button sends the video's link there instead of saving. Leave empty to save here.",
-                "输入另一个应用的包名，如 com.dv.adm。“保存”按钮会把视频链接发到那里，而不是保存。留空则在本机保存。");
+                "输入其他应用程序的 ID，例如 com.dv.adm。保存按钮将视频的链接发送到那里而不是保存。留空以保存此处.");
+        table.put("Türkçe",
+                "Türkçe");
+        table.put("UI size",
+                "界面大小");
         table.put("Unavailable",
                 "不可用");
+        table.put("Unavailable saved video",
+                "不可用的收藏视频");
+        table.put("Unavailable saved videos",
+                "不可用的收藏视频");
+        table.put("Unavailable saved videos cleared",
+                "不可用的收藏视频已清除");
+        table.put("Unavailable since %1$s",
+                "自 %1$s 起不可用");
         table.put("Unblock",
-                "取消屏蔽");
+                "解锁");
+        table.put("Unblock sound",
+                "取消阻止声音");
         table.put("Unblock this commenter",
                 "解除对该评论者的屏蔽");
         table.put("Unblocked %1$s",
-                "已取消屏蔽 %1$s");
+                "已解锁%1$s");
         table.put("Under the @username on a profile, say whether it follows you or doesn't follow you back. Follower and following lists mark the accounts you follow that don't follow you back.",
-                "在主页 @用户名下方标注对方是否关注你、是否未回关。粉丝和关注列表会标记你关注了但未回关你的账户。");
+                "在个人资料的@用户名下，说明它是关注你还是不关注你。关注者和关注者列表标记了你关注但未关注你的账号.");
+        table.put("Under the @username on a profile, show how its followers, following, likes and videos changed since you last opened it. The counts are kept on this phone only.",
+                "在个人资料的 @用户名下方，显示其粉丝、关注、获赞和视频自你上次打开以来的变化。这些数字只保存在这台手机上.");
+        table.put("Under the @username on a profile, yours included, show how many videos it has, as TikTok counts them.",
+                "在个人资料的@用户名下，显示 TikTok 统计的视频数量，你自己的个人资料也会显示.");
+        table.put("Under the @username on someone else's profile, show the month and year the account was made. It's read from the account's ID, so very old accounts show nothing.",
+                "在别人个人资料的@用户名下方显示该账号创建的年月。这是从账号 ID 中读出的，所以很老的账号不显示任何内容.");
+        table.put("Under the view count",
+                "在观看次数下方");
+        table.put("Undid an interrupted change. Restart TikTok to apply.",
+                "已撤销中断的更改。重启 TikTok 以生效.");
         table.put("Undo",
                 "撤消");
         table.put("Undo clearing seen videos",
-                "撤销清除看过的视频");
+                "撤消清除已看过的视频");
         table.put("Undo didn't finish. Some settings may still be changed.",
-                "撤消未完成。某些设置可能仍会更改。");
+                "撤消未完成。某些设置可能仍会更改.");
         table.put("Undo didn't finish. Some settings may still be changed. Try Undo again.",
-                "撤销未完成。部分设置可能仍被更改。请再次撤销。");
+                "撤消未完成。某些设置可能仍会更改。再次尝试撤消.");
         table.put("Undo forgetting saved videos",
                 "撤消忘记保存的视频");
         table.put("Undo last Lab change",
@@ -4286,37 +6714,62 @@ final class L10nTranslationsZh_Hans {
         table.put("Undo last restore or reset",
                 "撤消上次恢复或重置");
         table.put("Undoing the last change",
-                "正在撤销上次更改");
+                "撤消最后一次更改");
+        table.put("Unfollow accounts that don't follow you back",
+                "取消关注没有回关你的账号");
+    }
+
+    private static void fill54(Map<String, String> table) {
+        table.put("Unfollowed: %1$d",
+                "已取消关注：%1$d");
+        table.put("Unknown (TikTok didn't send it)",
+                "未知 (TikTok 未发送)");
         table.put("Unknown resolution",
                 "未知分辨率");
+        table.put("Unlikes every video one after another. A date range goes by the video's post date.",
+                "逐个取消每个视频的点赞。日期范围按视频的发布日期计算.");
         table.put("Unlock",
                 "解锁");
         table.put("Unlock TikTok",
                 "解锁TikTok");
         table.put("Unpersonalized For You videos",
-                "非个性化的为你推荐视频");
+                "为你量身定制的视频");
+        table.put("Unsent messages",
+                "已撤回的消息");
         table.put("Until you choose here, this sheet follows your choices under Hide share actions.",
-                "在你在此选择之前，此面板遵循“隐藏分享操作”下的设置。");
+                "在你选择此处之前，此表将遵循你在“隐藏共享操作”下的选择.");
+        table.put("Up and down",
+                "上下");
         table.put("Up to %1$d speeds from %2$s to %3$s, separated by commas. Example: 0.5, 1, 1.5, 2, 2.5, 3. Leave empty for TikTok's list. Restart TikTok to apply this.",
-                "最多 %1$d 个速度，范围 %2$s 到 %3$s，用逗号分隔。示例：0.5, 1, 1.5, 2, 2.5, 3。留空使用 TikTok 的列表。重启 TikTok 后生效。");
+                "从 %2$s 到 %3$s 最多 %1$d 速度，以逗号分隔。示例：0.5、1、1.5、2、2.5、3。TikTok 的列表留空。重新启动 TikTok 以应用此操作.");
+        table.put("Up to %1$s",
+                "截至 %1$s");
+        table.put("Upcoming LIVE events",
+                "即将开始的 LIVE 活动");
+        table.put("Update",
+                "更新");
         table.put("Use 0 for TikTok's size, or %1$d to %2$d. Applies to the next caption.",
-                "填 0 使用 TikTok 的大小，或填 %1$d 到 %2$d。对下一条文案生效。");
+                "使用 0 作为 TikTok 的大小，或使用 %1$d 到 %2$d。适用于下一个标题.");
         table.put("Use 0 for TikTok's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling.",
-                "填 0 使用 TikTok 的大小，或填 %1$d 到 %2$d。调整作者名字和发布日期的大小，保留 Android 的字体缩放。");
+                "使用 0 作为 TikTok 的大小，或使用 %1$d 到 %2$d。调整作者姓名及其旁边的发布日期的大小，并保持 Android 的字体缩放.");
         table.put("Use 0 for TikTok's size, or %1$d to %2$d. Sizes the description below the author's name and keeps Android's font scaling.",
-                "填 0 使用 TikTok 的大小，或填 %1$d 到 %2$d。调整作者名字下方简介的大小，保留 Android 的字体缩放。");
-        table.put("Use Calm feed",
-                "使用平静信息流");
+                "使用 0 作为 TikTok 的大小，或使用 %1$d 到 %2$d。调整作者姓名下方描述的大小并保持 Android 的字体缩放.");
+        table.put("Use 0 to match the post date's size, or %1$d to %2$d. Sizes only the line under the caption and keeps Android's font scaling.",
+                "设为 0 则与发布日期大小相同，或设为 %1$d 到 %2$d。只调整说明文字下方那一行，并保留 Android 的字体缩放.");
         table.put("Use Save report for this large report",
-                "报告过大，请改用“保存报告”");
+                "使用保存此大型报告的报告");
         table.put("Use TikTok for a while. A popup shows up here after TikTok first tries to show it.",
-                "使用 TikTok 一段时间。在 TikTok 首次尝试显示后，此处会出现一个弹出窗口。");
+                "使用 TikTok 一段时间。在 TikTok 首次尝试显示后，此处会出现一个弹出窗口.");
+        table.put("Use TikTok's",
+                "用 TikTok 的");
         table.put("Use TikTok's own hold, pull down and release gesture to keep playing at the hold speed, 2x unless Playback sets another.",
-                "使用 TikTok 自带的按住、下拉和松开手势，以按住速度继续播放（播放设置未另行指定时为 2x）。");
+                "使用 TikTok 自己的按住、下拉和释放手势继续以按住速度 2 倍播放，除非播放设置另一个速度.");
         table.put("Use a default playback speed",
                 "使用默认播放速度");
         table.put("Use a whole number from 0 to %1$s, or leave the field empty.",
-                "填 0 到 %1$s 的整数，或留空。");
+                "使用 0 到 %1$s 之间的整数，或将该字段留空.");
+        table.put("Use an imported emoji font",
+                "使用导入的表情字体");
         table.put("Use an imported font",
                 "使用导入的字体");
         table.put("Use non-personalized search",
@@ -4327,30 +6780,46 @@ final class L10nTranslationsZh_Hans {
                 "使用系统表情符号");
         table.put("Use system font",
                 "使用系统字体");
+        table.put("Use the preset for TikTok's servers",
+                "TikTok 服务器也使用预设");
         table.put("Use the preset for the region TikTok reports for your account and its shop too. May affect search.",
-                "让账户及其商城上报的地区也使用此预设。可能影响搜索。");
+                "也对 TikTok 为你的账号及其商店报告的地区使用预设。可能会影响搜索.");
         table.put("Use the split layout on wider screens. Restart TikTok to apply this. If the old layout is still there, unfold again.",
-                "在更宽的屏幕上使用分屏布局。重启 TikTok 后生效。如果仍是旧布局，请再次展开。");
+                "在更宽的屏幕上使用分割布局。重新启动 TikTok 以应用此操作。如果旧布局仍然存在，请再次展开.");
         table.put("Use this account's TikTok JSON export, up to %1$s MB and %2$s entries. Dates without a time zone use this phone's time zone.",
-                "使用此账户的 TikTok JSON 导出，最大 %1$s MB、%2$s 条。不带时区的日期按手机时区计算。");
+                "使用此账号的 TikTok JSON 导出，最多 %1$s MB 和 %2$s 条目。没有时区的日期使用此手机的时区.");
+        table.put("Use this date format everywhere",
+                "在所有地方使用此日期格式");
+        table.put("Use this phone's own IDs",
+                "使用这部手机自己的 ID");
         table.put("Use translation",
                 "使用翻译");
+        table.put("Use up to 40 letters and numbers. Spaces, dots, dashes and brackets are fine too.",
+                "最多使用 40 个字母和数字。空格、点、短横线和括号也可以.");
         table.put("Use value",
-                "使用该值");
+                "使用价值");
         table.put("Use your own offline videos limit",
-                "使用自己的离线视频上限");
+                "使用你自己的离线视频限制");
         table.put("Use {creator}, {date} and {video_id} to build the name. Start with {creator}/ to put each creator in a folder. The file ending is added for you.",
-                "用 {creator}、{date} 和 {video_id} 组合文件名。以 {creator}/ 开头可把每个创作者放进单独文件夹。扩展名会自动添加。");
+                "使用 {creator}、{date} 和 {video_id} 构建名称。以 {creator}/ 开头，将每个创建者放入一个文件夹中。文件结尾已为你添加.");
         table.put("Use {creator}, {date}, {video_id} and {index} to build the name. {index} numbers the photos of a slideshow saved with Download original photos. TikTok's own save button numbers files by folder instead. The file ending is added for you.",
-                "用 {creator}、{date}、{video_id} 和 {index} 组合文件名。{index} 给用“下载原始照片”保存的图集照片编号。TikTok 自己的保存按钮按文件夹编号。扩展名会自动添加。");
+                "使用 {creator}、{date}、{video_id} 和 {index} 来构建名称。 {index} 对使用“下载原始照片”保存的幻灯片的照片进行编号。 TikTok 自己的保存按钮按文件夹对文件进行编号。文件结尾已为你添加.");
         table.put("Use {date} and {media_id} to build the name. Works for image and video stickers.",
-                "用 {date} 和 {media_id} 组合文件名。适用于图片和视频贴纸。");
+                "使用 {date} 和 {media_id} 构建名称。适用于图像和视频贴纸.");
+        table.put("User ID",
+                "用户 ID");
         table.put("User ID copied",
                 "已复制用户 ID");
+        table.put("Username",
+                "用户名");
         table.put("Username copied",
                 "用户名已复制");
         table.put("Username last changed",
-                "用户名上次修改时间");
+                "最后更改的用户名");
+        table.put("Usernames or group chat names, separated by commas or new lines. Each chat must already exist. A group is found by the name your Inbox shows for it.",
+                "用户名或群聊名称，用逗号或换行分隔。每个聊天必须已存在。群聊按收件箱中显示的名称查找.");
+        table.put("Users",
+                "用户");
         table.put("Uses TikTok's unpersonalized fill-in marker. Covers full batches and cached copies.",
                 "使用 TikTok 的非个性化填充标记。覆盖整批和缓存副本。");
         table.put("Using TikTok's value",
@@ -4359,13 +6828,10 @@ final class L10nTranslationsZh_Hans {
                 "价值");
         table.put("Value to return",
                 "返回值");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Value: %1$s to %2$s",
                 "值：%1$s 至 %2$s");
         table.put("Verified accounts",
-                "认证账户");
+                "已验证账号");
         table.put("Version %1$s",
                 "版本%1$s");
         table.put("Version %1$s for TikTok %2$s",
@@ -4374,14 +6840,23 @@ final class L10nTranslationsZh_Hans {
                 "版本、变更和许可");
         table.put("Video",
                 "视频");
+    }
+
+    private static void fill55(Map<String, String> table) {
         table.put("Video (MP4)",
                 "视频 (MP4)");
+        table.put("Video ID",
+                "视频 ID");
         table.put("Video ID copied",
                 "视频 ID 已复制");
         table.put("Video and details saved to %1$s",
                 "视频和详细信息保存到 %1$s");
+        table.put("Video bitrate limit",
+                "视频码率上限");
         table.put("Video destination",
-                "视频保存位置");
+                "视频目的地");
+        table.put("Video download codec",
+                "视频下载编码");
         table.put("Video download quality",
                 "视频下载质量");
         table.put("Video filename",
@@ -4391,189 +6866,332 @@ final class L10nTranslationsZh_Hans {
         table.put("Video info",
                 "视频信息");
         table.put("Video of photos",
-                "照片合成视频");
+                "照片视频");
         table.put("Video playback quality",
                 "视频播放质量");
         table.put("Video player settings",
                 "视频播放器设置");
         table.put("Video saved",
                 "视频已保存");
-        table.put("Video saved in %1$s, but only %2$s of %3$s subtitles came with it",
-                "视频已保存到 %1$s，但 %3$s 条字幕只附带 %2$s 条");
         table.put("Video saved with %1$s subtitles in %2$s",
-                "视频已带 %1$s 条字幕保存到 %2$s");
+                "视频以 %1$s 字幕保存在 %2$s 中");
+        table.put("Video text color",
+                "视频文字颜色");
+        table.put("Videos",
+                "视频");
+        table.put("Videos and the other tabs make room for the bar at its new height. With the tab names hidden, the icons fit the shorter bars best.",
+                "视频和其他标签页会按新的高度为底部栏留出空间。隐藏标签名称时，图标最适合较矮的底部栏.");
         table.put("Videos can't be saved to the folder in that file, so your video folder was kept",
-                "无法把视频保存到该文件指定的文件夹，因此保留了原来的视频文件夹");
+                "视频无法保存到该文件中的文件夹中，因此你的视频文件夹被保留");
+        table.put("Videos from %1$s",
+                "来自 %1$s 的视频");
         table.put("Videos in search results show their cover and play when you open them. The feed and the videos you open play as usual.",
-                "搜索结果中的视频显示封面，打开即播放。信息流和你打开的视频照常播放。");
+                "搜索结果中的视频会显示其封面并在你打开时播放。你打开的信息流和视频照常播放.");
+        table.put("Videos posted from %1$s",
+                "视频发布地：%1$s");
+        table.put("Videos tagged %1$s",
+                "带有 %1$s 标签的视频");
+        table.put("Videos with the sound %1$s",
+                "使用音频 %1$s 的视频");
+        table.put("Videos you like on this phone show up here",
+                "你在这部手机上点赞的视频会显示在这里");
+        table.put("Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.",
+                "你在 TikTok Lite 中保存的视频不带水印。更改只对 Lite 之后加载的视频生效.");
+        table.put("Videos you watch show up here",
+                "你看过的视频会显示在这里");
+        table.put("Viewers",
+                "访客");
         table.put("Views range",
-                "播放量范围");
+                "观看范围");
         table.put("Visual search",
                 "视觉搜索");
+        table.put("Visual search on paused videos",
+                "在暂停的视频上使用视觉搜索");
         table.put("Volume",
-                "音量");
+                "体积");
         table.put("Wait a day to loosen the budget",
-                "等一天再放宽预算");
+                "等一天放松预算");
         table.put("Wait a day to loosen the budget is on, so Metra stays on",
-                "“等一天再放宽预算”开启期间，Metra 保持开启");
+                "等待一天放松预算，所以 Metra 保持不变");
+        table.put("Wait a moment before your next like or follow",
+                "请稍等片刻再点赞或关注");
         table.put("Wait before hiding the controls.",
-                "隐藏控件前的等待时长。");
+                "隐藏控件之前请等待.");
+        table.put("Wait between likes and follows",
+                "点赞和关注之间的等待时间");
         table.put("Wait for loading to finish",
                 "等待加载完成");
+        table.put("Waiting for Wi-Fi",
+                "正在等待 Wi-Fi");
         table.put("Waiting for the file app to let go of the last file. Restart TikTok if it doesn't.",
-                "等待文件应用释放上一个文件。若无变化请重启 TikTok。");
+                "等待文件应用程序释放最后一个文件。如果没有，请重新启动 TikTok.");
         table.put("Waiting to record. Go to the screen you want recorded.",
-                "等待录制。请前往要录制的屏幕。");
+                "等待录制。转到你要录制的屏幕.");
         table.put("Waiting to save %1$s files",
-                "等待保存 %1$s 个文件");
+                "等待保存 %1$s 文件");
         table.put("Waiting to save one file",
-                "等待保存 1 个文件");
+                "等待保存一个文件");
         table.put("Waiting to save video",
                 "等待保存视频");
         table.put("Wake the controls when",
                 "唤醒控件的条件");
         table.put("Wakes when: %1$s",
                 "唤醒条件：%1$s");
+        table.put("Wallpaper",
+                "壁纸");
+        table.put("Watch LIVEs unseen",
+                "隐身观看 LIVE");
+        table.put("Watch history cleared",
+                "观看历史已清除");
         table.put("Watch history was imported for the account that chose the file. Switch back to see it.",
-                "已为选择该文件的账户导入观看历史。请切换回该账户查看。");
+                "已为选择该文件的账号导入观看历史记录。切换回来看看.");
         table.put("WebP, exactly as TikTok sent it",
                 "WebP，与 TikTok 发送的完全相同");
         table.put("What TikTok gets",
-                "TikTok 收到的内容");
+                "TikTok 得到什么");
         table.put("What dims",
                 "调暗的内容");
         table.put("What gets sent each day.",
-                "每天发送的内容。");
+                "每天发送什么.");
+        table.put("What the message says.",
+                "消息显示的内容.");
+        table.put("What to do",
+                "怎么办");
         table.put("What's new",
-                "更新内容");
+                "有什么新消息");
+        table.put("What's new on TikTok",
+                "TikTok 新功能");
         table.put("When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Metra opens it once in the background to find the full video link and copies that instead. TikTok sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were.",
-                "当“复制链接”得到 vt.tiktok.com 或 vm.tiktok.com 短链时，Metra 在后台打开一次获取完整视频链接并复制。TikTok 能看到这次访问，且即使代理开启也直连。发送给其他应用的链接保持原样。");
-        table.put("When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.",
-                "TikTok 深色模式下，长按“收藏夹”按钮弹出的收藏列表也使用深色，而不是白色。");
-        table.put("When TikTok requests this key, return the selected value below",
-                "当 TikTok 请求此键时，返回下方选择的值");
-        table.put("When TikTok starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from TikTok's next start.",
-                "TikTok 启动时若判定手机语言已更改，会忘记你在其设置中选择的语言并跟随手机。开启后你的选择保留。自 TikTok 下次启动起生效。");
-        table.put("When a video ends in full screen, stay on it instead of moving to the next one. Swiping still moves on.",
-                "全屏视频播完后停留在当前视频，不切换下一个。滑动仍可继续。");
-        table.put("When a video ends while TikTok plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.",
-                "后台播放中视频结束时从头重播，而不是等待你在通知里按播放。来电或其他应用的声音仍会暂停它。");
-        table.put("When the budget runs out, the video on screen plays to its end before the hold starts, and you can't swipe to another video meanwhile. If the fade already dimmed the feed, the hold starts right away. Needs a hold. It waits %1$d minutes at most.",
-                "预算用完时，屏幕上的视频先播完再开始锁定，期间无法滑动到其他视频。如果淡出已让信息流变暗，锁定立即开始。需要开启锁定。最多等待 %1$d 分钟。");
-        table.put("When the video without the watermark can't be fetched, save TikTok's own watermarked copy instead and say so. It's the size TikTok's own save uses, so it may be smaller than the quality you picked.",
-                "无法获取无水印视频时，保存 TikTok 自带的带水印副本并说明。它使用 TikTok 自带保存的画质，可能比你选择的画质小。");
-        table.put("When to send",
-                "发送时间");
-        table.put("When you leave TikTok while a video plays, it keeps playing in a small window over your other apps, with a button to pause it. Works in the feed and on videos you open from a profile, search or a sound. Needs Android 8 or later.",
-                "播放视频时离开 TikTok，视频会在其他应用上方的小窗口继续播放，带暂停按钮。适用于信息流和从主页、搜索或音乐打开的视频。需要 Android 8 或更高版本。");
-        table.put("When you open TikTok from its icon, the first video in the feed waits for one tap before it plays. A link, a notification or a shortcut opens as usual.",
-                "从图标打开 TikTok 时，信息流第一个视频等你点按一次才开始播放。链接、通知或快捷方式照常打开。");
-        table.put("While Clear display is on, also hide the progress bar, the close button and the pause and speed buttons at the bottom. You can still drag along the bottom edge to move through the video. To leave Clear display, press and hold the video and tap Restore display, or pinch the screen.",
-                "清屏开启时，同时隐藏底部的进度条、关闭按钮和暂停、速度按钮。仍可沿底边拖动进度。退出清屏：长按视频点“恢复显示”，或双指捏合。");
-        table.put("While diagnostic logging is on, a message names the part of Metra that failed. Off keeps failures in the report only.",
-                "诊断日志开启时，失败会提示 Metra 中出错的部分。关闭时失败只记录在报告中。");
-        table.put("Who to message",
-                "给谁发消息");
-        table.put("Window width needed to enable the layout. Restart TikTok to apply this.",
-                "启用该布局所需的窗口宽度。重启 TikTok 后生效。");
-        table.put("Wipe TikTok's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.",
-                "清除 TikTok 数据，并在下次启动时给它新的 Android ID 和广告 ID，让它当作一部新手机。你会被退出登录并丢失草稿。Metra 设置保留。");
-        table.put("With the fade below 100, the buttons and caption stay on screen at that level in Clear display, and taps go through them to the video. Off, Clear display hides them the way it does at 100.",
-                "淡化低于 100 时，清屏中按钮和文案以该透明度留在屏幕上，点按会穿透到视频。关闭时，清屏和 100 一样把它们隐藏。");
-        table.put("Word rules only, not every feed filter:",
-                "仅词语规则，不含全部信息流筛选：");
+                "当“复制链接”提供简短的 vt.tiktok.com 或 vm.tiktok.com 链接时，Metra 在后台打开一次以找到完整的视频链接并复制该链接。 TikTok 看到该访问，即使代理打开，它也会直接连接。你发送到另一个应用程序的链接将按原样消失.");
     }
 
-    private static void fill36(Map<String, String> table) {
+    private static void fill56(Map<String, String> table) {
+        table.put("When TikTok is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.",
+                "当 TikTok 处于深色模式时，你通过按住“收藏夹”按钮获得的收藏列表也是深色的，而不是白色的.");
+        table.put("When TikTok requests this key, return the selected value below",
+                "当TikTok请求该键时，返回下面选择的值");
+        table.put("When TikTok starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from TikTok's next start.",
+                "当 TikTok 启动并确定手机的语言已更改时，它会忘记你在设置中选择的语言并跟随手机。启用此功能后，你的选择就会保留。从 TikTok 的下一次开始算起.");
+        table.put("When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.",
+                "如果正在 LIVE 的创作者也有故事，在其个人资料或收件箱的聊天中点按头像会打开故事。再次点按头像即可进入 LIVE.");
+        table.put("When a video ends in full screen, stay on it instead of moving to the next one. Swiping still moves on.",
+                "当视频以全屏方式结束时，请继续观看该视频，而不是转到下一个视频。滑动仍然继续.");
+        table.put("When a video ends while TikTok plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.",
+                "当视频结束而 TikTok 在后台播放时，视频会重新开始，而不是等待你按通知中的“播放”。通话或其他应用程序的声音仍然会暂停它.");
+        table.put("When someone has more than one story, saving asks which ones to keep. The story you're watching is already checked.",
+                "当某人有不止一条快拍时，保存时会询问要保留哪些。你正在看的那条已勾选.");
+        table.put("When someone unsends a message, it stays in your chat instead of disappearing. Messages you unsend yourself are still removed.",
+                "有人撤回消息时，该消息会保留在你的聊天中，而不是消失。你自己撤回的消息仍会被删除.");
+        table.put("When the budget runs out, the video on screen plays to its end before the hold starts, and you can't swipe to another video meanwhile. If the fade already dimmed the feed, the hold starts right away. Needs a hold. It waits %1$d minutes at most.",
+                "当预算用完时，屏幕上的视频会在暂停开始之前播放到最后，并且你无法同时滑动到另一个视频。如果淡入淡出已经使信息流变暗，则立即开始保持。需要抓住。它最多等待 %1$d 分钟.");
+        table.put("When the video without the watermark can't be fetched, save TikTok's own watermarked copy instead and say so. It's the size TikTok's own save uses, so it may be smaller than the quality you picked.",
+                "当无法获取没有水印的视频时，请保存TikTok自己的带水印的副本并说出来。这是TikTok自己保存使用的尺寸，因此它可能比你选择的质量小.");
+        table.put("When to send",
+                "何时发送");
+        table.put("When you leave TikTok while a video plays, it keeps playing in a small window over your other apps, with buttons to pause it and to go to the previous or next video. Works in the feed, in LIVEs and on videos you open from a profile, search or a sound. Needs Android 8 or later.",
+                "当你在视频播放时离开 TikTok 时，视频会在其他应用程序上方的小窗口中继续播放，并有按钮可以暂停以及切换到上一个或下一个视频。适用于信息流、LIVE 以及通过个人资料、搜索或声音打开的视频。需要 Android 8 或更高版本.");
+        table.put("When you open TikTok from its icon, the first video in the feed waits for one tap before it plays. A link, a notification or a shortcut opens as usual.",
+                "当你从图标打开 TikTok 时，信息流中的第一个视频会等待点击一下才能播放。链接、通知或快捷方式照常打开.");
+        table.put("Where TikTok shows it",
+                "TikTok 显示的位置");
+        table.put("Where the comments sit while they're beside the video.",
+                "评论在视频旁边时所在的一侧.");
+        table.put("Where the date goes on grids",
+                "网格上日期的位置");
+        table.put("Where the time goes",
+                "时间显示位置");
+        table.put("While Clear display is on, also hide the progress bar, the close button and the pause and speed buttons at the bottom. You can still drag along the bottom edge to move through the video. To leave Clear display, press and hold the video and tap Restore display, or pinch the screen.",
+                "启用“清晰显示”时，还隐藏底部的进度条、关闭按钮以及暂停和速度按钮。你仍然可以沿着底部边缘拖动以在视频中移动。要离开清晰显示，请按住视频并点击恢复显示，或捏合屏幕.");
+        table.put("While diagnostic logging is on, a message names the part of Metra that failed. Off keeps failures in the report only.",
+                "当诊断日志记录打开时，一条消息会指出 Metra 失败的部分。关闭仅在报告中保留失败.");
+        table.put("While the controls are invisible on the main feed, the creator's name, the caption and the music line stay in sight.",
+                "在主信息流上控件隐形时，创作者名称、标题和音乐行仍然可见.");
+        table.put("While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to. On a locked video, letting go locks the new speed.",
+                "按住视频时向左或向右滑动，可在速度菜单的各个速度之间切换，气泡会显示当前速度。下次按住时从这个速度开始。松手后恢复正常。下拉锁定会保留你滑到的速度。在已锁定的视频上，松手会锁定新的速度.");
+        table.put("White",
+                "白色");
+        table.put("White on black",
+                "黑底白字");
+        table.put("Who to message",
+                "给谁发消息");
+        table.put("Whole profile",
+                "整个个人资料");
+        table.put("Whole profile video quality",
+                "保存整个个人资料时的视频质量");
+        table.put("Whole year",
+                "全年");
+        table.put("Wide videos TikTok allows it on get an Add one-liner button under the video and a one-liner bar in full screen. Other videos stay the same.",
+                "TikTok 允许的横屏视频会在视频下方显示添加单行评论的按钮，全屏时还会显示单行评论栏。其他视频保持不变.");
+        table.put("Window width needed to enable the layout. Restart TikTok to apply this.",
+                "启用布局所需的窗口宽度。重新启动 TikTok 以应用此操作.");
+        table.put("Wipes TikTok's data once, on the next start, and goes back to this phone's real Android ID and advertising ID. You'll be signed out and lose your drafts.",
+                "在下次启动时清除一次 TikTok 的数据,并换回这部手机真实的 Android ID 和广告 ID. 你会退出登录并丢失草稿.");
+        table.put("With Hide LIVE videos on, these creators' LIVEs stay when TikTok sends them. Separate handles or user IDs with commas.",
+                "开启“隐藏 LIVE 视频”时，TikTok 推送的这些创作者的直播会保留。用逗号分隔用户名或用户 ID.");
+        table.put("With Sideways, slide left or right to change the speed and pull down to lock it. With Up and down, slide up for faster and down for slower, and slide to the side to lock it, so a hold near the edge still reaches every speed.",
+                "选择左右时，向左或向右滑动来改变速度，向下拉来锁定。选择上下时，向上滑动加快，向下滑动减慢，向一侧滑动来锁定，这样在靠近边缘处按住也能调到每个速度.");
+        table.put("With TikTok in dark mode, a LIVE room still opens its share menu, fan club and other panels in light colors. This opens them dark.",
+                "TikTok 处于深色模式时，LIVE 房间仍会以浅色打开分享菜单、粉丝团和其他面板。开启后它们会以深色打开.");
+        table.put("With the SIM changed, TikTok can keep showing videos you've already watched. Turn this on to stop that. Sticker search and the rest of TikTok still see the SIM above, while For You asks for videos with your phone's own SIM country and carrier. Your IP address and account history still count.",
+                "更改 SIM 卡后，TikTok 可能会反复显示你已经看过的视频。打开此项即可避免。贴纸搜索和 TikTok 的其他部分仍会看到上面的 SIM 卡，而“为你”会按你手机自己的 SIM 卡国家和运营商请求视频。你的 IP 地址和账号历史仍会起作用.");
+        table.put("With the fade below 100, the buttons and caption stay on screen at that level in Clear display, and taps go through them to the video. Off, Clear display hides them the way it does at 100.",
+                "当淡入度低于 100 时，按钮和标题会以清晰显示的方式保留在屏幕上，点击即可浏览它们并观看视频。关闭时，清除显示会像 100 时那样隐藏它们.");
+        table.put("With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.",
+                "开启长按保存后，按住个人资料图片会以原尺寸全屏打开它，下方有一个保存按钮.");
+        table.put("With the switch above on, landscape and square videos are cropped to cover the screen too, so only their middle shows. Off, they stay whole.",
+                "开启上面的开关后，横向和方形视频也会被裁剪以铺满屏幕，只显示中间部分。关闭时，它们保持完整.");
+        table.put("With the switch above on, the video is cropped to fill a tall screen like a folding phone's front screen. A squarer one, like the big screen opened up, still shows the whole video.",
+                "开启上面的开关后，视频会被裁剪以铺满折叠手机外屏这类较高的屏幕。接近方形的屏幕，比如展开后的大屏幕，仍会显示完整视频.");
+        table.put("Word rules only, not every feed filter:",
+                "仅单词规则，并非每个信息流过滤器:");
         table.put("Words, countries and languages",
                 "单词、国家和语言");
-        table.put("Working",
-                "处理中");
         table.put("Works only with YTDLnis (com.deniscerri.ytdl). Picks audio or video when the save button sends it a link.",
-                "仅适用于 YTDLnis (com.deniscerri.ytdl)。保存按钮发送链接时选择音频或视频。");
+                "仅适用于 YTDLnis (com.deniscerri.ytdl)。当保存按钮向其发送链接时选择音频或视频.");
         table.put("Works only with YTDLnis (com.deniscerri.ytdl). Starts the download in the background without showing its download card.",
-                "仅适用于 YTDLnis (com.deniscerri.ytdl)。在后台开始下载，不显示其下载卡片。");
+                "仅适用于 YTDLnis (com.deniscerri.ytdl)。在后台开始下载，而不显示其下载卡.");
+        table.put("Write grid dates the way TikTok does",
+                "按 TikTok 的方式写网格日期");
+        table.put("Write the month as a word",
+                "用文字写月份");
         table.put("Write the username and caption on the video",
-                "在视频上写入用户名和文案");
+                "在视频上写下用户名和标题");
         table.put("Write the video's sound beside it, in the format picked under Sound format. Android 10 and later file audio separately, so it lands in Music under the same folder name as your videos.",
-                "把视频的音乐按“声音格式”中选择的格式保存在旁边。Android 10 及更高版本单独归档音频，它会进入与视频同名文件夹的音乐目录。");
+                "按照在声音格式下选择的格式在其旁边写下视频的声音。 Android 10 及更高版本单独归档音频，因此它位于与视频相同的文件夹名称下的音乐中.");
+        table.put("Writes TikTok's date by the creator's name day first, like 29.09, with the year after it for an older video. Ages like 2d ago stay as they are.",
+                "将创作者名字旁的 TikTok 日期写成日在前，如 29.09，较旧的视频后面加上年份。像 2天前 这样的时长保持不变.");
+        table.put("Writes TikTok's date by the creator's name with the month's name, like Oct 12. Day before month makes it 12 Oct.",
+                "将创作者名字旁的 TikTok 日期写成月份名称，如 Oct 12。开启日在月前后则为 12 Oct.");
         table.put("Writes the date before the time to the second the short way your language does, like 10/7/25.",
-                "按你语言的简短格式在时间前写日期，精确到秒，如 10/7/25。");
+                "按照你的语言的缩写方式将时间之前的日期写成秒，例如 10/7/25.");
+        table.put("Writes the dates on comments, the date headers in chats and the dates on search results the way the three rows above write the date by the creator's name.",
+                "评论的日期、聊天中的日期标题和搜索结果中的日期，都按上面三行写创作者名字旁日期的方式来写.");
         table.put("Writing",
-                "正在写入");
+                "写作");
         table.put("Writing the caption on the video",
-                "正在视频上写入文案");
+                "在视频上写标题");
         table.put("Writing the caption on the video: %1$s",
-                "正在视频上写入文案：%1$s");
+                "在视频上写下标题：%1$s");
         table.put("YTDLnis background mode",
                 "YTDLnis后台模式");
         table.put("YTDLnis download type",
                 "YTDLnis 下载类型");
+        table.put("Yellow",
+                "黄色");
+        table.put("Yellow counts for private lists",
+                "私密列表的数字显示为黄色");
         table.put("Yes",
-                "是");
+                "是的");
+        table.put("You can continue now.",
+                "现在可以继续了.");
         table.put("You can pick up to %1$s at a time",
-                "一次最多可选择 %1$s 个");
-        table.put("YouTube Music couldn't be opened. Open it yourself and search for the sound.",
-                "无法打开 YouTube Music。请自行打开并搜索该音乐。");
+                "你一次最多可以领取 %1$s");
+    }
+
+    private static void fill57(Map<String, String> table) {
+        table.put("You have %1$s. Update the patches in Morphe Manager, then patch TikTok again.",
+                "你使用的是 %1$s。请在 Morphe Manager 中更新补丁，然后重新为 TikTok 打补丁.");
+        table.put("You have no saved stickers",
+                "你没有已保存的贴纸");
+        table.put("You stay off the Profile views list of people whose profile you open. Needs Ghost mode on.",
+                "你打开谁的个人资料，都不会出现在对方的个人资料访客列表中。需要开启幽灵模式.");
+        table.put("You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let that host see you. Needs Ghost mode on.",
+                "你不会出现在你打开的 LIVE 的观众列表中。在 LIVE 中点按眼睛图标，让主播看到你。需要开启幽灵模式.");
+        table.put("You stay off the viewer list of stories you watch. Needs Ghost mode on.",
+                "你不会出现在你观看的故事的观看者列表中。需要开启幽灵模式.");
+        table.put("You've already saved every one of these videos here",
+                "这些视频你都已经在这里保存过了");
+        table.put("YouTube Music",
+                "YouTube Music");
+        table.put("YouTube Music didn't open. Open it yourself to search.",
+                "YouTube Music 未打开。请自行打开后搜索.");
         table.put("YouTube Music isn't installed",
-                "未安装 YouTube Music");
+                "未安装 YouTube 音乐");
         table.put("Your Long press choice runs only on the left and right thirds of the video. A press in the middle still opens TikTok's own menu. It needs a Long press choice other than TikTok default.",
-                "长按所选的操作只在视频的左侧和右侧三分之一生效。在中间长按仍会打开 TikTok 自带的菜单。需要把长按设为 TikTok 默认以外的选项。");
+                "长按所选的操作只在视频的左侧和右侧三分之一生效。在中间长按仍会打开 TikTok 自带的菜单。需要把长按设为 TikTok 默认以外的选项.");
         table.put("Your TikTok account changed. Choose the file again for this account.",
-                "你的 TikTok 账户已更改。请为此账户重新选择文件。");
+                "你的 TikTok 账号已更改。再次为此账号选择文件.");
         table.put("Your account changed. Close this list and open it again.",
-                "账户已更改。请关闭此列表后重新打开。");
+                "你的账号已更改。关闭此列表并再次打开它.");
         table.put("Your account changed. Open the count editor again.",
-                "账户已更改。请重新打开计数编辑器。");
-        table.put("Your current settings already match Calm feed.",
-                "你当前的设置已符合平静信息流。");
-        table.put("Your earlier settings are back",
-                "你之前的设置已恢复");
+                "你的账号已更改。再次打开计数编辑器.");
+        table.put("Your downloader app isn't installed. Check Downloads.",
+                "未安装下载器应用，请检查“下载”.");
         table.put("Your feed",
                 "你的信息流");
         table.put("Your feed. Your rules.",
-                "你的信息流。你的规则。");
+                "你的信息流。你的规则.");
         table.put("Your filters hid everything TikTok just sent. Most were %1$s.",
-                "你的筛选隐藏了 TikTok 刚发送的全部内容。最多的是 %1$s。");
+                "你的过滤器隐藏了刚刚发送的所有内容 TikTok。大多数是%1$s.");
         table.put("Your filters hid everything TikTok sent, %1$d times in a row. Most were %2$s.",
-                "你的筛选连续 %1$d 次隐藏了 TikTok 发送的全部内容。最多的是 %2$s。");
+                "你的过滤器连续 %1$d 次隐藏了 TikTok 发送的所有内容。大多数是%2$s.");
+        table.put("Your handle and TikTok name are on the list already. Add other names people call you, separated by commas.",
+                "你的用户名和 TikTok 名字已经在列表里。添加别人称呼你的其他名字，用逗号分隔.");
+        table.put("Your icon",
+                "你的图标");
+        table.put("Your name came up in a LIVE",
+                "有人在 LIVE 中提到了你的名字");
         table.put("Your network proxy was kept, since a backup can't change it",
-                "已保留你的网络代理，备份无法更改它");
+                "你的网络代理已保留，因为备份无法更改它");
         table.put("Your operator's name, like T-Mobile.",
-                "你的运营商名称，例如 T-Mobile。");
+                "你的运营商名称，例如 T-Mobile.");
         table.put("Your operator's numeric code, like 310260.",
-                "你的运营商的数字代码，例如 310260。");
-        table.put("Your previous feed setup couldn't be restored. Nothing was changed.",
-                "无法恢复你之前的信息流设置。未做任何更改。");
-        table.put("Your previous feed setup is back.",
-                "你之前的信息流设置已恢复。");
-        table.put("Your previous feed setup is back. Restart TikTok to apply all changes.",
-                "你之前的信息流设置已恢复。重启 TikTok 后全部生效。");
+                "你的运营商的数字代码，例如 310260.");
+        table.put("Your other app",
+                "你的另一个应用");
+        table.put("Your other app is the one set in Send links to another app. With Metra, the hold saves here even when that's set. With Your other app, only the hold sends the link there and every other save stays here.",
+                "你的另一个应用就是在“发送链接到另一个应用程序”中设置的那个。选 Metra 时，即使设置了它，长按也会在这里保存。选“你的另一个应用”时，只有长按会把链接发到那里，其他保存都留在这里.");
+        table.put("Your phone's share sheet",
+                "手机的分享面板");
         table.put("Your seen history changed before the import finished. Choose the file again.",
-                "导入完成前你的观看历史发生了变化。请重新选择文件。");
+                "在导入完成之前，你看到的历史记录发生了变化。再次选择该文件.");
         table.put("Your settings",
                 "你的设置");
-        table.put("Your settings already match",
-                "你的设置已相符");
         table.put("Zero means no limit. Counts the videos Metra advanced past for you, not the ones you swiped yourself, and starts again when the feed is rebuilt or you change this number.",
-                "设为 0 表示不限制。只统计 Metra 为你自动连播跳过的视频，不含你自己滑动的。信息流重建或修改此数字时重新计数。");
+                "零意味着没有限制。计算 Metra 为你提前过去的视频，而不是你自己刷过的视频，并在重建信息流或你更改此数字时重新开始.");
         table.put("Zero means the way out of the hold is always there. Any other number is how many times a day it works. Once they're used up, the hold stays until the day starts over. Ignored while the budget is locked, which removes the way out.",
-                "设为 0 表示随时可以解除锁定。其他数字是每天可解除的次数。用完后锁定保留到新的一天开始。预算锁定期间忽略此设置，因为没有解除途径。");
+                "零意味着脱离困境的出路始终存在。任何其他数字都是每天工作的次数。一旦用完，保留就会一直保留到新的一天开始。在预算被锁定时被忽略，从而消除了出路.");
         table.put("Zero shows the notice and leaves the feed alone. Anything else covers the feed for that many minutes once a budget is reached. Messages, profiles and search keep working, and nothing in the feed is thrown away.",
-                "设为 0 只显示通知，不动信息流。其他数值在预算用完后遮盖信息流相应分钟数。消息、主页和搜索仍可用，信息流内容不会被丢弃。");
+                "零显示通知并保留信息流。一旦达到预算，其他任何内容都会覆盖那么多分钟的信息流。消息、个人资料和搜索继续运行，信息流中的任何内容都不会丢失.");
         table.put("Zero switches this off. A short reminder after that many minutes of watching, and again after the same again. Time on messages, a profile or search doesn't count, and nothing is shown while the feed is on hold.",
-                "设为 0 关闭。观看达到该分钟数后显示简短提醒，之后每隔同样时间再次提醒。私信、主页或搜索的时间不计，锁定期间不显示。");
+                "零将其关闭。在观看了几分钟之后的简短提醒，以及在同样的情况之后再次提醒。消息、个人资料或搜索的时间不计算在内，并且在信息流暂停时不会显示任何内容.");
+        table.put("Zero switches this off. After that many minutes with no touch on the screen, the video stops and TikTok goes to the background, for when you fall asleep watching. Any touch starts the wait over.",
+                "零将其关闭。屏幕在这么多分钟内没有被触摸时，视频会停止，TikTok 会转到后台，适合看着看着睡着的时候。任何触摸都会重新开始等待.");
         table.put("Zero switches this off. Count the minutes the player spends running in the feed. Time on messages, a profile or search doesn't count.",
-                "设为 0 关闭。统计播放器在信息流中运行的分钟数。私信、主页或搜索的时间不计。");
+                "零将其关闭。计算玩家在信息流中运行的分钟数。消息、个人资料或搜索的时间不计算在内.");
         table.put("Zero switches this off. Counts every video that comes up in the feed and tells you when you reach the limit. Separate from the auto-advance session limit under Playback, which counts only videos Metra moved past for you.",
-                "设为 0 关闭。统计信息流中出现的每个视频，达到上限时提醒你。独立于“播放”下的自动连播单次上限，后者只统计 Metra 为你跳过的视频。");
+                "零将其关闭。计算信息流中出现的每个视频，并在达到限制时告诉你。与“播放”下的自动前进会话限制分开，后者仅计算为你移动过去的视频 Metra.");
+        table.put("Zero switches this off. The first time the feed opens after TikTok starts or comes back from the background, a countdown covers it for that many seconds before you can continue, or leave. Messages, profiles and search open without it.",
+                "零将其关闭。TikTok 启动或从后台返回后第一次打开信息流时，倒计时会遮住它这么多秒，然后你才能继续或离开。消息、个人资料和搜索照常打开，不受影响.");
+        table.put("autoplay auto play",
+                "自动播放");
         table.put("collapsed",
-                "已折叠");
+                "崩溃了");
         table.put("debug debugging logs logging",
-                "调试 排错 日志 记录");
+                "调试调试日志记录");
+        table.put("dialog popup greeting",
+                "对话框 弹窗 问候");
+        table.put("download button",
+                "下载按钮 下载");
         table.put("expanded",
-                "已展开");
+                "扩大");
+        table.put("picture in picture PiP",
+                "画中画 PiP");
+        table.put("save photos",
+                "保存照片");
+        table.put("search suggestions",
+                "搜索建议");
         table.put("this creator",
-                "该创作者");
+                "这位创造者");
+        table.put("Русский",
+                "Русский");
+        table.put("العربية",
+                "العربية");
+        table.put("ไทย",
+                "ไทย");
+        table.put("… more",
+                "…更多");
+        table.put("简体中文",
+                "简体中文");
     }
 }

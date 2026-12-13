@@ -413,7 +413,9 @@ public class ImportedFontTest {
                 Typeface.create(ImportedFont.typeface(), tiktok.getWeight(), tiktok.isItalic()).getStyle(),
                 drawn.getStyle());
         assertTrue(HookStatus.report().toString().contains("system font"));
-        assertNull("null still passes through", SystemFont.systemize(null));
+        // #346: a face TikTok's engine can't build (its fonts left out of a split-bundle install)
+        // still comes out in the imported font.
+        assertEquals("the engine's null wasn't replaced", "Inter.ttf", familyOf(SystemFont.systemize(null)));
     }
 
     @Test public void withTheImportSwitchOffTheHookAnswersAsUseSystemFontAlone() throws IOException {
@@ -445,6 +447,33 @@ public class ImportedFontTest {
         assertSame(Typeface.DEFAULT, SystemFont.replacementFamily());
         Settings.SYSTEM_FONT.save(false);
         assertNull(SystemFont.replacementFamily());
+    }
+
+    @Test public void theExportSaysWhichFontTikTokGotAndWhyAnImportWasNotUsed() throws IOException {
+        SystemFont.resetReportForTests();
+        Settings.IMPORTED_FONT.save(true);
+        Typeface tiktok = Typeface.create(Typeface.SERIF, Typeface.BOLD);
+
+        File directory = new File(context.getFilesDir(), ImportedFont.DIRECTORY);
+        assertTrue(directory.isDirectory() || directory.mkdirs());
+        java.nio.file.Files.write(new File(directory, "broken.ttf").toPath(),
+                "not a font".getBytes(StandardCharsets.UTF_8));
+        ImportedFont.forget();
+        assertSame(tiktok, SystemFont.systemize(tiktok));
+        String section = String.join("\n", SystemFont.Report.INSTANCE.lines());
+        assertTrue(section, section.contains("Use an imported font: on"));
+        assertTrue(section, section.contains("Imported file: broken.ttf, 10 bytes"));
+        assertTrue(section, section.contains("Imported face: the file doesn't start like a font"));
+        assertTrue(section, section.contains("0 in the imported font, 0 in the system font, 1 in TikTok's own"));
+        assertFalse("not a Galaxy phone", section.contains("Samsung font style"));
+
+        importFont(TRUETYPE, "Inter.ttf");
+        android.provider.Settings.Global.putString(context.getContentResolver(), "flip_font_style", "2");
+        SystemFont.systemize(tiktok);
+        section = String.join("\n", SystemFont.Report.INSTANCE.lines());
+        assertTrue(section, section.contains("Imported face: loaded"));
+        assertTrue(section, section.contains("1 in the imported font, 0 in the system font, 1 in TikTok's own"));
+        assertTrue(section, section.contains("Samsung font style: 2"));
     }
 
     @Test public void theRowsSitWithUseSystemFontOnlyWhenPatched() throws IOException {

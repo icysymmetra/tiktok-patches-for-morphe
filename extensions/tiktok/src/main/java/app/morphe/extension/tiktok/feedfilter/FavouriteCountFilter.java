@@ -32,7 +32,7 @@ public final class FavouriteCountFilter implements IFilter {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return false;
 
-        long count = statistics.getCollectCount();
-        return count < min || count > max;
+        long count = VideoStats.favorites(statistics);
+        return count != VideoStats.UNREAD && (count < min || count > max);
     }
 }

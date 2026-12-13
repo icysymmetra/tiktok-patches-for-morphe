@@ -19,11 +19,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Native value contracts reviewed for the two single-key presets on TikTok 47.4.3. */
+/** Native value contracts reviewed for the two single-key presets on TikTok 48.1.3. */
 class FeatureGatePresetFixturesTest {
     private val app by lazy {
-        val container = Fixtures.dexContainer(Fixtures.apkOf("47.4.3"), Opcodes.getDefault())
-        val owners = setOf("Ln7j/e;", "LX/0EzL;", "LX/0EzK;", "LX/0CUM;", "LX/17E0;")
+        val container = Fixtures.dexContainer(Fixtures.apkOf("48.1.3"), Opcodes.getDefault())
+        val owners = setOf("Llmj/e;", "LX/0L5p;", "LX/0L5o;", "LX/0Gd3;", "LX/0v3E;")
         container.dexEntryNames.flatMap { entry ->
             container.getEntry(entry)!!.dexFile.classes.filter { it.type in owners }
         }.associateBy { it.type }.also { assertEquals(owners, it.keys) }
@@ -31,8 +31,8 @@ class FeatureGatePresetFixturesTest {
 
     @Test
     fun `the hashtag switch and maximum use separate typed reads`() {
-        val switch = method("Ln7j/e;", "LIZJ")
-        val maximum = method("Ln7j/e;", "LIZ")
+        val switch = method("Llmj/e;", "LIZLLL")
+        val maximum = method("Llmj/e;", "LIZ")
         assertEquals(listOf("studio_publish_limit_hashtag_switch"), switch.strings())
         assertEquals(listOf("studio_publish_hashtag_max_limit"), maximum.strings())
         val booleanRead = switch.calls().single { it.returnType == "Z" }
@@ -44,23 +44,23 @@ class FeatureGatePresetFixturesTest {
 
     @Test
     fun `the lazy UI reader and independent catalog reader share the same INT boundary`() {
-        val lazyRead = method("LX/0EzL;", "invoke")
+        val lazyRead = method("LX/0L5p;", "invoke")
         assertEquals(listOf("tt_cmt_new_emoji"), lazyRead.strings())
         val intRead = lazyRead.calls().single { it.returnType == "I" }
         assertEquals(listOf("I", "I", "Ljava/lang/String;", "Z"), intRead.parameterTypes)
-        val catalogRead = method("LX/0CUM;", "LIZ")
+        val catalogRead = method("LX/0Gd3;", "LIZ")
         assertEquals(intRead.toString(), catalogRead.calls().single {
             it.returnType == "I" && it.parameterTypes == intRead.parameterTypes
         }.toString())
-        assertTrue(method("LX/0EzK;", "<clinit>").implementation!!.instructions.any {
-            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == "LX/0EzL;"
+        assertTrue(method("LX/0L5o;", "<clinit>").implementation!!.instructions.any {
+            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == "LX/0L5p;"
         })
         assertEquals(listOf("tt_im_new_emoji", "tt_cmt_new_emoji", "tt_repost_new_emoji"),
-            method("LX/0CUM;", "LIZIZ").strings())
-        assertTrue(method("LX/17E0;", "LIZJ").calls().any {
-            it.definingClass == "LX/0CUM;" && it.name == "LIZIZ" && it.returnType == "Z"
+            method("LX/0Gd3;", "LIZIZ").strings())
+        assertTrue(method("LX/0v3E;", "LIZLLL").calls().any {
+            it.definingClass == "LX/0Gd3;" && it.name == "LIZIZ" && it.returnType == "Z"
         })
-        assertTrue("eligible loading retains the native catalog request", method("LX/17E0;", "LJ").calls().any {
+        assertTrue("eligible loading retains the native catalog request", method("LX/0v3E;", "LJFF").calls().any {
             it.definingClass == "Lcom/ss/android/ugc/aweme/ui/adapter/newemoji/INewEmojiApi;" && it.name == "getEmojis"
         })
     }
@@ -69,21 +69,21 @@ class FeatureGatePresetFixturesTest {
     fun `group two permits sending and viewing while native availability and downgrade still win`() {
         for (group in 0..3) {
             assertEquals("send group $group", group == 2 || group == 3,
-                gate("LX/0EzK;", "LIZIZ", group, available = true, downgraded = false))
+                gate("LX/0L5o;", "LIZIZ", group, available = true, downgraded = false))
             assertEquals("view group $group", group != 1,
-                gate("LX/0EzK;", "LIZJ", group, available = true, downgraded = false))
+                gate("LX/0L5o;", "LIZJ", group, available = true, downgraded = false))
         }
         for (available in listOf(false, true)) for (downgraded in listOf(false, true)) {
             for (reader in listOf("LIZIZ", "LIZJ")) {
                 assertEquals("$reader availability=$available downgrade=$downgraded", available && !downgraded,
-                    gate("LX/0EzK;", reader, 2, available, downgraded))
+                    gate("LX/0L5o;", reader, 2, available, downgraded))
             }
         }
         // Other experiments stay in their disabled group. The comment override alone must be
         // enough for the catalog loader, and it must still respect service availability.
-        assertFalse(gate("LX/0CUM;", "LIZIZ", 1, available = true, downgraded = false))
-        assertTrue(gate("LX/0CUM;", "LIZIZ", 2, available = true, downgraded = false))
-        assertFalse(gate("LX/0CUM;", "LIZIZ", 2, available = false, downgraded = false))
+        assertFalse(gate("LX/0Gd3;", "LIZIZ", 1, available = true, downgraded = false))
+        assertTrue(gate("LX/0Gd3;", "LIZIZ", 2, available = true, downgraded = false))
+        assertFalse(gate("LX/0Gd3;", "LIZIZ", 2, available = false, downgraded = false))
     }
 
     private fun method(owner: String, name: String): Method = app.getValue(owner).methods.single { it.name == name }
@@ -110,7 +110,7 @@ class FeatureGatePresetFixturesTest {
                     registers[(instruction as OneRegisterInstruction).registerA] = instruction.getReference<StringReference>()!!.string
                 Opcode.SGET_OBJECT -> registers[(instruction as OneRegisterInstruction).registerA] = Any()
                 Opcode.SGET_BOOLEAN -> {
-                    assertEquals("LX/0CUM;->LIZJ:Z", instruction.getReference<FieldReference>().toString())
+                    assertEquals("LX/0Gd3;->LIZJ:Z", instruction.getReference<FieldReference>().toString())
                     registers[(instruction as OneRegisterInstruction).registerA] = if (downgraded) 1 else 0
                 }
                 Opcode.INVOKE_VIRTUAL -> {
@@ -120,10 +120,10 @@ class FeatureGatePresetFixturesTest {
                 Opcode.INVOKE_STATIC -> {
                     val call = instruction.getReference<MethodReference>()!!
                     result = when ("${call.definingClass}->${call.name}") {
-                        "LX/0EzK;->LIZ" -> group
-                        "LX/0CUM;->LIZJ" -> if (available) 1 else 0
-                        "LX/0CUM;->LIZLLL" -> if (gate("LX/0CUM;", "LIZLLL", group, available, downgraded)) 1 else 0
-                        "LX/0CUM;->LIZ" -> if (registers[(instruction as FiveRegisterInstruction).registerC] == "tt_cmt_new_emoji") group else 1
+                        "LX/0L5o;->LIZ" -> group
+                        "LX/0Gd3;->LIZJ" -> if (available) 1 else 0
+                        "LX/0Gd3;->LIZLLL" -> if (gate("LX/0Gd3;", "LIZLLL", group, available, downgraded)) 1 else 0
+                        "LX/0Gd3;->LIZ" -> if (registers[(instruction as FiveRegisterInstruction).registerC] == "tt_cmt_new_emoji") group else 1
                         else -> error("Unexpected native gate call: $call")
                     }
                 }

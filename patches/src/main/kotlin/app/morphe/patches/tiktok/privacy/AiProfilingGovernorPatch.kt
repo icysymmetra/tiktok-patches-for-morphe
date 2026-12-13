@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.tiktok.privacy
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -26,7 +25,7 @@ val aiProfilingGovernorPatch = bytecodePatch(
 ) {
     category("Privacy")
     dependsOn(sharedExtensionPatch, settingsPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         installAiProfilingSwitch()
@@ -39,9 +38,8 @@ val aiProfilingGovernorPatch = bytecodePatch(
 
 /**
  * The patch's hooks, without its settings row, so a test can put them on a build that carries no
- * extension. With the switch off all three run as TikTok wrote them.
+ * extension. With the switch off both run as TikTok wrote them.
  */
-context(patchContext: BytecodePatchContext)
 internal fun installAiProfilingSwitch() {
     // No plugin: TikTok takes its own "not installed" path, so the plugin's start-up (its
     // native libraries, boot executor and real core) never runs and no event is copied to it.
@@ -49,5 +47,4 @@ internal fun installAiProfilingSwitch() {
     // Should the plugin arrive another way, its engine still can't attach, and TikTok's
     // stand-in core keeps answering "host not ready".
     PitayaRealProviderFingerprint.method.returnVoidWhenOn(PATCH, AI_PROFILING_SWITCH)
-    PitayaLiteStartFingerprint.method.returnVoidWhenOn(PATCH, AI_PROFILING_SWITCH)
 }

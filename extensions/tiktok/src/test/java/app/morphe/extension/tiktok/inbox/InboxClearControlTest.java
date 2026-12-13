@@ -37,8 +37,8 @@ import org.robolectric.shadows.ShadowToast;
 @Config(sdk = 28, qualifiers = "en")
 @LooperMode(LooperMode.Mode.PAUSED)
 public class InboxClearControlTest {
-    private static final String[] RESOURCE_NAMES = {"47.4.3:oni", "47.4.3:l92", "47.4.3:q4f", "47.4.3:u2n", "47.4.3:fy6",
-            "47.4.3:wrv", "user_name", "47.4.3:uyv", "47.4.3:brh", "47.4.3:w24", "47.4.3:fhd", "47.4.3:kp7", "47.4.3:l7j"};
+    private static final String[] RESOURCE_NAMES = {"48.1.3:osd", "48.1.3:l9s", "48.1.3:q8r", "48.1.3:u96", "48.1.3:g6u",
+            "48.1.3:x0b", "user_name", "48.1.3:v4y", "48.1.3:c1d", "48.1.3:w__", "48.1.3:foz", "48.1.3:kve", "48.1.3:l9u"};
     private ActivityController<Activity> owner;
     private Activity activity;
     private LinearLayout rows;
@@ -85,7 +85,7 @@ public class InboxClearControlTest {
         for (String name : RESOURCE_NAMES) {
             InboxFilter.resolveForTests(packageName, name, id(name));
         }
-        FeedVisibility.resolveForTests(packageName, "47.4.3:oni", id("47.4.3:oni"));
+        FeedVisibility.resolveForTests(packageName, "48.1.3:osd", id("48.1.3:osd"));
         openInbox();
         ShadowToast.reset();
     }
@@ -140,6 +140,22 @@ public class InboxClearControlTest {
         assertTrue("Clear all was placed outside the header", clear.getRight() <= header.getWidth());
         assertTrue("Clear all overlapped the native title wrapper",
                 header.getChildAt(0).getRight() <= clear.getLeft());
+    }
+
+    /** #358: the heading's title and help icon sit level with Clear all, not above it. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theTitleAndHelpIconLineUpWithClearAll() {
+        TextView clear = clearControl();
+        header.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2316, View.MeasureSpec.AT_MOST));
+        header.layout(0, 0, header.getMeasuredWidth(), header.getMeasuredHeight());
+        View nativeTitle = header.getChildAt(0);
+        assertTrue("the fixture title is as tall as the action, so it proves nothing",
+                nativeTitle.getHeight() < clear.getHeight());
+        int titleMiddle = (nativeTitle.getTop() + nativeTitle.getBottom()) / 2;
+        int clearMiddle = (clear.getTop() + clear.getBottom()) / 2;
+        assertTrue("the title sits " + (clearMiddle - titleMiddle) + " px above Clear all",
+                Math.abs(titleMiddle - clearMiddle) <= 1);
     }
 
     @Test public void aReplacedControlKeepsTheNativeTitleWrapperAndItsReservedWidth() {
@@ -245,8 +261,8 @@ public class InboxClearControlTest {
         clear.performClick();
         assertEquals(List.of(), dismissed);
         assertIdle(clear, "after a run that dismissed nothing");
-        assertEquals("Couldn't clear the suggested accounts. Reopen the Inbox and try again.", ShadowToast.getTextOfLatestToast());
-        assertEquals(List.of("Couldn't clear the suggested accounts. Reopen the Inbox and try again."), header.announcements);
+        assertEquals("Couldn't clear suggestions. Reopen Inbox to retry.", ShadowToast.getTextOfLatestToast());
+        assertEquals(List.of("Couldn't clear suggestions. Reopen Inbox to retry."), header.announcements);
     }
 
     @Test public void belowApiThirtyTheDescriptionCarriesTheProgressTheLabelCannot() {
@@ -461,18 +477,18 @@ public class InboxClearControlTest {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         View tab = new View(activity);
-        tab.setId(id("47.4.3:oni"));
+        tab.setId(id("48.1.3:osd"));
         tab.setSelected(true);
         root.addView(tab, new LinearLayout.LayoutParams(-1, 48));
         rows = new LinearLayout(activity);
-        rows.setId(id("47.4.3:l92"));
+        rows.setId(id("48.1.3:l9s"));
         rows.setOrientation(LinearLayout.VERTICAL);
         root.addView(rows, new LinearLayout.LayoutParams(-1, -1));
         header = new RecordingHeader(activity);
-        header.setId(id("47.4.3:q4f"));
+        header.setId(id("48.1.3:q8r"));
         header.setOrientation(LinearLayout.HORIZONTAL);
         TextView title = new TextView(activity);
-        title.setId(id("47.4.3:u2n"));
+        title.setId(id("48.1.3:u96"));
         title.setText("Suggested accounts");
         title.setTextColor(Color.WHITE);
         LinearLayout nativeTitle = new LinearLayout(activity);
@@ -490,7 +506,7 @@ public class InboxClearControlTest {
     private View addAccount(String account, boolean removeAfterClick) {
         LinearLayout row = new LinearLayout(activity);
         View button = new View(activity);
-        button.setId(id("47.4.3:fy6"));
+        button.setId(id("48.1.3:g6u"));
         button.setContentDescription(description(account));
         button.setOnClickListener(view -> {
             dismissed.add(account);

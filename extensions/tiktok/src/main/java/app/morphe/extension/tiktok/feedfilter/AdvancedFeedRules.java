@@ -47,6 +47,42 @@ public final class AdvancedFeedRules {
     }
 
     /**
+     * Only show videos with these words (D#548), on For You alone: a video whose caption, its
+     * hashtags included, matches none of the entries leaves the batch. The entries take the same
+     * rules as Blocked caption words. A batch with no match at all keeps its first video
+     * ({@link FeedItemsFilter}), so the feed has something to move to and asks for the next one.
+     */
+    public static final class KeptWordsFilter implements IFilter {
+        /** Its own snapshot. KeywordRules.cached holds one list, and Blocked caption words is it. */
+        private static volatile KeptRules kept;
+
+        private static final class KeptRules {
+            final String source;
+            final List<KeywordRules.Rule> rules;
+
+            KeptRules(String source, List<KeywordRules.Rule> rules) {
+                this.source = source;
+                this.rules = rules;
+            }
+        }
+
+        public boolean getEnabled() { return !Settings.KEPT_CAPTION_WORDS.get().trim().isEmpty(); }
+        public boolean getFiltered(Aweme item) {
+            String caption = Reflect.string(item, "getDesc", "desc");
+            return caption == null || !KeywordRules.anyMatches(rules(Settings.KEPT_CAPTION_WORDS.get()), caption);
+        }
+
+        private static List<KeywordRules.Rule> rules(String source) {
+            KeptRules found = kept;
+            if (found == null || !found.source.equals(source)) {
+                found = new KeptRules(source, Collections.unmodifiableList(KeywordRules.parse(source)));
+                kept = found;
+            }
+            return found.rules;
+        }
+    }
+
+    /**
      * Blocked caption words matched against the words of the post's text stickers, the text a
      * creator types over the video in TikTok's editor. Text burned into the video's pictures
      * isn't in the post and can't be read.
@@ -378,7 +414,7 @@ public final class AdvancedFeedRules {
         if (source.length() > MAX_PATTERN_LENGTH) {
             COMPILED.put(entry, INVALID);
             Utils.showToastLong(L10n.f(
-                    "That creator pattern is too long to use, so it was skipped: %1$s", entry));
+                    "Skipped a creator pattern that's too long: %1$s", entry));
             return null;
         }
         Pattern pattern;
@@ -392,7 +428,7 @@ public final class AdvancedFeedRules {
         if (couldStall(source)) {
             COMPILED.put(entry, INVALID);
             Utils.showToastLong(L10n.f(
-                    "That creator pattern could stall the feed, so it was skipped: %1$s",
+                    "Skipped a creator pattern that could stall: %1$s",
                     L10n.isolate(entry)));
             return null;
         }
@@ -684,16 +720,16 @@ public final class AdvancedFeedRules {
             int maxPerComment = Settings.MAX_VIEWS_PER_COMMENT.get();
             AwemeStatistics stats = (maxPerLike > 0 || maxPerComment > 0) ? item.getStatistics() : null;
             if (stats != null) {
-                long views = stats.getPlayCount();
+                long views = VideoStats.plays(stats);
                 if (views > 0 && maxPerLike > 0) {
-                    long likes = stats.getDiggCount();
+                    long likes = VideoStats.likes(stats);
                     if (likes >= 0) {
                         double ratio = likes == 0 ? Double.MAX_VALUE : views / (double) likes;
                         distance = Math.max(distance, ratio / maxPerLike - 1);
                     }
                 }
                 if (views > 0 && maxPerComment > 0) {
-                    long comments = stats.getCommentCount();
+                    long comments = VideoStats.comments(stats);
                     if (comments >= 0) {
                         double ratio = comments == 0 ? Double.MAX_VALUE : views / (double) comments;
                         distance = Math.max(distance, ratio / maxPerComment - 1);

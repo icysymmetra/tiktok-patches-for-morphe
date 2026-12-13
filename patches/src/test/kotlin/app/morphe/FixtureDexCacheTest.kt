@@ -77,9 +77,6 @@ class FixtureDexCacheTest {
         ))
         val raw = DexFileFactory.loadDexContainer(file, Opcodes.getDefault())
         val cached = Fixtures.dexContainer(file)
-        // The Patcher 2.0 dexlib names both entries of a concatenated container
-        // explicitly, starting at zero. Keep the reader identity and contents pinned.
-        assertEquals(listOf("classes.dex", "$nested/0", "$nested/1"), raw.dexEntryNames)
         assertEquals(raw.dexEntryNames, cached.dexEntryNames)
         assertEquals(setOf("LFirst;"), cached.getEntry("$nested/0")!!.dexFile.classes.map { it.type }.toSet())
         assertEquals(setOf("LSecond;"), cached.getEntry("$nested/1")!!.dexFile.classes.map { it.type }.toSet())

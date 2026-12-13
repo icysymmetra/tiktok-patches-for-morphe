@@ -47,11 +47,12 @@ public final class NetworkRoutes implements LogBufferManager.ReportSection {
                 + (type == null ? "direct" : "through the proxy")
                 + " (TikTok's own network stack and the JVM's default proxy selector)");
         lines.add("tiktok_native_player: direct (videos and LIVE streams open their own sockets)");
-        lines.add("hushfeed_saves: direct, to a checked public address, TLS to the original host,"
+        lines.add("metra_saves: direct, to a checked public address, TLS to the original host,"
                 + " never the proxy selector");
         lines.add("short_link_expansion: direct, same checks, "
                 + (Settings.EXPAND_SHORT_SHARE_LINKS.get() ? "switch on" : "switch off"));
-        lines.add("proxy_sign_in: Java connections only, never TikTok's native stack");
+        lines.add("proxy_sign_in: " + (active == null || !active.hasCredentials()
+                ? "none" : "through a relay on this phone, for TikTok's own stack and Java connections"));
         return lines;
     }
 }

@@ -14,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
@@ -66,11 +67,11 @@ public class TapThroughControlsTest {
     public void setUp() {
         Utils.setContext(RuntimeEnvironment.getApplication());
         VideoOverlayHider.resolveForTests("view_rootview", CELL_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:ljn", COLUMN_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:bqr", FRAME_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:llj", COLUMN_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:c0r", FRAME_ID);
         VideoOverlayHider.resolveForTests("videomusiccoverblock", COVER_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:ljb", SEARCH_ID);
-        VideoOverlayHider.resolveForTests("47.4.3:uym", PHOTO_EXIT_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:ll8", SEARCH_ID);
+        VideoOverlayHider.resolveForTests("48.1.3:v4p", PHOTO_EXIT_ID);
         Settings.HIDE_CLEAR_DISPLAY_CONTROLS.save(false);
         overlays = SettingsStatus.videoOverlaysEnabled;
         SettingsStatus.videoOverlaysEnabled = true;
@@ -86,11 +87,11 @@ public class TapThroughControlsTest {
         Settings.HIDE_CLEAR_DISPLAY_CONTROLS.save(false);
         SettingsStatus.videoOverlaysEnabled = overlays;
         VideoOverlayHider.resolveForTests("view_rootview", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:ljn", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:bqr", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:llj", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:c0r", 0);
         VideoOverlayHider.resolveForTests("videomusiccoverblock", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:ljb", 0);
-        VideoOverlayHider.resolveForTests("47.4.3:uym", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:ll8", 0);
+        VideoOverlayHider.resolveForTests("48.1.3:v4p", 0);
         ClearDisplayShownControls.resetForTests();
     }
 
@@ -526,6 +527,137 @@ public class TapThroughControlsTest {
             like.setAlpha(0.4f);
             frameDrawn();
             assertEquals("after the hold the opacity is TikTok's own", 0.4f, like.getAlpha(), 0f);
+        }
+    }
+
+    /**
+     * 47.4.3's rail column is ljn: the avatar, like, comment, save and share wrappers, with the
+     * music row along its bottom. mud, which the move to 47.4.3 took for it, is a 44 px strip at
+     * the top middle of the cell, so the fade left every button at full and the faded Clear
+     * display let TikTok take them all away (#209, S22, 2026-10-20).
+     */
+    @Test
+    public void theFadeAndTheFadedClearDisplayReachThe474RailColumn() {
+        int stripId = 0x7f0a0f07;
+        VideoOverlayHider.resolveForTests("48.1.3:llj", COLUMN_ID);
+        VideoOverlayHider.resolveForTests("47.4.3:mud", stripId);
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            activity = controller.get();
+            Utils.setContext(activity);
+            FrameLayout root = new FrameLayout(activity);
+            FrameLayout cell = new FrameLayout(activity);
+            cell.setId(CELL_ID);
+            // As the phone lays them out: the strip at the top middle, the column across the
+            // lower half with its buttons at the right.
+            View strip = new View(activity);
+            strip.setId(stripId);
+            cell.addView(strip, new FrameLayout.LayoutParams(44, 84, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
+            LinearLayout rail = new LinearLayout(activity);
+            rail.setId(COLUMN_ID);
+            rail.setOrientation(LinearLayout.VERTICAL);
+            rail.setGravity(Gravity.END);
+            View like = new View(activity);
+            View share = new View(activity);
+            rail.addView(like, new LinearLayout.LayoutParams(180, 169));
+            rail.addView(share, new LinearLayout.LayoutParams(180, 169));
+            cell.addView(rail, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1189, Gravity.BOTTOM));
+            root.addView(cell, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            activity.setContentView(root);
+            VideoOverlayHider.install(activity);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+            Settings.FADE_CONTROLS_OPACITY.save(50);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("the buttons' column fades", 0.5f, rail.getAlpha(), 0f);
+            assertEquals("the strip at the top is left alone", 1f, strip.getAlpha(), 0f);
+
+            clear(true);
+            rail.setAlpha(0f);
+            for (View wrapper : new View[]{like, share}) {
+                wrapper.setAlpha(0f);
+                wrapper.setVisibility(View.GONE);
+            }
+            VideoOverlayHider.applyTo(activity);
+            frameDrawn();
+            assertEquals("the column holds the chosen level", 0.5f, rail.getAlpha(), 0f);
+            for (View wrapper : new View[]{like, share}) {
+                assertEquals("each button stays in sight", View.VISIBLE, wrapper.getVisibility());
+                assertEquals(1f, wrapper.getAlpha(), 0f);
+            }
+            assertEquals(View.VISIBLE, strip.getVisibility());
+        } finally {
+            VideoOverlayHider.resolveForTests("47.4.3:mud", 0);
+            VideoOverlayHider.resolveForTests("48.1.3:llj", 0);
+        }
+    }
+
+    /**
+     * 47.4.3's clean mode takes the rail away by area: InteractAreaComponent animates the column
+     * itself to 0 and sets it GONE (INVISIBLE on some paths), and leaves the buttons inside it
+     * alone. Keeping only the buttons left them inside a column nobody showed (#209, 0.77.0).
+     */
+    @Test
+    public void theFadedClearDisplayKeepsTheColumn474TakesAwayWhole() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            activity = controller.get();
+            Utils.setContext(activity);
+            FrameLayout root = new FrameLayout(activity);
+            FrameLayout cell = new FrameLayout(activity);
+            cell.setId(CELL_ID);
+            LinearLayout rail = new LinearLayout(activity);
+            rail.setId(COLUMN_ID);
+            rail.setOrientation(LinearLayout.VERTICAL);
+            View like = new View(activity);
+            View share = new View(activity);
+            rail.addView(like, new LinearLayout.LayoutParams(180, 169));
+            rail.addView(share, new LinearLayout.LayoutParams(180, 169));
+            cell.addView(rail, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1189, Gravity.BOTTOM));
+            root.addView(cell, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            activity.setContentView(root);
+            VideoOverlayHider.install(activity);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Settings.FADE_CONTROLS_OPACITY.save(50);
+            VideoOverlayHider.applyTo(activity);
+
+            for (int hidden : new int[]{View.GONE, View.INVISIBLE}) {
+                clear(true);
+                rail.setAlpha(0f);
+                rail.setVisibility(hidden);
+                VideoOverlayHider.applyTo(activity);
+                frameDrawn();
+                assertEquals("the column stays in sight", View.VISIBLE, rail.getVisibility());
+                assertEquals("at the chosen level", 0.5f, rail.getAlpha(), 0f);
+                assertEquals(View.VISIBLE, like.getVisibility());
+                assertEquals(View.VISIBLE, share.getVisibility());
+
+                // TikTok's animation ending sets it again, and the next frame undoes that.
+                rail.setVisibility(hidden);
+                frameDrawn();
+                assertEquals(View.VISIBLE, rail.getVisibility());
+
+                PausedProcess.set(true);
+                VideoOverlayHider.applyTo(activity);
+                frameDrawn();
+                assertEquals("Pause gives TikTok its Clear display back", hidden, rail.getVisibility());
+                PausedProcess.set(false);
+                VideoOverlayHider.applyTo(activity);
+                frameDrawn();
+                assertEquals(View.VISIBLE, rail.getVisibility());
+
+                clear(false);
+                rail.setVisibility(View.VISIBLE);
+                VideoOverlayHider.applyTo(activity);
+                frameDrawn();
+                org.robolectric.shadows.ShadowSystemClock.advanceBy(
+                        java.time.Duration.ofMillis(ClearDisplayShownControls.EXIT_HOLD_MS + 1));
+                frameDrawn();
+                assertFalse(ClearDisplayShownControls.anyKept());
+                assertEquals(View.VISIBLE, rail.getVisibility());
+            }
         }
     }
 

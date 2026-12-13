@@ -109,6 +109,17 @@ public class InputTextPreference extends EditTextPreference {
     /** Whether the value is a password, shown as dots on the row and while it's typed. */
     private boolean secret;
 
+    /** Ready values the row lists before the editor, with what each reads as; null opens the editor. */
+    @Nullable
+    private String[] choiceValues;
+    @Nullable
+    private String[] choiceLabels;
+    /** The list's last row, which opens the editor. Already translated. */
+    private String typeLabel = "";
+    /** The list while it's open, so a second tap on the row doesn't stack another. */
+    @Nullable
+    private AlertDialog choices;
+
     public InputTextPreference(Context context, String title, String summary, StringSetting setting) {
         super(context);
         setTitle(title);
@@ -138,7 +149,7 @@ public class InputTextPreference extends EditTextPreference {
         } else if (value.length() > VALUE_DISPLAY_LIMIT) {
             shown = value.substring(0, VALUE_DISPLAY_LIMIT).trim() + "…";
         } else {
-            shown = value;
+            shown = shownValue(value);
         }
         String summary = baseSummary + "\n" + L10n.f(getContext(), "Current: %1$s", shown);
         String extra = note == null ? null : note.line(value == null ? "" : value);
@@ -155,6 +166,15 @@ public class InputTextPreference extends EditTextPreference {
     }
 
     /**
+     * How a short saved value reads on the row's "Current:" line. A subclass whose values are
+     * names answers with what each is called; this runs from the constructor too, before a
+     * subclass has set its own fields.
+     */
+    protected String shownValue(String value) {
+        return value;
+    }
+
+    /**
      * Adds a line under the value that depends on more than the value. The platform only
      * redraws a row whose summary text actually changed, so rebuilding on every draw is cheap
      * and never loops.
@@ -163,6 +183,11 @@ public class InputTextPreference extends EditTextPreference {
         this.note = note;
         rebuildSummary();
         return this;
+    }
+
+    /** Builds the summary again, for a note whose answer moved without the value changing. */
+    public void refreshSummary() {
+        rebuildSummary();
     }
 
     @Override
@@ -218,6 +243,17 @@ public class InputTextPreference extends EditTextPreference {
     }
 
     /**
+     * For a field that holds names with spaces or emoji as well as handles, like a group chat's
+     * name. The URI keyboard of {@link #withNameKeyboard()} has no emoji key and fights a space,
+     * so this keeps only the no-suggestions flag: no autocorrect, and no capitals since nothing
+     * asks for them. Raw, for the same reason.
+     */
+    public InputTextPreference withFreeTextKeyboard() {
+        getEditText().setRawInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        return this;
+    }
+
+    /**
      * Hides the value: the row says one is saved without showing it, and the editor shows dots
      * as it's typed. Raw, for the same reason as {@link #withNameKeyboard()}.
      */
@@ -227,6 +263,61 @@ public class InputTextPreference extends EditTextPreference {
         getEditText().setTransformationMethod(PasswordTransformationMethod.getInstance());
         rebuildSummary();
         return this;
+    }
+
+    /**
+     * Makes the row open a list of ready values first, so a common one is a scroll and a tap
+     * instead of typing (#176). A pick saves through the same check as Save and closes the list,
+     * and the last row, {@code typeLabel}, opens the editor as before. The labels are shown as
+     * given, so the caller translates what needs it.
+     */
+    public InputTextPreference withChoices(String[] labels, String[] values, String typeLabel) {
+        if (labels.length != values.length) {
+            throw new IllegalArgumentException(labels.length + " labels for " + values.length + " values");
+        }
+        choiceLabels = labels.clone();
+        choiceValues = values.clone();
+        this.typeLabel = L10n.t(getContext(), typeLabel);
+        return this;
+    }
+
+    @Override
+    protected void onClick() {
+        if (choiceValues == null || choiceLabels == null) {
+            super.onClick();
+        } else if (choices == null || !choices.isShowing()) {
+            showChoices(choiceLabels, choiceValues);
+        }
+    }
+
+    private void showChoices(String[] labels, String[] values) {
+        String[] rows = new String[labels.length + 1];
+        System.arraycopy(labels, 0, rows, 0, labels.length);
+        rows[labels.length] = typeLabel;
+        // The saved value is marked, and anything typed by hand marks the editor's row.
+        String current = getText() == null ? "" : getText().trim();
+        int checked = labels.length;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equalsIgnoreCase(current)) {
+                checked = i;
+                break;
+            }
+        }
+        AlertDialog dialog = new AlertDialog.Builder(getContext())
+                .setTitle(getTitle())
+                .setSingleChoiceItems(rows, checked, (shown, which) -> {
+                    shown.dismiss();
+                    if (which < values.length) {
+                        if (callChangeListener(values[which])) setText(values[which]);
+                    } else {
+                        showDialog(null);
+                    }
+                })
+                .setNegativeButton(L10n.t(getContext(), "Cancel"), null)
+                .create();
+        choices = dialog;
+        dialog.show();
+        SettingsUi.styleStandardAlertDialog(dialog);
     }
 
     @Override

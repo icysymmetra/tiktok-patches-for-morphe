@@ -8,7 +8,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.string
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -91,6 +91,40 @@ internal object EdgeSpeedupReleaseFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Z"),
     strings = EDGE_SPEEDUP_RELEASE_STRINGS.map { string(it, StringComparisonType.CONTAINS) },
+)
+
+/**
+ * The pull-down lock's signal: posts whether the held finger is down far enough to lock on
+ * release, under the "pull_down" key. The component's other (Z)V methods don't name it.
+ */
+internal object EdgeSpeedupPullDownFingerprint : Fingerprint(
+    definingClass = "/feed/longvideo/edgespeedup/EdgeSpeedupAssem;",
+    returnType = "V",
+    parameters = listOf("Z"),
+    strings = listOf("pull_down"),
+)
+
+/**
+ * The hold gesture's touch listener: the feed's onTouch that hands the finger's position to the
+ * edge speed-up ability, (F, F)V. It sees every move while the video is held (it reads them for
+ * the pull-down lock), and no other onTouch calls the ability that way.
+ */
+internal fun Method.callsEdgeSpeedupAbility() = implementation?.instructions?.any { instruction ->
+    instruction.getReference<MethodReference>()?.let {
+        it.definingClass.endsWith(EDGE_SPEEDUP_ABILITY) && it.parameterTypes == listOf("F", "F") && it.returnType == "V"
+    } == true
+} == true
+
+internal const val EDGE_SPEEDUP_ABILITY = "/feed/longvideo/edgespeedup/EdgeSpeedupAbility;"
+
+internal object EdgeSpeedupTouchFingerprint : Fingerprint(
+    name = "onTouch",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/View;", "Landroid/view/MotionEvent;"),
+    // The filter names the full type of the ability call the custom block requires, so the
+    // patcher reads only the classes that make one (#54).
+    filters = listOf(methodCall(definingClass = "Lcom/ss/android/ugc/aweme$EDGE_SPEEDUP_ABILITY")),
+    custom = { method, _ -> method.callsEdgeSpeedupAbility() },
 )
 
 /**

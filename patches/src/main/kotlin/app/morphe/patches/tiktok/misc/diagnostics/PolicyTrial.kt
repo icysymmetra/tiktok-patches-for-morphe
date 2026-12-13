@@ -1,8 +1,9 @@
 package app.morphe.patches.tiktok.misc.diagnostics
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -77,11 +78,10 @@ internal fun policyTargets(classes: List<ClassDef>): PolicyTargets {
     return PolicyTargets(resolved,request,6)
 }
 
-context(context: BytecodePatchContext)
 internal fun applyPolicyObservations(targets: PolicyTargets, bypass: Boolean) {
-    context.mutableClassDefBy(RECEIPT).methods.single { it.name=="bypassEnabled" }.returnEarly(bypass)
+    mutableClassDefBy(RECEIPT).methods.single { it.name=="bypassEnabled" }.returnEarly(bypass)
     targets.calls.forEachIndexed { kind, target ->
-        val owner=context.mutableClassDefBy(target.native.definingClass)
+        val owner=mutableClassDefBy(target.native.definingClass)
         val name="metraPolicy${kind}"
         if(owner.methods.any { it.name==name })throw PatchException("GC policy trial: duplicate bridge")
         val params=target.native.parameterTypes.map { it.toString() }
@@ -104,7 +104,7 @@ internal fun applyPolicyObservations(targets: PolicyTargets, bypass: Boolean) {
             return v1
         """.trimIndent())
         owner.methods.add(bridge)
-        val caller=context.mutableClassDefBy(target.caller.definingClass).findMutableMethodOf(target.caller)
+        val caller=mutableClassDefBy(target.caller.definingClass).findMutableMethodOf(target.caller)
         caller.implementation!!.instructions.toList().withIndex().filter { it.value.methodRef()?.signature()==target.native.signature() }.forEach { (index,i) ->
             val registers=when(i){
                 is RegisterRangeInstruction->"{v${i.startRegister} .. v${i.startRegister+i.registerCount-1}}"
@@ -115,7 +115,7 @@ internal fun applyPolicyObservations(targets: PolicyTargets, bypass: Boolean) {
             caller.replaceInstruction(index,"$opcode $registers, ${owner.type}->$name$descriptor")
         }
     }
-    val request=context.mutableClassDefBy(targets.youngRequest.definingClass).findMutableMethodOf(targets.youngRequest)
+    val request=mutableClassDefBy(targets.youngRequest.definingClass).findMutableMethodOf(targets.youngRequest)
     request.addInstructionsAtControlFlowLabel(targets.youngIndex,"""
         invoke-static/range {p0 .. p1}, $RECEIPT->youngRequest(D)Z
         move-result v0

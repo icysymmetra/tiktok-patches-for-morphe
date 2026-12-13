@@ -1,4 +1,4 @@
-"""Release text for Hushfeed: the CHANGELOG cut, translation checks, GitHub notes and the index.
+"""Release text for Metra: the CHANGELOG cut, translation checks, GitHub notes and the index.
 
   py -3.13 tools/release_text.py cut --version 0.70.0 [--date 2026-10-09]
   py -3.13 tools/release_text.py check-translations (--version 0.70.0 | --unreleased)
@@ -57,7 +57,7 @@ NEXT_RELEASE = re.compile(
     re.MULTILINE)
 # The README lines that tell someone which TikTok build to patch: the badge, the Important box,
 # install step 1 and the two paragraphs on fetching the APK.
-INSTALL_CLAIMS = ('<img alt="TikTok ', "> Hushfeed targets the global TikTok package", "1. Get the TikTok ",
+INSTALL_CLAIMS = ('<img alt="TikTok ', "> Metra targets the global TikTok package", "1. Get the TikTok ",
                   "Google Play only ever serves", "APKMirror also offers some TikTok releases")
 
 
@@ -294,7 +294,7 @@ def github_notes(args) -> None:
     stripped = ["* " + i[len(SCOPE):] if i.startswith(SCOPE) else i for i in items]
     intro = read(Path(args.intro)).strip()
     checked = read(Path(args.checked)).strip()
-    update = (f"Refresh the Hushfeed source in Morphe Manager {manager_floor()} or newer and patch TikTok "
+    update = (f"Refresh the Metra source in Morphe Manager {manager_floor()} or newer and patch TikTok "
               "again. Keep the manager's existing signing key so your login and settings carry over. "
               "The .mpp is a patch bundle, not a TikTok APK.")
     notes = (intro + "\n\n## What's changed\n\n" + "\n".join(stripped) + "\n\n## Update\n\n" + update
@@ -454,13 +454,13 @@ def index(args) -> None:
     groups = grouped_changelog(release_body, args.version)
     apks = "the supported APK" if len(targets) == 1 else f"all {counted(len(targets))} supported APKs"
     description = (
-        f"Hushfeed v{args.version} has {count} patches for global TikTok {spoken(targets)} (com.zhiliaoapp.musically).\n\n"
+        f"Metra v{args.version} has {count} patches for global TikTok {spoken(targets)} (com.zhiliaoapp.musically).\n\n"
         + bundle_summary + "\n\n"
         + f"Validation: {args.runtime} runtime tests passed and {args.patch} patch tests passed locally. Both Android "
         + f"lint checks passed. All {count} patches applied to {apks} with resource and manifest checks. The "
         + "attached release receipt identifies the exact source and bundle."
         + (f" {args.device_line.strip()}" if args.device_line else "") + "\n\n"
-        + f"Needs Morphe Manager {manager} or newer. Refresh the Hushfeed source to update. The .mpp is a patch "
+        + f"Needs Morphe Manager {manager} or newer. Refresh the Metra source to update. The .mpp is a patch "
         + "bundle, not a TikTok APK. Keep the manager's existing signing key when updating."
         + "\n\n" + groups
     )
@@ -471,17 +471,17 @@ def index(args) -> None:
     bundle.update({
         "created_at": args.created,
         "description": description,
-        "download_url": f"https://github.com/SysAdminDoc/hushfeed/releases/download/v{args.version}/patches-{args.version}.mpp",
+        "download_url": f"https://github.com/icysymmetra/tiktok-patches-for-morphe/releases/download/v{args.version}/patches-{args.version}.mpp",
         "version": args.version,
     })
     readme = ROOT / "README.md"
     edits = {readme: fold_next_release(read(readme), targets)}
-    swap(edits, readme, r"^Hushfeed v\d+\.\d+\.\d+ contains \d+ patches for TikTok .*$",
-         f"Hushfeed v{args.version} contains {count} patches for TikTok {spoken(targets)}. New in this one: "
+    swap(edits, readme, r"^Metra v\d+\.\d+\.\d+ contains \d+ patches for TikTok .*$",
+         f"Metra v{args.version} contains {count} patches for TikTok {spoken(targets)}. New in this one: "
          f"{readme_summary} It needs Morphe Manager {manager} or newer.")
     swap(edits, readme, r"^The main branch contains \d+ patches, .*$",
          f"The main branch contains {count} patches, the same set as v{args.version}.")
-    swap(edits, readme, r"shows all \d+ Hushfeed patches", f"shows all {count} Hushfeed patches")
+    swap(edits, readme, r"shows all \d+ Metra patches", f"shows all {count} Metra patches")
     swap(edits, ROOT / ".github/ISSUE_TEMPLATE/bug_report.yml",
          r"placeholder: Version \d+\.\d+\.\d+ for TikTok \d+\.\d+\.\d+(?!\.?\d)",
          f"placeholder: Version {args.version} for TikTok {targets[-1]}")

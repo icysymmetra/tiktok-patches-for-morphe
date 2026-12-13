@@ -94,6 +94,20 @@ public class PopupLabelsTest {
         assertFalse(PopupLabels.isSafety("com.ss.android.ugc.aweme.recommend.RecUserPopup"));
     }
 
+    /** #449: the cold-start "Follow your friends" prompt and its contact and Facebook steps can be ticked off. */
+    @Test public void theFollowYourFriendsPromptIsListedAndDroppedOnceTicked() {
+        List<String> prompts = Arrays.asList("follow_your_friends_dialog", "424_contact", "424_fb", "424_email", "424_mlbb");
+        for (String label : prompts) {
+            assertFalse(label + " is no safety label", PopupLabels.isSafety(label));
+            assertFalse(label + " shows until ticked", PopupLabels.filter(new Sub(label), false));
+        }
+        assertEquals(prompts, catalog());
+
+        Settings.POPUP_LABEL_PICKS.save("follow_your_friends_dialog");
+        assertTrue(PopupLabels.filter(new Sub("follow_your_friends_dialog"), false));
+        assertFalse("an unticked step still shows", PopupLabels.filter(new Sub("424_contact"), false));
+    }
+
     @Test public void aSafetyClassIsExemptWhateverItsLabel() {
         Settings.POPUP_LABEL_PICKS.save("some label");
         assertTrue(PopupLabels.shouldDrop("Some label", "com.ss.android.ugc.aweme.recommend.Task"));

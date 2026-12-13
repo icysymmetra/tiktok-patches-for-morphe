@@ -41,6 +41,8 @@ import android.widget.TextView;
 import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ResourceType;
+import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
@@ -58,6 +60,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Proxy;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
@@ -124,6 +127,8 @@ public final class StickerGallerySaver {
         Bitmap poster = null;
         try {
             if (Looper.myLooper() != Looper.getMainLooper()) return;
+            // Off leaves the tap to TikTok alone (#274).
+            if (!Settings.DM_STICKER_SAVE_BOX.get()) return;
             View image = dmStickerImage(tapped);
             if (image == null) return;
             StickerAsset asset = findDmStickerAsset(template);
@@ -280,6 +285,146 @@ public final class StickerGallerySaver {
             key[i] = (byte) ((high << 4) | low);
         }
         return key;
+    }
+
+    // ---- the long-press row -----------------------------------------------------------------
+
+    /** The name the row carries in TikTok's menu, where its own rows are named in English too. */
+    static final String DM_MENU_ROW = "HushfeedSaveMedia";
+    /** TikTok's own download arrow. Its icons are raw resources, named the same on every build. */
+    static final String DM_MENU_ICON = "icon_arrow_down_to_line";
+    private static int dmMenuIcon;
+
+    /** The native pieces of the long-press row. The patch writes them from TikTok's rows; tests stand in. */
+    interface DmMenuRows {
+        /** The row's icon, 0 when the app has none by that name. */
+        int icon();
+
+        /** One of TikTok's own menu rows, or null on a build the patch didn't write the bridges into. */
+        Object row(String title, int icon, View.OnClickListener action) throws ReflectiveOperationException;
+
+        /** Closes TikTok's menu the way its own rows do once they're tapped. */
+        void dismiss(Object menu);
+    }
+
+    static final DmMenuRows NATIVE_DM_MENU_ROWS = new DmMenuRows() {
+        @Override
+        public int icon() {
+            int id = dmMenuIcon;
+            if (id <= 0) {
+                // Kept only once found: a lookup before TikTok hands over its context answers 0.
+                id = Math.max(0, ResourceUtils.getIdentifier(ResourceType.RAW, DM_MENU_ICON));
+                dmMenuIcon = id;
+            }
+            return id;
+        }
+
+        @Override
+        public Object row(String title, int icon, View.OnClickListener action) throws ReflectiveOperationException {
+            Object done = dmStickerMenuDone();
+            if (done == null) return null;
+            // Kotlin keeps its own names in TikTok, and the extension shares the app's class loader.
+            Class<?> function = Class.forName("kotlin.jvm.functions.Function1", false,
+                    StickerGallerySaver.class.getClassLoader());
+            return dmStickerMenuRow(DM_MENU_ROW, title, icon, dmMenuClick(function, done, action));
+        }
+
+        @Override
+        public void dismiss(Object menu) {
+            dismissDmStickerMenu(menu);
+        }
+    };
+
+    static DmMenuRows dmMenuRows = NATIVE_DM_MENU_ROWS;
+
+    /**
+     * A row click of TikTok's kind: its menu hands the tapped row's view to the function's one
+     * method and takes {@code done} back. Anything else that reaches it isn't a tap and does nothing.
+     */
+    static Object dmMenuClick(Class<?> function, Object done, View.OnClickListener action) {
+        return Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, arguments) -> {
+            switch (method.getName()) {
+                case "invoke":
+                    if (arguments != null && arguments.length == 1 && arguments[0] instanceof View) {
+                        action.onClick((View) arguments[0]);
+                    }
+                    return done;
+                case "toString":
+                    return DM_MENU_ROW;
+                case "hashCode":
+                    return System.identityHashCode(proxy);
+                case "equals":
+                    return arguments != null && arguments.length == 1 && proxy == arguments[0];
+                default:
+                    throw new IllegalStateException("Unexpected sticker menu callback " + method.getName());
+            }
+        });
+    }
+
+    /**
+     * A sticker message's long-press rows, once TikTok has added its own. Save media goes on the
+     * end when the save box switch is on and the template names a sticker this can save, and
+     * TikTok sorts it in beside its own sticker Save. The menu is the builder TikTok's rows close
+     * the menu through. Only the copied source and the builder outlive this call.
+     */
+    public static void addDmStickerSaveRow(List<Object> rows, Object template, Object menu) {
+        try {
+            if (rows == null || template == null || menu == null) return;
+            // Off leaves the menu to TikTok alone, as it leaves the tap (#274).
+            if (!Settings.DM_STICKER_SAVE_BOX.get()) return;
+            StickerAsset asset = findDmStickerAsset(template);
+            if (asset == null) {
+                HookStatus.missingMember(HOOK_FAMILY, "model", "DM sticker menu", "usable sticker source");
+                return;
+            }
+            DmMenuRows pieces = dmMenuRows;
+            int icon = pieces.icon();
+            if (icon == 0) {
+                HookStatus.missingMember(HOOK_FAMILY, "resource", "DM sticker menu", DM_MENU_ICON);
+                return;
+            }
+            Object row = pieces.row(L10n.t(ACTION_LABEL), icon, clicked -> saveFromDmMenu(clicked, asset, menu));
+            if (row == null) {
+                HookStatus.missingMember(HOOK_FAMILY, "bridge", "DM sticker menu", "row");
+                return;
+            }
+            rows.add(row);
+            HookStatus.bound(HOOK_FAMILY, "DM sticker menu");
+        } catch (Throwable failure) {
+            HookStatus.threw(HOOK_FAMILY, "DM sticker menu", failure);
+        }
+    }
+
+    /** The row's tap: the menu closes the way it does for TikTok's own rows, then the full source saves. */
+    static void saveFromDmMenu(View clicked, StickerAsset asset, Object menu) {
+        try {
+            dmMenuRows.dismiss(menu);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(HOOK_FAMILY, "DM sticker menu close", failure);
+        }
+        try {
+            queueStickerSave(clicked.getContext().getApplicationContext(), asset, null);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(HOOK_FAMILY, "DM sticker menu save", failure);
+            Utils.showToastShort(L10n.t("The sticker couldn't be saved. Try again."));
+        }
+    }
+
+    // The three below are stubs. The Downloads patch writes each body from the rows TikTok gives a
+    // sticker message, and an unpatched build answers with nothing.
+
+    /** One of TikTok's own long-press rows, with this name, title, icon and click. */
+    static Object dmStickerMenuRow(String name, String title, int icon, Object click) {
+        return null;
+    }
+
+    /** What TikTok's row clicks answer: Kotlin's Unit. */
+    static Object dmStickerMenuDone() {
+        return null;
+    }
+
+    /** Closes the long-press menu, the way TikTok's own rows do once tapped. */
+    static void dismissDmStickerMenu(Object menu) {
     }
 
     public static void attachSaveImageButton(View sheetView, Object sheetModel) {
@@ -449,8 +594,13 @@ public final class StickerGallerySaver {
         // The button comes back when the job is over whichever way it ends: saved, failed,
         // cancelled while it waited, or refused by a full queue.
         WeakReference<View> anchor = new WeakReference<>(button);
+        queueStickerSave(context, asset, handBackLater(anchor));
+    }
+
+    /** Queues one sticker save and says so. {@code done} runs once the job is over, or is null. */
+    private static void queueStickerSave(Context context, StickerAsset asset, Runnable done) {
         MediaJobScheduler.Job job = MediaJobScheduler.submit(
-                "sticker", stickerJobKey(asset), stickerSaveWork(context, asset), handBackLater(anchor));
+                "sticker", stickerJobKey(asset), stickerSaveWork(context, asset), done);
         String saying = L10n.t("Saving the sticker");
         MediaJobScheduler.acknowledge(job, saying, saying);
     }
@@ -459,6 +609,8 @@ public final class StickerGallerySaver {
     static Runnable stickerSaveWork(Context context, StickerAsset asset) {
         return () -> {
             SaveResult result = saveSticker(context, asset);
+            // The toast goes up from the main thread, where the Downloads page can't tell whose it is.
+            MediaJobScheduler.said(result.message);
             MAIN_HANDLER.post(() -> {
                 Utils.showToastShort(result.message);
                 if (result.success) {
@@ -490,7 +642,8 @@ public final class StickerGallerySaver {
         if (button != null) SettingsUi.setBusy(button, false, null);
     }
 
-    private static SaveResult saveSticker(Context context, StickerAsset asset) {
+    /** One sticker downloaded and written to the sticker folder, the way Save media saves it. */
+    static SaveResult saveSticker(Context context, StickerAsset asset) {
         MediaBudget.Deadline deadline = MediaBudget.deadline();
         IOException failure = new IOException("No sticker URL succeeded");
         for (String url : asset.urls) {
@@ -513,6 +666,9 @@ public final class StickerGallerySaver {
                 else Logger.printException(() -> "Sticker save stopped", refusal);
                 if (refusal.reason == MediaBudget.StopException.Reason.SERVER_WAIT) {
                     return SaveResult.failure(L10n.t("The server asked us to wait. Try again later."));
+                }
+                if (refusal.reason == MediaBudget.StopException.Reason.NETWORK) {
+                    return SaveResult.failure(L10n.t("Save stopped when Wi-Fi dropped. Retry on Wi-Fi."));
                 }
                 if (refusal.reason == MediaBudget.StopException.Reason.CANCELLED) {
                     return SaveResult.failure(L10n.t("Save cancelled. Nothing was saved."));
@@ -800,18 +956,20 @@ public final class StickerGallerySaver {
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-        Uri uri = MediaCache.insertPending(
-                context, resolver, DownloadDestination.collectionUri(relativePath, video), values);
+        Uri collection = DownloadDestination.collectionUri(relativePath, video);
+        Uri uri = MediaCache.insertPending(context, resolver, collection, values);
         SaveRecords.Slot slot = SaveRecords.located(uri);
         try {
             writer.write(resolver, uri, directory);
             MediaBudget.checkDiskSpace(directory, 0);
             ContentValues complete = new ContentValues();
             // The row went in under a placeholder MediaStore could not collide with, so the
-            // publish is where it takes the name the reader asked for.
-            complete.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
+            // publish is where it takes the name the reader asked for. A row Android 10 can't
+            // rename went in under that name already (#564).
+            boolean renames = MediaCache.renamesAtPublish(collection);
+            if (renames) complete.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
             complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
-            completePending(context, resolver, uri, complete);
+            completePending(context, resolver, uri, complete, renames);
             SaveRecords.published(slot);
             return uri;
         } catch (Throwable ex) {
@@ -1016,12 +1174,13 @@ public final class StickerGallerySaver {
             Context context,
             ContentResolver resolver,
             Uri uri,
-            ContentValues values
+            ContentValues values,
+            boolean renames
     ) throws IOException {
         // The row went in under a placeholder, so a publish that does not name the file leaves
         // one called hushfeed-pending-1a2b3c.webp in the gallery. Nothing here reads the name
         // back afterwards, so this is where that gets caught.
-        if (values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME) == null) {
+        if (renames && values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME) == null) {
             throw new IOException("Sticker publish did not name the file");
         }
         if (resolver.update(uri, values, null, null) != 1) {
@@ -1107,10 +1266,10 @@ public final class StickerGallerySaver {
             if (readableHeader ? isAnimatedWebp(header) : animated) {
                 return MediaFormat.animated(Settings.DOWNLOAD_STICKER_FORMAT.get());
             }
-            return MediaFormat.png();
+            return stillSticker(header);
         }
         if (isPng(header) || isJpeg(header) || (mimeType != null && mimeType.startsWith("image/"))) {
-            return MediaFormat.png();
+            return stillSticker(header);
         }
         if (animated && mimeType != null) {
             String safeExtension = extension == null ? "bin" : extension;
@@ -1122,6 +1281,21 @@ public final class StickerGallerySaver {
             );
         }
         throw new IllegalStateException("Unsupported sticker media type");
+    }
+
+    /**
+     * What a sticker that doesn't move is written as. By default it's decoded and written again
+     * as a PNG, which every gallery opens. With Keep photos as TikTok sent them on (#229) the
+     * file TikTok sent is saved byte for byte, but only for an encoding its own header proves,
+     * so a URL or a server's content type can't put a wrong name on the bytes.
+     */
+    private static MediaFormat stillSticker(byte[] header) {
+        if (Settings.KEEP_PHOTOS_AS_SENT.get()) {
+            if (isWebp(header)) return MediaFormat.webp();
+            if (isJpeg(header)) return MediaFormat.passthrough("image/jpeg", "jpg", false, "JPEG");
+            if (isPng(header)) return MediaFormat.passthrough("image/png", "png", false, "PNG");
+        }
+        return MediaFormat.png();
     }
 
     private static byte[] peekHeader(BufferedInputStream inputStream) throws Exception {
@@ -1218,7 +1392,7 @@ public final class StickerGallerySaver {
      * same image, and the thumbnail is a smaller still. Each is tried only when the one before
      * it has no HTTPS address.
      */
-    private static StickerAsset findSourceStickerAsset(Object source) {
+    static StickerAsset findSourceStickerAsset(Object source) {
         if (source == null) return null;
 
         Object base = readNamedField(source, "stickerBase");
@@ -1409,15 +1583,17 @@ public final class StickerGallerySaver {
     /**
      * The sheet's own action buttons, found by the sheet's shape.
      *
-     * <p>TikTok's button is a TextView subclass whose name changes with every build: X.0GSy on
+     * <p>TikTok's button is a TextView subclass whose name changes with every build: X.0FRs on
      * 46.2.3, X.02Lg on 47.0.3, where X.0GSy is an unrelated class. Naming it is what left
-     * 47.0.3 with no Save media button (issue #23). What holds on all five retained builds is
-     * that the row keeps its two actions in fields of one shared type, while its caption is the
-     * only field of its own type. So the actions are the largest set of attached TextView fields
-     * declared with the same type, and a lone TextView is never one of them.
+     * 47.0.3 with no Save media button (issue #23). What holds on every build read so far is
+     * that the row keeps its actions in fields of one shared type, sitting side by side under one
+     * parent. 47.7.2 added a "more stickers" section with its own titles (plain TuxTextViews,
+     * like the caption) and a third action of the buttons' type, so type alone no longer finds
+     * them: the actions are the largest set of visible, same-typed TextView fields that share a
+     * direct parent, and when two sets tie, the one whose every view takes clicks.
      */
     static List<View> findActionButtons(View sheetView) {
-        java.util.Map<Class<?>, List<View>> byType = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<View>> siblings = new java.util.LinkedHashMap<>();
         for (Class<?> type = sheetView.getClass();
              type != null && !type.getName().startsWith("android."); type = type.getSuperclass()) {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
@@ -1426,20 +1602,35 @@ public final class StickerGallerySaver {
                 try {
                     field.setAccessible(true);
                     Object value = field.get(sheetView);
-                    if (!(value instanceof View) || ((View) value).getParent() == null) continue;
-                    List<View> sameType = byType.get(field.getType());
-                    if (sameType == null) byType.put(field.getType(), sameType = new ArrayList<>());
-                    if (!sameType.contains(value)) sameType.add((View) value);
+                    if (!(value instanceof View)) continue;
+                    View view = (View) value;
+                    ViewParent parent = view.getParent();
+                    if (parent == null || view.getVisibility() != View.VISIBLE) continue;
+                    String key = field.getType().getName() + '@' + System.identityHashCode(parent);
+                    List<View> sameRow = siblings.get(key);
+                    if (sameRow == null) siblings.put(key, sameRow = new ArrayList<>());
+                    if (!sameRow.contains(view)) sameRow.add(view);
                 } catch (Throwable unreadable) {
                     // A field this build will not hand over is not an action button.
                 }
             }
         }
         List<View> actions = Collections.emptyList();
-        for (List<View> sameType : byType.values()) {
-            if (sameType.size() >= 2 && sameType.size() > actions.size()) actions = sameType;
+        for (List<View> sameRow : siblings.values()) {
+            if (sameRow.size() < 2) continue;
+            if (sameRow.size() > actions.size()
+                    || (sameRow.size() == actions.size() && allClickable(sameRow) && !allClickable(actions))) {
+                actions = sameRow;
+            }
         }
         return actions;
+    }
+
+    private static boolean allClickable(List<View> views) {
+        for (View view : views) {
+            if (!view.hasOnClickListeners()) return false;
+        }
+        return !views.isEmpty();
     }
 
     /** The action that sits last in its parent, whatever order the fields were declared in. */
@@ -1604,15 +1795,18 @@ public final class StickerGallerySaver {
         }
     }
 
-    private static final class SaveResult {
+    static final class SaveResult {
         final boolean success;
         final String message;
         final String path;
+        /** Where the file landed: its MediaStore address, or its path before Android 10. */
+        final String location;
 
-        private SaveResult(boolean success, String message, String path) {
+        private SaveResult(boolean success, String message, String path, String location) {
             this.success = success;
             this.message = message;
             this.path = path;
+            this.location = location;
         }
 
         static SaveResult success(String path, String uri, String format) {
@@ -1623,11 +1817,11 @@ public final class StickerGallerySaver {
             int slash = folder.lastIndexOf('/');
             if (slash > 0) folder = folder.substring(0, slash);
             return new SaveResult(true, L10n.f("Sticker saved to %1$s", folder),
-                    path + " (" + uri + ")");
+                    path + " (" + uri + ")", uri);
         }
 
         static SaveResult failure(String message) {
-            return new SaveResult(false, message, null);
+            return new SaveResult(false, message, null, null);
         }
     }
 }

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.tiktok.interaction.downloads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -29,7 +29,7 @@ import org.junit.Test
  * (issue #9) and lost Downloads for it. Large frames now copy p0 down first.
  */
 class DownloadNameHookTest {
-    private val coroutine = "LX/0Dl1;"
+    private val coroutine = "LX/0CDR;"
     private val path = ImmutableFieldReference(coroutine, "LIZIZ", "Ljava/lang/String;")
     private val aweme = ImmutableFieldReference(coroutine, "LIZJ", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
 

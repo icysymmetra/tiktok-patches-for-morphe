@@ -33,6 +33,14 @@ import app.morphe.extension.tiktok.wellbeing.SessionPlaybackHold;
  *
  * <p>Only plays of that one video are turned down, only within {@link #RETURN_WINDOW_MS} of the
  * return, and none once it is playing again. A video left playing starts as usual.
+ *
+ * <p>A picture opened from the comments is TikTok's own screen over the feed (PhotoDetailActivityV2,
+ * read in 48.1.3), so the feed's activity goes and comes back around it like any other leaving.
+ * On that way back TikTok also starts the video through its player manager's own resume, which
+ * its feed events and closing sheets call without the play method, and the paused video played
+ * again under the comments (#616). So that resume is asked too, through {@link #refuseResume}.
+ * The reader's tap on the video resumes through the same method, from the feed panel's tap
+ * message, and goes through.
  */
 public final class KeepPaused {
     static final String FAMILY = "keep paused";
@@ -77,9 +85,7 @@ public final class KeepPaused {
         try {
             String awemeId = pausedAwemeId;
             if (awemeId == null) return false;
-            if (!Settings.KEEP_PAUSED_ON_RETURN.get() || returnedAt < 0
-                    || SystemClock.uptimeMillis() - returnedAt > RETURN_WINDOW_MS
-                    || Boolean.TRUE.equals(SessionPlaybackHold.currentPlaying())) {
+            if (!recordStands()) {
                 forget();
                 return false;
             }
@@ -98,6 +104,48 @@ public final class KeepPaused {
     }
 
     /**
+     * Asked as TikTok's player manager is about to resume, with the manager: whether to skip that
+     * resume, because the manager is the player of the video the reader left paused and the app
+     * has only just come back (#616).
+     */
+    public static boolean refuseResume(Object manager) {
+        HookStatus.bound(FAMILY, "resume");
+        try {
+            String awemeId = pausedAwemeId;
+            if (awemeId == null || manager == null) return false;
+            if (!recordStands()) {
+                forget();
+                return false;
+            }
+            Object controller = SessionPlaybackHold.currentController();
+            if (controller == null || Reflect.invoke(controller, "getPlayerManager") != manager) return false;
+            if (!awemeId.equals(Reflect.string(SessionPlaybackHold.currentPlayingAweme(), "getAid", "aid"))) {
+                return false;
+            }
+            if (readerResumed()) {
+                forget();
+                HookStatus.bound(FAMILY, "reader's resume");
+                return false;
+            }
+            HookStatus.bound(FAMILY, "kept paused");
+            return true;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not answer TikTok's resume on returning", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the record of a paused video still stands: the switch is on, the app came back
+     * within {@link #RETURN_WINDOW_MS}, and the video isn't playing again.
+     */
+    private static boolean recordStands() {
+        return Settings.KEEP_PAUSED_ON_RETURN.get() && returnedAt >= 0
+                && SystemClock.uptimeMillis() - returnedAt <= RETURN_WINDOW_MS
+                && !Boolean.TRUE.equals(SessionPlaybackHold.currentPlaying());
+    }
+
+    /**
      * Whether the play comes out of a click or an accessibility action on a view: TikTok's own
      * feed buttons, a screen reader's play action on the video, a key. TikTok's own plays on the
      * way back come from the feed resuming and from a new surface, never from inside either.
@@ -110,6 +158,29 @@ public final class KeepPaused {
         }
         return false;
     }
+
+    /**
+     * Whether the resume comes from the reader: the feed panel's tap message (TikTok's single tap
+     * on the video, which waits out a double tap and then resumes from the panel's handleMsg), a
+     * touch or gesture still being handled, a click, an accessibility action or a key. TikTok's
+     * own resume on the way back comes from the feed coming back, inside none of them.
+     */
+    static boolean readerResumed() {
+        for (StackTraceElement frame : new Throwable().getStackTrace()) {
+            String type = frame.getClassName();
+            String method = frame.getMethodName();
+            if (type.startsWith(FEED_PANEL) && method.equals("handleMsg")) return true;
+            if (type.startsWith("android.view.GestureDetector")) return true;
+            if (method.equals("dispatchKeyEvent") || method.equals("onDispatchKeyEvent")) return true;
+            if (!"android.view.View".equals(type) && !"android.view.ViewGroup".equals(type)) continue;
+            if (method.equals("performClick") || method.startsWith("performAccessibilityAction")
+                    || method.equals("dispatchTouchEvent") || method.equals("onTouchEvent")) return true;
+        }
+        return false;
+    }
+
+    /** The package of TikTok's feed panels, whose handleMsg runs the single tap. */
+    private static final String FEED_PANEL = "com.ss.android.ugc.aweme.feed.panel.";
 
     private static void forget() {
         pausedAwemeId = null;

@@ -8,6 +8,8 @@ import android.content.Context;
 import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.tiktok.navigation.BottomBarHeight;
+import app.morphe.extension.tiktok.navigation.BottomTabIcons;
 import app.morphe.extension.tiktok.navigation.StartPage;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -25,7 +27,9 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
 
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
-        return SettingsStatus.feedNavigationEnabled || SettingsStatus.bottomTabLabelsEnabled;
+        return SettingsStatus.feedNavigationEnabled || SettingsStatus.bottomTabLabelsEnabled
+                || SettingsStatus.discoverTabEnabled || SettingsStatus.bottomTabIconsEnabled
+                || SettingsStatus.bottomBarHeightEnabled;
     }
 
     @Override
@@ -75,9 +79,45 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
                 "Hide bottom tabs TikTok adds later unless you allow them.",
                 Settings.BOTTOM_NAVIGATION_BLOCK_NEW_TABS
         ));
+        // Left out on a build where the getter the bar's layout comes through wasn't found.
+        if (SettingsStatus.discoverTabEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Discover in the bottom bar",
+                    "Discover takes the place of Friends in the bottom bar, the way TikTok lays it "
+                            + "out in some countries. Your region and your feed stay as they are.",
+                    Settings.DISCOVER_BOTTOM_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Friends in the top tabs",
+                    "Friends moves up to the tabs at the top of the feed, next to Following, and Discover "
+                            + "takes its spot in the bottom bar, the way TikTok lays it out in some countries. "
+                            + "Your region and your feed stay as they are.",
+                    Settings.FRIENDS_TOP_TAB
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Community in the bottom bar",
+                    "Community leaves the tabs at the top of the feed and gets a button in the bottom bar, "
+                            + "with TikTok's own icon for it. TikTok only lets it sit in the second spot, so it "
+                            + "takes the place of Friends or Discover there.",
+                    Settings.COMMUNITY_BOTTOM_TAB
+            ));
+        }
         addPreference(new ChoicePreference(context, "Open TikTok on", Settings.START_PAGE,
-                new String[]{"TikTok default", "For You", "Following", "Friends", "Inbox", "Profile"},
-                new String[]{StartPage.TIKTOK, StartPage.FOR_YOU, StartPage.FOLLOWING, StartPage.FRIENDS, StartPage.INBOX, StartPage.PROFILE}));
+                new String[]{"TikTok default", "For You", "Following", "Friends", "Discover", "Inbox", "Profile"},
+                new String[]{StartPage.TIKTOK, StartPage.FOR_YOU, StartPage.FOLLOWING, StartPage.FRIENDS, StartPage.DISCOVER, StartPage.INBOX, StartPage.PROFILE}));
+        // The start page's Back hook leaves from Home, so the row needs both of the patch's hooks.
+        if (SettingsStatus.feedNavigationEnabled && SettingsStatus.exitWithOneBackEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Exit with one Back",
+                    "Back on Home leaves TikTok right away, with no \"Tap again to exit\" message. From "
+                            + "another tab, Back still takes you to Home first, or to the tab Open TikTok on picks.",
+                    Settings.EXIT_WITH_ONE_BACK
+            ));
+        }
         addPreference(new TogglePreference(
                 context,
                 "Show TikTok's feed buttons",
@@ -92,6 +132,64 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
                 "Press and hold the Home tab to open these settings. A tap on Home works as before.",
                 Settings.HOME_TAB_OPENS_SETTINGS
         ));
+        // The tab's tap and the start tab both ride on the feed tab hooks.
+        if (SettingsStatus.feedNavigationEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Search instead of Home",
+                    "The Home tab becomes a search button. Its icon and name say Search, and a tap opens "
+                            + "TikTok's search instead of For You. TikTok starts on Inbox, or on Profile when "
+                            + "Inbox is hidden, so the feed doesn't play when you open it.",
+                    Settings.SEARCH_INSTEAD_OF_HOME
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Search in the bottom bar",
+                    "Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and "
+                            + "Home, Friends, Inbox and Profile stay where they are. Search instead of "
+                            + "Home replaces it while that's on.",
+                    Settings.SEARCH_BOTTOM_TAB
+            ));
+        }
+        addPreference(new TogglePreference(
+                context,
+                "Long-press Profile for Watch history",
+                "Press and hold the Profile tab to open your Watch history. A tap on Profile works "
+                        + "as before. If holding Profile switches accounts for you, this takes that "
+                        + "press, and the name at the top of your profile still switches accounts.",
+                Settings.PROFILE_TAB_OPENS_WATCH_HISTORY
+        ));
+        addPreference(new TogglePreference(
+                context,
+                "Long-press Profile for Activity center",
+                "Press and hold the Profile tab to open TikTok's Activity center. A tap on Profile "
+                        + "works as before. While Long-press Profile for Watch history is on, that one "
+                        + "takes the press.",
+                Settings.PROFILE_TAB_OPENS_ACTIVITY_CENTER
+        ));
+        // The hold is TikTok's own, put on the tab by the feed tab hooks.
+        if (SettingsStatus.feedNavigationEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Long-press Profile to switch accounts",
+                    "Press and hold the Profile tab to pick one of your other accounts, where TikTok "
+                            + "left that out. A tap on Profile works as before. While Long-press Profile for "
+                            + "Watch history is on, it takes the press. Restart TikTok to apply this.",
+                    Settings.PROFILE_TAB_SWITCHES_ACCOUNTS
+            ));
+        }
+        // The press rides on the feed tab hooks and flips the read receipt patch's switch, so it
+        // needs both; with only the read receipt patch the page isn't offered at all.
+        if (SettingsStatus.feedNavigationEnabled && SettingsStatus.hideReadReceiptsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Long-press Inbox for read receipts",
+                    "Press and hold the Inbox tab to turn Hide read receipts on or off. A message says "
+                            + "which. A tap on Inbox works as before. If holding Inbox does something for "
+                            + "you already, this takes that press.",
+                    Settings.INBOX_TAB_FLIPS_READ_RECEIPTS
+            ));
+        }
         addPreference(new TogglePreference(
                 context,
                 "Keep For You on a Home tap",
@@ -113,6 +211,20 @@ public class FeedNavigationPreferenceCategory extends ConditionalPreferenceCateg
                         + "The inbox itself still shows what came in.",
                 Settings.HIDE_TAB_BADGES
         ));
+        // Left out on a build where the getter for TikTok's icon experiment wasn't found.
+        if (SettingsStatus.bottomTabIconsEnabled) {
+            addPreference(new ChoicePreference(context, "Bottom bar icons", Settings.BOTTOM_TAB_ICON_STYLE,
+                    new String[]{"TikTok default", "Original", "New style 1", "New style 2"},
+                    new String[]{BottomTabIcons.TIKTOK, BottomTabIcons.ORIGINAL, BottomTabIcons.NEW_STYLE_1, BottomTabIcons.NEW_STYLE_2})
+                    .withNote("TikTok tests more than one set of icons for the bottom bar. Pick one here, or leave it to TikTok."));
+        }
+        // Left out on a build where the bar's size wasn't found.
+        if (SettingsStatus.bottomBarHeightEnabled) {
+            addPreference(new ChoicePreference(context, "Bottom bar height", Settings.BOTTOM_BAR_HEIGHT,
+                    new String[]{"Shorter", "Short", "TikTok default", "Tall", "Taller"},
+                    new String[]{BottomBarHeight.SHORTER, BottomBarHeight.SHORT, BottomBarHeight.TIKTOK, BottomBarHeight.TALL, BottomBarHeight.TALLER})
+                    .withNote("Videos and the other tabs make room for the bar at its new height. With the tab names hidden, the icons fit the shorter bars best."));
+        }
         // Left out with their hooks on a build where the tab icons' names weren't found.
         if (SettingsStatus.bottomTabLabelsEnabled) {
             addPreference(new TogglePreference(

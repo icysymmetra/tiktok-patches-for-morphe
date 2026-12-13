@@ -7,15 +7,20 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.SignedInUser;
+import app.morphe.extension.tiktok.feedfilter.FeedItemsFilter;
 import app.morphe.extension.tiktok.feedfilter.SeenVideoFilter;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
+import com.ss.android.ugc.aweme.feed.model.FeedItemList;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -228,6 +233,23 @@ public class SeenVideoHistoryTest {
         assertFalse(SeenVideoHistory.shouldHide("42"));
     }
 
+    @Test public void aWarmUpLoadsTheHistoryBeforeAnyFeedRead() throws Exception {
+        insert("recent", System.currentTimeMillis());
+        resetLoadedMemory();
+
+        // With the switch off there is nothing to read ahead for.
+        Settings.HIDE_SEEN_VIDEOS.save(false);
+        SeenVideoHistory.warmUp();
+        drain();
+        assertFalse(((AtomicBoolean) field("LOAD_STARTED")).get());
+
+        // On, the feed fetch starts the read while the page is still on its way (#172).
+        Settings.HIDE_SEEN_VIDEOS.save(true);
+        SeenVideoHistory.warmUp();
+        drain();
+        assertTrue(((java.util.Map<?, ?>) field("SEEN")).containsKey("recent"));
+    }
+
     @Test public void initialFeedFilteringLoadsRetainedHistoryAndPrunesExpiredSqlRows() throws Exception {
         Settings.SEEN_VIDEO_RETENTION_DAYS.save(7);
         long now = System.currentTimeMillis();
@@ -258,6 +280,49 @@ public class SeenVideoHistoryTest {
         assertFalse(filter.getFiltered(video("expired")));
         assertFalse(filter.getFiltered(video("unwatched")));
         assertEquals(1, SeenVideoHistory.size());
+    }
+
+    @Test public void aColdStartCacheWaitsForTheRecordBeforeItIsJudged() throws Exception {
+        // TikTok reads the videos it cached for a cold start on a worker thread as it starts,
+        // before anything else asked for the record, so a video watched the day before showed
+        // again as TikTok opened (#585).
+        insert("recent", System.currentTimeMillis());
+        resetLoadedMemory();
+        Settings.REMOVE_ADS.save(false);
+        CountDownLatch ready = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        io().execute(() -> {
+            ready.countDown();
+            try { release.await(5, TimeUnit.SECONDS); }
+            catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+        });
+        FeedItemList cached = new FeedItemList();
+        cached.items = new ArrayList<>(Arrays.asList(video("recent"), video("unwatched")));
+        AtomicReference<FeedItemList> kept = new AtomicReference<>();
+        Thread startUp = new Thread(() -> kept.set(FeedItemsFilter.filterCachedFeedList(cached)), "cold-start");
+        try {
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            startUp.start();
+            // The read sits behind the task above, so the list either waits for it or is done.
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (startUp.isAlive() && startUp.getState() != Thread.State.TIMED_WAITING
+                    && System.nanoTime() < until) {
+                Thread.sleep(5);
+            }
+        } finally {
+            release.countDown();
+        }
+        try {
+            startUp.join(5_000);
+            assertFalse(startUp.isAlive());
+            assertSame(cached, kept.get());
+            List<String> left = new ArrayList<>();
+            for (Object item : cached.items) left.add(((Aweme) item).getAid());
+            assertEquals("a video watched before was judged against a record not loaded yet",
+                    List.of("unwatched"), left);
+        } finally {
+            Settings.REMOVE_ADS.resetToDefault();
+        }
     }
 
     @Test public void filteringAnExpiredLoadedVideoRemovesOnlyItsPersistedRecord() throws Exception {

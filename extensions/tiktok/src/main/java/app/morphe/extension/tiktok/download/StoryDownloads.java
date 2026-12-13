@@ -60,6 +60,13 @@ public final class StoryDownloads {
         }
     }
 
+    /** What the play areas bound, a copy: the per-person models whose lists {@link StoryPicker} reads. */
+    static List<Object> boundModels() {
+        synchronized (STORIES) {
+            return new ArrayList<>(STORIES.values());
+        }
+    }
+
     /**
      * Called with a play area and the view it created. A view holds one long click listener, so
      * this only takes it when the feature is on; turning the switch on takes effect the next time
@@ -256,15 +263,24 @@ public final class StoryDownloads {
      * @return true when the save was taken on or the reader was told why it couldn't be.
      */
     static boolean saveStory(Context context, Object aweme) {
+        // With Pick which stories to save on and more than one story loaded, a checklist
+        // comes first and saves the picks itself (#393).
+        if (StoryPicker.offer(context, aweme)) return true;
+        return saveSingle(context, aweme);
+    }
+
+    /** One story's save, which the checklist also uses when one story is picked. */
+    static boolean saveSingle(Context context, Object aweme) {
         if (context == null) return false;
         if (aweme == null) {
             Utils.showToastShort(L10n.t("Open the story again and try once more"));
             return true;
         }
+        if (PlayableVideo.refusedUpFront(aweme)) return true;
         if (android.os.Build.VERSION.SDK_INT < 29
                 && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Utils.showToastLong(L10n.t("Allow storage for TikTok in Android settings to save stories"));
+            Utils.showToastLong(L10n.t("Allow storage for TikTok to save stories"));
             return false;
         }
 
@@ -284,12 +300,21 @@ public final class StoryDownloads {
         // then the story is fetched from whatever address it carries.
         // The same hand-off the save button gets, so one setting covers both.
         if (ExternalDownloader.handOff(aweme, context)) return true;
+        // On Automatic, the tallest rendition other players open, which is at least what the
+        // story player streams. The save below took TikTok's clean download address whenever a
+        // switch like the progress row took it over, and on a story that address can be a
+        // shorter H.264 copy than the one on screen (#155).
+        if (VideoDownloads.startStoryBest(aweme, context)) return true;
         if (VideoDownloads.start(aweme, context, false)) return true;
 
         List<List<String>> photos = OriginalPhotos.sources(aweme);
+        // Saved as photos a story loses its sound, so the switch for photo posts makes a video of it too.
+        if (!photos.isEmpty() && SlideshowVideo.enabled() && !OriginalPhotos.anyChosenIsLive(aweme, null)) {
+            return SlideshowVideo.saveStory(aweme);
+        }
         Object storyVideo = Reflect.property(aweme, "getVideo", "video");
-        // On Automatic the quality download declines, and the addresses below are the copy the
-        // player streamed. The tallest rendition comes first when there is one (#155).
+        // Reached on Automatic only when no rendition above was usable, and with a chosen
+        // quality that left the save to the story. The tallest rendition comes first (#155).
         if (photos.isEmpty() && VideoDownloads.startStory(aweme, context, VideoDownloads.storyGear(storyVideo))) {
             return true;
         }
@@ -341,6 +366,9 @@ public final class StoryDownloads {
                 } else {
                     savePhotos(app, photoNames, path, photoSnapshot, progress);
                 }
+            } catch (PlayableVideo.Refused refusal) {
+                Logger.printInfo(() -> "The story was left out: " + refusal.getMessage());
+                PlayableVideo.tell(refusal.problem);
             } catch (IOException | RuntimeException exception) {
                 Logger.printException(() -> "Story download failed", exception);
                 Utils.showToastLong(L10n.t("The story couldn't be saved. Try again."));
@@ -389,14 +417,17 @@ public final class StoryDownloads {
         File temp = MediaCache.createTempFile(app, "story-", ".mp4");
         try {
             RemoteMedia.fetch(urls, temp, RemoteMedia.Kind.VIDEO);
+            PlayableVideo.check(temp);
             MediaFileWriter.Saved saved = MediaFileWriter.publishForResult(app, temp,
                     name, "video/mp4", path, true);
-            // The sound keeps to a toast: its banner went up first and the story's, a tick
-            // later, took it down before anyone saw it (refutation review of 3d5395f2).
-            if (audioName != null) saveSound(app, audioName, temp, path);
-            SaveNotice.saved(stamped
-                    ? L10n.f("TikTok only had its watermarked copy of this story, so that copy was saved to %1$s", path)
-                    : L10n.f("Story saved to %1$s", path), saved);
+            // The sound's word goes on the story's banner. Its own banner went up first and the
+            // story's, a tick later, took it down before anyone saw it (refutation review of
+            // 3d5395f2), and its toast came up over the story's banner or went down with it (#299).
+            String sound = audioName == null ? null : saveSound(app, audioName, temp, path);
+            String said = stamped
+                    ? L10n.f("Only a watermarked copy existed. Saved to %1$s", path)
+                    : L10n.f("Story saved to %1$s", path);
+            SaveNotice.savedVideo(sound == null ? said : said + "\n" + sound, saved);
         } finally {
             if (!MediaCache.delete(temp)) Logger.printInfo(() -> "Could not remove story temporary file");
         }
@@ -405,15 +436,19 @@ public final class StoryDownloads {
     /**
      * The sound beside a story that is already published. A sound stopped for space or time is
      * the sound's failure alone: letting it reach the job said the story had failed, and a retry
-     * made a second copy of it. It goes beside the story, in {@code storyPath}.
+     * made a second copy of it. It goes beside the story, in {@code storyPath}. Answers the line
+     * the story's banner adds about it, or null with the switch off.
      */
-    static void saveSound(Context app, String audioName, File source, String storyPath) {
+    static String saveSound(Context app, String audioName, File source, String storyPath) {
+        if (!AudioDownloads.enabled()) return null;
         try {
-            AudioDownloads.write(app, audioName, source, storyPath, false);
+            if (AudioDownloads.write(app, audioName, source, storyPath, false)) {
+                return AudioDownloads.savedLine(storyPath);
+            }
         } catch (MediaBudget.StopException refusal) {
             Logger.printException(() -> "Story sound save stopped", refusal);
-            Utils.showToastLong(L10n.t("The sound couldn't be saved. Try again."));
         }
+        return L10n.t("The sound couldn't be saved. Try again.");
     }
 
     private static void savePhotos(Context app, List<String> names, String path, List<List<String>> photos,

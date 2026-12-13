@@ -82,6 +82,61 @@ public class AutomaticClearDisplayTest {
         }
     }
 
+    /**
+     * #501: with Tap brings the controls back on, a tap on a video the automatic clear hid the
+     * controls of brings them back and keeps TikTok from pausing it, and they hide again after
+     * the delay or TAP_SHOW_MS, whichever is longer. Any other message, the switch off, or a
+     * clear made by hand leaves the tap to TikTok.
+     */
+    @Test public void aTapBringsTheAutomaticallyHiddenControlsBackForAWhile() {
+        Settings.TAP_SHOWS_CLEARED_CONTROLS.save(true);
+        try {
+            List<Boolean> events = new ArrayList<>();
+            List<Boolean> taps = new ArrayList<>();
+            RememberClearDisplayPatch.tapEvent = taps::add;
+            assertFalse("a tap before any clear was taken", RememberClearDisplayPatch.onFeedTap(0));
+
+            RememberClearDisplayPatch.firstFrame("tapped", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1000));
+            assertTrue("the fixture never cleared", RememberClearDisplayPatch.isClearDisplayNow());
+
+            assertFalse("another panel message was taken", RememberClearDisplayPatch.onFeedTap(1));
+            assertTrue("the tap was left to TikTok's pause", RememberClearDisplayPatch.onFeedTap(0));
+            assertEquals(List.of(false), taps);
+            assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+            assertFalse("a second tap on shown controls was taken", RememberClearDisplayPatch.onFeedTap(0));
+
+            // The delay is one second, so the controls stay for TAP_SHOW_MS.
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(
+                    Duration.ofMillis(RememberClearDisplayPatch.TAP_SHOW_MS - 100));
+            assertEquals("the controls hid again before TAP_SHOW_MS", List.of(false), taps);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));
+            assertEquals(List.of(false, true), taps);
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+
+            // A longer delay wins over TAP_SHOW_MS.
+            Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(5000);
+            assertTrue(RememberClearDisplayPatch.onFeedTap(0));
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(4900));
+            assertEquals(List.of(false, true, false), taps);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));
+            assertEquals(List.of(false, true, false, true), taps);
+
+            Settings.TAP_SHOWS_CLEARED_CONTROLS.save(false);
+            assertFalse("the tap was taken with the switch off", RememberClearDisplayPatch.onFeedTap(0));
+            Settings.TAP_SHOWS_CLEARED_CONTROLS.save(true);
+
+            // TikTok's own change makes the state the reader's, so their tap pauses as before.
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 0));
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(true, 0));
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+            assertFalse("a tap on a clear made by hand was taken", RememberClearDisplayPatch.onFeedTap(0));
+            assertEquals(List.of(false, true, false, true), taps);
+        } finally {
+            Settings.TAP_SHOWS_CLEARED_CONTROLS.resetToDefault();
+        }
+    }
+
     /** The feed lock covers the feed like the hold does, and needs the tabs just as much. */
     @Test public void theFeedLockStopsClearDisplayFromClearingTheFeedItCovers() {
         SettingsStatus.blockAuthorEnabled = true;
@@ -147,6 +202,131 @@ public class AutomaticClearDisplayTest {
 
         // This is what the tab strip hide reads, which is why it cannot read the setting.
         assertNotEquals(RememberClearDisplayPatch.isClearDisplayNow(), Settings.CLEAR_DISPLAY.get());
+    }
+
+    /**
+     * #136: Double tap or Long press set to Clear display posts TikTok's own event unmarked, so it
+     * lands as the reader's change: remembered for the next video, the automatic path done with
+     * this one, and a second gesture brings the controls back. Nothing taking it says so.
+     */
+    @Test public void aGestureTogglesClearDisplayAsTheReadersOwnChange() {
+        List<Boolean> posted = new ArrayList<>();
+        RememberClearDisplayPatch.readerPost = clear -> {
+            posted.add(clear);
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(clear, 0));
+        };
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.firstFrame("gesture", () -> true, events::add);
+        assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+        assertEquals(List.of(true), posted);
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+        assertTrue("the reader's clear display wasn't remembered", Settings.CLEAR_DISPLAY.get());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("the automatic path ran again on a video the reader cleared", List.of(false), events);
+
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        events.clear();
+        RememberClearDisplayPatch.firstFrame("next", () -> true, events::add);
+        assertEquals("the next video didn't follow the remembered choice", List.of(true), events);
+
+        assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+        assertEquals(List.of(true, false), posted);
+        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+        assertFalse(Settings.CLEAR_DISPLAY.get());
+
+        RememberClearDisplayPatch.readerPost = clear -> { };
+        assertFalse("a change nothing took was reported as made", RememberClearDisplayPatch.toggleFromGesture());
+        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+    }
+
+    /** #232: with Keep Clear display across videos off, a clear made by hand lasts for its video. */
+    @Test public void withKeepOffAClearByHandEndsWithItsVideo() {
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.save(false);
+        try {
+            RememberClearDisplayPatch.readerPost = clear ->
+                    RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(clear, 0));
+            List<Boolean> events = new ArrayList<>();
+            RememberClearDisplayPatch.firstFrame("cleared", () -> true, events::add);
+            assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+            assertFalse("a clear that isn't kept was saved for later", Settings.CLEAR_DISPLAY.get());
+
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("next", () -> true, events::add);
+            assertEquals("the next video kept the clear", List.of(false), events);
+            assertFalse("the live state still says cleared", RememberClearDisplayPatch.isClearDisplayNow());
+
+            // A clear saved before the switch went off doesn't come back while it's off.
+            Settings.CLEAR_DISPLAY.save(true);
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("older", () -> true, events::add);
+            assertEquals(List.of(), events);
+        } finally {
+            Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.resetToDefault();
+        }
+    }
+
+    /** #232: with Keep off, the bars come back as the swipe starts, and a panel closing over the video leaves its clear. */
+    @Test public void withKeepOffTheSwipeEndsAClearByHand() {
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.save(false);
+        try {
+            RememberClearDisplayPatch.readerPost = clear ->
+                    RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(clear, 0));
+            List<Boolean> events = new ArrayList<>();
+            RememberClearDisplayPatch.firstFrame("cleared", () -> true, events::add);
+            assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+
+            // Focus back on the same video, as TikTok's long press panel closes, keeps it.
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("cleared", () -> true, events::add);
+            assertEquals("closing the panel undid its own Clear display", List.of(), events);
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+
+            // The pager settling on a video without telling its listeners isn't a new one.
+            RememberClearDisplayPatch.onFeedPageSelected(null, 1, false);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+
+            // The pager picking the next video as the swipe lets go.
+            RememberClearDisplayPatch.onFeedPageSelected(null, 1, true);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("the bars waited for the next video's first frame", RememberClearDisplayPatch.isClearDisplayNow());
+            events.clear();
+            RememberClearDisplayPatch.firstFrame("next", () -> true, events::add);
+            assertEquals("the next video was told to leave a clear it never had", List.of(), events);
+
+            // Kept, the clear carries over the swipe as before.
+            Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.save(true);
+            assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+            RememberClearDisplayPatch.onFeedPageSelected(null, 2, true);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("a kept clear ended with the swipe", RememberClearDisplayPatch.isClearDisplayNow());
+            assertTrue("the swipe's exit overwrote the kept choice", Settings.CLEAR_DISPLAY.get());
+        } finally {
+            Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.resetToDefault();
+            Settings.CLEAR_DISPLAY.resetToDefault();
+        }
+    }
+
+    /** #136: like every other clear, a gesture doesn't take the tabs the daily hold needs. */
+    @Test public void aGestureDoesNotClearUnderTheDailyHold() {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(app.morphe.extension.tiktok.wellbeing.SessionBudget.class, "awaitWritesForTests");
+        List<Boolean> posted = new ArrayList<>();
+        RememberClearDisplayPatch.readerPost = clear -> {
+            posted.add(clear);
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(clear, 0));
+        };
+        try {
+            lockTheDay();
+            assertFalse(RememberClearDisplayPatch.toggleFromGesture());
+            assertEquals("a gesture cleared under the hold", List.of(), posted);
+        } finally {
+            unlockTheDay();
+        }
+        assertTrue(RememberClearDisplayPatch.toggleFromGesture());
+        assertEquals(List.of(true), posted);
     }
 
     @Test public void aTapThatLeavesClearDisplayIsReportedToo() {
@@ -413,6 +593,58 @@ public class AutomaticClearDisplayTest {
         }
     }
 
+    /**
+     * On 47.5.3 search opens its video inside the main activity, so the window never changes:
+     * with the controls brought back by hand on a result, backing out and opening the same result
+     * again left it uncleared (S22 2026-10-23, #84). A newly opened page is a new viewer.
+     */
+    @Test public void theSameResultOpenedAgainInTheMainActivityClearsAgain() {
+        SettingsStatus.automaticClearDisplayEnabled = true;
+        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
+        List<Boolean> events = new ArrayList<>();
+        try (var main = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            Object first = new Object();
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailView(first, new android.view.View(main.get()));
+            RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
+            assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailPause(first);
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailDestroyed(first);
+
+            Object second = new Object();
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailView(second, new android.view.View(main.get()));
+            RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("the reopened result stayed uncleared", RememberClearDisplayPatch.isClearDisplayNow());
+        }
+    }
+
+    /** The same page coming back, its view made again or not, keeps the controls brought back. */
+    @Test public void theSamePageComingBackKeepsItsRestoredControls() {
+        SettingsStatus.automaticClearDisplayEnabled = true;
+        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
+        List<Boolean> events = new ArrayList<>();
+        try (var main = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            Object page = new Object();
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailView(page, new android.view.View(main.get()));
+            RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
+
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailPause(page);
+            RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("back without a new view, the restore was undone", RememberClearDisplayPatch.isClearDisplayNow());
+
+            app.morphe.extension.tiktok.blockauthor.FeedVisibility.onDetailView(page, new android.view.View(main.get()));
+            RememberClearDisplayPatch.firstFrame("result", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("back with its view made again, the restore was undone", RememberClearDisplayPatch.isClearDisplayNow());
+        }
+    }
+
     /** A page whose post never plays (a photo post reports nothing) gets its controls back soon. */
     @Test public void aPageThatNeverPlaysGetsItsControlsBackAfterItsLimit() {
         SettingsStatus.automaticClearDisplayEnabled = true;
@@ -422,6 +654,41 @@ public class AutomaticClearDisplayTest {
         assertTrue(RememberClearDisplayPatch.isCarryingClear());
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
         assertFalse("the page's controls stayed away", RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /**
+     * Backing out of a cleared video page posts no exit, so the live state still says cleared as
+     * the next page opens, and TikTok's top bar showed over its first frames (Favorites, S22
+     * 2026-10-27, #84). The new page counts as uncleared until a clear lands on it, it goes, or
+     * its limit passes.
+     */
+    @Test public void aPageOpenedAfterAClearedOneIsUnclearedUntilItsOwnClearLands() {
+        SettingsStatus.automaticClearDisplayEnabled = true;
+        Settings.AUTOMATIC_CLEAR_DISPLAY_DELAY.save(0);
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.firstFrame("liked", () -> true, events::add);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+        assertFalse(RememberClearDisplayPatch.isPageUncleared());
+
+        try (var page = Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            RememberClearDisplayPatch.onPageOpened(page.get());
+            assertTrue("the last page's clear stood in for this one's",
+                    RememberClearDisplayPatch.isPageUncleared());
+            assertTrue(RememberClearDisplayPatch.isCarryingClear());
+            RememberClearDisplayPatch.firstFrame("favorite", () -> true, events::add);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+            assertFalse("its own clear landed", RememberClearDisplayPatch.isPageUncleared());
+
+            RememberClearDisplayPatch.onPageOpened(page.get());
+            RememberClearDisplayPatch.onPageLeft(page.get());
+            assertFalse("the page went", RememberClearDisplayPatch.isPageUncleared());
+        }
+        RememberClearDisplayPatch.onPageOpened(null);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+        assertFalse("a page that never clears keeps its top bar after the limit",
+                RememberClearDisplayPatch.isPageUncleared());
     }
 
     /** With a delay the controls show first anyway, so a new page carries nothing. */
@@ -518,11 +785,18 @@ public class AutomaticClearDisplayTest {
             RememberClearDisplayPatch.firstFrame("first", () -> true, value -> true);
             assertTrue(RememberClearDisplayPatch.isCarryingClear());
 
-            // A first video TikTok wouldn't clear ends it.
+            // A first video whose clear TikTok's panel turned down carries while progress asks
+            // again, turned down again included, and ends PAGE_LIMIT_MS after the first refusal.
             RememberClearDisplayPatch.resetForTests();
             assertTrue(RememberClearDisplayPatch.isCarryingClear());
             RememberClearDisplayPatch.firstFrame("refused", () -> true, value -> false);
-            assertFalse(RememberClearDisplayPatch.isCarryingClear());
+            assertTrue("the controls showed before the retry", RememberClearDisplayPatch.isCarryingClear());
+            RememberClearDisplayPatch.firstFrame("refused", () -> true, value -> false);
+            assertTrue("a retry turned down showed the controls before the limit",
+                    RememberClearDisplayPatch.isCarryingClear());
+            Shadows.shadowOf(Looper.getMainLooper())
+                    .idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+            assertFalse("a video TikTok won't clear kept its controls away", RememberClearDisplayPatch.isCarryingClear());
 
             // So does a LIVE preview or an ad, which TikTok never clears.
             RememberClearDisplayPatch.resetForTests();
@@ -879,6 +1153,326 @@ public class AutomaticClearDisplayTest {
         assertEquals(3, events.size());
     }
 
+    /**
+     * At a cold start the first frame beats TikTok's clear-mode panel, which turns a remembered
+     * clear down. Playback progress asks again, so the first video clears like the rest, and a
+     * reader who brings the controls back in the meantime is not overruled.
+     */
+    @Test public void aRememberedClearThePanelTurnedDownLandsOnProgress() {
+        for (boolean handBack : new boolean[] {false, true}) {
+            RememberClearDisplayPatch.resetForTests();
+            Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+            Settings.CLEAR_DISPLAY.save(true);
+            Object controller = new Object();
+            org.robolectric.util.ReflectionHelpers.setStaticField(RememberClearDisplayPatch.class,
+                    "currentController", new java.lang.ref.WeakReference<>(controller));
+            java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
+            List<Boolean> events = new ArrayList<>();
+            RememberClearDisplayPatch.firstFrame("first", () -> true, value -> {
+                events.add(value);
+                return ready.get();
+            });
+            assertEquals(List.of(true), events);
+            assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+            assertTrue("the controls showed before progress asked again",
+                    RememberClearDisplayPatch.isCarryingClear());
+            ready.set(true);
+
+            RememberClearDisplayPatch.onPlaybackProgress(controller, "other");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("another video's progress asked again", List.of(true), events);
+            assertTrue(RememberClearDisplayPatch.isCarryingClear());
+
+            if (handBack) {
+                RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 2));
+                assertFalse("the controls brought back stayed away", RememberClearDisplayPatch.isCarryingClear());
+                // isCarryingClear also reads the saved choice, which the hand-back cleared.
+                assertFalse("the carry outlived the controls brought back", (Boolean)
+                        org.robolectric.util.ReflectionHelpers.getStaticField(RememberClearDisplayPatch.class, "carrying"));
+            }
+            RememberClearDisplayPatch.onPlaybackProgress(controller, "first");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(handBack ? List.of(true) : List.of(true, true), events);
+            assertEquals(!handBack, RememberClearDisplayPatch.isClearDisplayNow());
+            assertEquals(!handBack, RememberClearDisplayPatch.isCarryingClear());
+
+            RememberClearDisplayPatch.onPlaybackProgress(controller, "first");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("nothing left to ask for", handBack ? 1 : 2, events.size());
+        }
+    }
+
+    /**
+     * A cold start's first frame can come before the window has focus, and the panel turns the
+     * remembered clear down then too. The controls showed for most of a second until focus asked
+     * again (S22, 2026-11-11), so the clear carries over that gap. The panel then turned down four
+     * more asks, focus's and progress's, before one landed about 0.9 s in, so a retry turned down
+     * keeps the carry. PAGE_LIMIT_MS after the first refusal, a clear never taken lets the
+     * controls back, and asking again on that video doesn't hide them again.
+     */
+    @Test public void aRememberedClearTurnedDownBeforeFocusCarriesUntilFocusAsksAgain() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        RememberClearDisplayPatch.firstFrame("alone", () -> false, value -> false);
+        assertTrue(RememberClearDisplayPatch.isCarryingClear());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+        assertFalse("a clear never asked for again kept the controls away",
+                RememberClearDisplayPatch.isCarryingClear());
+
+        for (boolean takes : new boolean[] {true, false}) {
+            RememberClearDisplayPatch.resetForTests();
+            Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+            Settings.CLEAR_DISPLAY.save(true);
+            java.util.concurrent.atomic.AtomicBoolean focused = new java.util.concurrent.atomic.AtomicBoolean();
+            List<Boolean> events = new ArrayList<>();
+            // Takes the third ask, the way the S22's panel took a later one at a cold start.
+            RememberClearDisplayPatch.ClearEvent panel = value -> {
+                events.add(value);
+                return takes && events.size() >= 3;
+            };
+            RememberClearDisplayPatch.firstFrame("first", focused::get, panel);
+            // The same video's first frame again before focus, as a player rebinds, is a retry.
+            RememberClearDisplayPatch.firstFrame("first", focused::get, panel);
+            assertEquals(List.of(true, true), events);
+            assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+            assertTrue("the controls showed while the window had no focus",
+                    RememberClearDisplayPatch.isCarryingClear());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS - 1500));
+            assertTrue(RememberClearDisplayPatch.isCarryingClear());
+            // Focus lost as the window settles asks nothing and ends nothing.
+            RememberClearDisplayPatch.cancel();
+            assertTrue(RememberClearDisplayPatch.isCarryingClear());
+
+            focused.set(true);
+            RememberClearDisplayPatch.firstFrame("first", focused::get, panel);
+            assertEquals(List.of(true, true, true), events);
+            assertEquals(takes, RememberClearDisplayPatch.isClearDisplayNow());
+            assertTrue(takes ? "focus asking again dropped the carry of a clear that landed"
+                    : "turned down again as focus asked, the controls showed before the limit",
+                    RememberClearDisplayPatch.isCarryingClear());
+
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1500));
+            assertEquals(takes ? "a clear that landed lost its carry" : "a retry turned down started the limit over",
+                    takes, RememberClearDisplayPatch.isCarryingClear());
+
+            // Focus coming back after the limit, as a dialog closes, asks again on the same video.
+            RememberClearDisplayPatch.cancel();
+            RememberClearDisplayPatch.firstFrame("first", focused::get, panel);
+            assertEquals(takes ? "a clear that landed lost its carry as focus came back"
+                    : "asked again after the limit, the controls went away with nothing taken",
+                    takes, RememberClearDisplayPatch.isCarryingClear());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+            assertEquals(takes, RememberClearDisplayPatch.isCarryingClear());
+        }
+    }
+
+    /** TikTok's own exit during a turned-down carry ends it, and a later refused ask doesn't bring it back. */
+    @Test public void tikToksOwnExitEndsATurnedDownCarryForGood() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        RememberClearDisplayPatch.firstFrame("first", () -> true, value -> false);
+        assertTrue(RememberClearDisplayPatch.isCarryingClear());
+        // OTHER_EXIT (6), as the share panel opens: TikTok's exit, not the reader's choice.
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 6));
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+        RememberClearDisplayPatch.firstFrame("first", () -> true, value -> false);
+        assertFalse("a refused ask after TikTok's own exit hid the controls again",
+                RememberClearDisplayPatch.isCarryingClear());
+
+        // Turned down before focus, so nothing waits on progress and focus's ask reads as a first try.
+        RememberClearDisplayPatch.firstFrame("second", () -> false, value -> false);
+        assertTrue(RememberClearDisplayPatch.isCarryingClear());
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 6));
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+        RememberClearDisplayPatch.firstFrame("second", () -> true, value -> false);
+        assertFalse("focus asking after TikTok's own exit hid the controls again",
+                RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /** The limit lets the controls back, but progress keeps asking, so a clear taken after it still lands. */
+    @Test public void aRememberedClearTakenAfterTheLimitStillLands() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        Object controller = new Object();
+        org.robolectric.util.ReflectionHelpers.setStaticField(RememberClearDisplayPatch.class,
+                "currentController", new java.lang.ref.WeakReference<>(controller));
+        java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.ClearEvent panel = value -> {
+            events.add(value);
+            return ready.get();
+        };
+        RememberClearDisplayPatch.firstFrame("late", () -> true, panel);
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "late");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of(true, true), events);
+        assertTrue(RememberClearDisplayPatch.isCarryingClear());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+
+        ready.set(true);
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "late");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("progress stopped asking at the limit", 3, events.size());
+        assertTrue("a clear the panel took after the limit didn't land", RememberClearDisplayPatch.isClearDisplayNow());
+
+        // Landed, the limit is behind it: TikTok's own exit and a refused ask carry again.
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 6));
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+        ready.set(false);
+        RememberClearDisplayPatch.firstFrame("late", () -> true, panel);
+        assertTrue("the limit from before the clear landed kept the next refused ask from carrying",
+                RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /** Past the limit a panel that never takes the clear is asked once a second, not on every tick. */
+    @Test public void pastTheLimitProgressAsksAtMostOncePerInterval() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        Object controller = new Object();
+        org.robolectric.util.ReflectionHelpers.setStaticField(RememberClearDisplayPatch.class,
+                "currentController", new java.lang.ref.WeakReference<>(controller));
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.ClearEvent panel = value -> {
+            events.add(value);
+            return false;
+        };
+        RememberClearDisplayPatch.firstFrame("never", () -> true, panel);
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "never");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "never");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("before the limit every tick asks", 3, events.size());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+
+        for (int tick = 0; tick < 3; tick++) {
+            RememberClearDisplayPatch.onPlaybackProgress(controller, "never");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertEquals("three ticks in a row past the limit asked more than once", 4, events.size());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.LATE_ASK_MS));
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "never");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a second later, progress stopped asking", 5, events.size());
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /**
+     * An exit heard off the main thread ends the carry it was heard on. Swiped away and back
+     * before it ran, the video's new carry isn't that one.
+     */
+    @Test public void anExitHeardOffTheMainThreadLeavesALaterVisitsCarryAlone() throws Exception {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        RememberClearDisplayPatch.firstFrame("one", () -> true, value -> false);
+        assertTrue(RememberClearDisplayPatch.isCarryingClear());
+        Thread exit = new Thread(() -> RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 6)));
+        exit.start();
+        exit.join();
+
+        RememberClearDisplayPatch.firstFrame("two", () -> true, value -> false);
+        RememberClearDisplayPatch.firstFrame("one", () -> true, value -> false);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("an exit from an earlier visit ended the carry of the video's next one",
+                RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /** The limit stays with the video it ran out on: the next video, and the first one again, carry. */
+    @Test public void aTurnedDownLimitStaysWithItsVideo() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        RememberClearDisplayPatch.firstFrame("one", () -> true, value -> false);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RememberClearDisplayPatch.PAGE_LIMIT_MS));
+        assertFalse(RememberClearDisplayPatch.isCarryingClear());
+        RememberClearDisplayPatch.firstFrame("one", () -> true, value -> false);
+        assertFalse("asked again on the same video after its limit, the controls went away again",
+                RememberClearDisplayPatch.isCarryingClear());
+
+        RememberClearDisplayPatch.firstFrame("two", () -> true, value -> false);
+        assertTrue("the next video's turned-down clear didn't carry", RememberClearDisplayPatch.isCarryingClear());
+        RememberClearDisplayPatch.firstFrame("one", () -> true, value -> false);
+        assertTrue("back on the first video, its turned-down clear didn't carry",
+                RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /** TikTok's own exit from a clear that landed doesn't keep the next turned-down ask from carrying. */
+    @Test public void anExitFromALandedClearLeavesTheNextCarryAlone() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        java.util.concurrent.atomic.AtomicBoolean takes = new java.util.concurrent.atomic.AtomicBoolean(true);
+        RememberClearDisplayPatch.firstFrame("shared", () -> true, value -> takes.get());
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+        // OTHER_EXIT (6), as the share panel opens over the clear that landed.
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 6));
+        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+
+        takes.set(false);
+        RememberClearDisplayPatch.firstFrame("shared", () -> true, value -> takes.get());
+        assertTrue("a refused ask after the landed clear's exit showed the controls",
+                RememberClearDisplayPatch.isCarryingClear());
+    }
+
+    /**
+     * A video that's already clear turns the same clear down, the panel having nothing to do, as
+     * focus coming back asks again. Taken for a panel not ready, every progress tick asked too,
+     * and the first one after TikTok's own Back exit put the clear back.
+     */
+    @Test public void aFocusReturnOnAClearVideoLeavesProgressAlone() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        Object controller = new Object();
+        org.robolectric.util.ReflectionHelpers.setStaticField(RememberClearDisplayPatch.class,
+                "currentController", new java.lang.ref.WeakReference<>(controller));
+        java.util.concurrent.atomic.AtomicBoolean panelHasWork = new java.util.concurrent.atomic.AtomicBoolean(true);
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.ClearEvent panel = value -> {
+            events.add(value);
+            return panelHasWork.getAndSet(false);
+        };
+        RememberClearDisplayPatch.firstFrame("first", () -> true, panel);
+        assertTrue(RememberClearDisplayPatch.isClearDisplayNow());
+        RememberClearDisplayPatch.firstFrame("first", () -> true, panel);
+        assertEquals(List.of(true, true), events);
+
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "first");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("progress asked a clear video", 2, events.size());
+
+        RememberClearDisplayPatch.rememberClearDisplayEvent(new Event(false, 12));
+        assertFalse(RememberClearDisplayPatch.isClearDisplayNow());
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "first");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("progress undid TikTok's Back exit", 2, events.size());
+    }
+
+    /** Under a dialog the first frame can't land. Focus coming back asks, not every progress tick. */
+    @Test public void aRememberedClearWithNoFocusLeavesProgressAlone() {
+        RememberClearDisplayPatch.resetForTests();
+        Settings.AUTOMATIC_CLEAR_DISPLAY.save(false);
+        Settings.CLEAR_DISPLAY.save(true);
+        Object controller = new Object();
+        org.robolectric.util.ReflectionHelpers.setStaticField(RememberClearDisplayPatch.class,
+                "currentController", new java.lang.ref.WeakReference<>(controller));
+        List<Boolean> events = new ArrayList<>();
+        RememberClearDisplayPatch.firstFrame("first", () -> false, value -> {
+            events.add(value);
+            return false;
+        });
+        assertEquals(List.of(true), events);
+
+        RememberClearDisplayPatch.onPlaybackProgress(controller, "first");
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("progress asked under a dialog", 1, events.size());
+    }
+
     @Test public void canceledOrManualOrDisabledEntryNeverRetriesFromQueuedProgress() {
         for (int stop = 0; stop < 4; stop++) {
             RememberClearDisplayPatch.resetForTests();
@@ -1048,7 +1642,8 @@ public class AutomaticClearDisplayTest {
             int heading = titles.indexOf("Clear display");
             assertTrue(titles.toString(), heading >= 0);
             assertEquals(List.of("Clear display", "Automatic Clear display", "Clear display delay",
-                    "Hide the Clear display controls"), titles.subList(heading, heading + 4));
+                    "Fade the controls out", "Tap brings the controls back", "Hide the Clear display controls"),
+                    titles.subList(heading, heading + 6));
             assertEquals(1, titles.stream().filter("Hide the Clear display controls"::equals).count());
 
             // The row belongs to the overlay patch, so a bundle without the automatic one still

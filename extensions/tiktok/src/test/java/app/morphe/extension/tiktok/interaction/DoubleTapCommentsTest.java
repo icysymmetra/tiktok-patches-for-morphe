@@ -30,6 +30,7 @@ import com.ss.android.ugc.aweme.common.widget.VerticalViewPager;
 import com.ss.android.ugc.aweme.feed.assem.ability.IVideoCommentAbility;
 import com.ss.android.ugc.feed.platform.cell.ability.VideoDiggAssemAbility;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.After;
@@ -98,6 +99,8 @@ public class DoubleTapCommentsTest {
 
     private android.app.Activity activity;
     private FrameLayout root;
+    /** Native cells own their assems and bound models while the views are alive. */
+    private final List<Object> cellBindings = new ArrayList<>();
 
     @Before public void setUp() {
         var controller = Robolectric.buildActivity(android.app.Activity.class).setup().visible();
@@ -203,12 +206,14 @@ public class DoubleTapCommentsTest {
     }
 
     /** Registers the comment button of the pager's cell at this index, as TikTok's assem does. */
-    private static CommentAssem assem(VerticalViewPager pager, int index, String id) {
+    private CommentAssem assem(VerticalViewPager pager, int index, String id) {
         return assem(pager, index, new GestureActionsTest.Clip(id));
     }
 
-    private static CommentAssem assem(VerticalViewPager pager, int index, GestureActionsTest.Clip clip) {
+    private CommentAssem assem(VerticalViewPager pager, int index, GestureActionsTest.Clip clip) {
         CommentAssem assem = new CommentAssem();
+        cellBindings.add(assem);
+        cellBindings.add(clip);
         View button = rail(pager, index).getChildAt(0);
         GestureActions.registerCommentView(assem, button);
         GestureActions.bindCommentView(assem, new Params(clip));
@@ -544,6 +549,9 @@ public class DoubleTapCommentsTest {
         playing(new GestureActionsTest.Clip("one"));
         Settings.EDGE_SEEK.save(true);
         Settings.EDGE_SEEK_SECONDS.save(5);
+        // The real cell keeps its binding alive even when another allocation triggers GC.
+        System.gc();
+        System.runFinalization();
         try {
             ShadowToast.reset();
             assertTrue(GestureActions.onLongPress(activity.getResources().getDisplayMetrics().widthPixels * 0.9f));
@@ -616,6 +624,61 @@ public class DoubleTapCommentsTest {
         assertEquals("MG0", like.getName());
         assertEquals(0, like.getParameterTypes().length);
         assertEquals(void.class, like.getReturnType());
+    }
+
+    /**
+     * #248: Like or unlike presses the heart's own click, the toggle, on the video on screen and
+     * not the one the player still names. Each double tap is one press, so a second one takes
+     * the like back off, and the long press like is never used for it.
+     */
+    @Test public void aDoubleTapSetToLikeOrUnlikeClicksTheHeartOnScreenOncePerTap() {
+        VerticalViewPager pager = feed(root, "one", "two");
+        assem(pager, 0, "one");
+        assem(pager, 1, "two");
+        HeartAssem before = heart(pager, 0);
+        HeartAssem onScreen = heart(pager, 1);
+        layOut(root);
+        pager.scrollTo(0, PAGE_HEIGHT);
+        playing(new GestureActionsTest.Clip("one"));
+        Settings.DOUBLE_TAP_ACTION.save("like_toggle");
+        ShadowToast.reset();
+        try {
+            assertTrue("the tap is Metra's, not TikTok's like", GestureActions.onDoubleTap());
+            assertEquals(1, onScreen.clicks);
+            assertTrue(GestureActions.onDoubleTap());
+            assertEquals("a second double tap is a second click", 2, onScreen.clicks);
+        } finally {
+            Settings.DOUBLE_TAP_ACTION.resetToDefault();
+        }
+        assertEquals(0, before.clicks);
+        assertEquals("never the like-only press", 0, onScreen.likes);
+        assertEquals(0, ShadowToast.shownToastCount());
+    }
+
+    @Test public void theHeartsClickIsChosenByShape() {
+        java.lang.reflect.Method click = GestureActions.heartClick(new HeartAssem());
+
+        assertNotNull(click);
+        assertEquals("Dw0", click.getName());
+        assertNull(GestureActions.heartClick(new BareAssem()));
+    }
+
+    @Test public void likeOrUnlikeOnALiveOrAnAdPressesNothing() {
+        VerticalViewPager pager = feed(root, "one", "live");
+        assem(pager, 0, "one");
+        HeartAssem before = heart(pager, 0);
+        layOut(root);
+        pager.scrollTo(0, PAGE_HEIGHT);
+        playing(new GestureActionsTest.Clip("one"));
+        Settings.DOUBLE_TAP_ACTION.save("like_toggle");
+        ShadowToast.reset();
+        try {
+            assertTrue(GestureActions.onDoubleTap());
+        } finally {
+            Settings.DOUBLE_TAP_ACTION.resetToDefault();
+        }
+        assertEquals(0, before.clicks);
+        assertEquals(L10n.t("Likes aren't available for this video"), ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void aBuildWithoutTheHeartsAbilityLikesNothingAndSaysSo() {

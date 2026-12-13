@@ -33,7 +33,7 @@ class AppCompatibilitiesMatchFixturesTest {
 
     @Test
     fun `the bundle verifier rejects each omitted host and version lookalikes`() {
-        val versions = AppCompatibilities.tiktok().single().targets.map { checkNotNull(it.version) }
+        val versions = AppCompatibilities.declared().flatMap { it.targets }.map { checkNotNull(it.version) }
         BundleVerifier.requireTargetDescription("TikTok " + versions.joinToString(", "))
         for (missing in versions) {
             val others = versions.filter { it != missing }.joinToString(", ")
@@ -64,14 +64,9 @@ class AppCompatibilitiesMatchFixturesTest {
     @Test
     fun `each declared target carries the version code of its vendor build`() {
         val targets = AppCompatibilities.tiktok().single().targets
-        val expected = mapOf("47.4.3" to AppCompatibilities.TIKTOK_4743_VERSION_CODE)
+        val expected = mapOf("48.1.3" to AppCompatibilities.TIKTOK_4813_VERSION_CODE)
         assertEquals("declared versions", expected.keys, targets.map { it.version }.toSet())
-        assertEquals("declared TikTok codes", expected.values.toSet(), AppCompatibilities.TIKTOK_VERSION_CODES)
-        assertEquals(
-            "the codes the Play Store patch accepts",
-            expected.values.toSet(),
-            AppCompatibilities.DECLARED_VERSION_CODES,
-        )
+        assertEquals("the codes the Play Store patch accepts", expected.values.toSet(), AppCompatibilities.TIKTOK_VERSION_CODES)
         for (target in targets) {
             val version = checkNotNull(target.version)
             val codes = checkNotNull(target.versionCodes) { "the $version target declares no version codes" }
@@ -87,23 +82,6 @@ class AppCompatibilitiesMatchFixturesTest {
                 ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest),
             )
         }
-    }
-
-    /**
-     * PineDrama (#156) is declared at its own newest build under its own key. Its 47.1.4 is built
-     * from TikTok's 47.1.4 code and carries that build's version code.
-     */
-    @Test
-    fun `the retained PineDrama reference helper does not expand Metra catalog targets`() {
-        val pineDrama = AppCompatibilities.pineDrama().single()
-        assertEquals("com.ss.android.ttmd.video", pineDrama.packageName)
-        assertEquals(setOf(AppCompatibilities.PINEDRAMA_SIGNER_SHA256), pineDrama.signatures)
-        assertEquals(
-            "PineDrama's targets",
-            listOf("47.1.4" to setOf(2024701040)),
-            pineDrama.targets.map { it.version to it.versionCodes?.values?.toSet() },
-        )
-        assertEquals(listOf("TikTok"), AppCompatibilities.tiktokAndPineDrama().map { it.name })
     }
 
     /** Every APK a fixture holds: itself, or each split inside an .apkm, copied out to a temp file. */

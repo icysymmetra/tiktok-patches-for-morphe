@@ -119,6 +119,11 @@ public final class StoryShareSave {
         return true;
     }
 
+    /** {@link #click} for a click that takes the share package before the context (48.1.3). */
+    public static boolean clickPackageFirst(Object action, Object sharePackage, Context context) {
+        return click(action, context);
+    }
+
     /** The story an action built here was built for, or null. */
     static Object storyOf(Object action) {
         if (action == null) return null;

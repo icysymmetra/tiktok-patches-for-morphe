@@ -4,9 +4,14 @@
  */
 package app.morphe.extension.tiktok.profile;
 
+import android.net.Uri;
+import androidx.annotation.Nullable;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.settings.Settings;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The switch in front of TikTok's profile background gate (#80).
@@ -44,7 +49,28 @@ public final class ProfileBackground {
         HookStatus.bound(HOOK_FAMILY, editor ? "editor" : "profile");
         // A profile can't be built before the application context exists, but loading Settings
         // without one throws inside TikTok, so this never assumes it.
-        return Utils.getContext() != null && Settings.PROFILE_BACKGROUND.get();
+        if (Utils.getContext() == null) return false;
+        if (Settings.PROFILE_BACKGROUND.get()) return true;
+        // A cover kept with Local edits on other profiles shows as that profile's banner, which
+        // takes TikTok's profile layout with a background. The editor stays TikTok's call (#549).
+        return !editor && LocalOtherProfiles.anyCoverKept();
+    }
+
+    /**
+     * The first https address of the banner an account set, TikTok's profile background picture,
+     * or null for none, the same rule as the cover's. Read from the model's field, so a cover kept
+     * on this phone, which stands in for the getter, is never taken for the account's own (#549).
+     */
+    @Nullable
+    public static String bannerUrl(@Nullable Object user) {
+        Object urls = Reflect.readField(user, "profileBackgroundImageUrlList");
+        if (!(urls instanceof List)) return null;
+        for (Object url : new ArrayList<>((List<?>) urls)) {
+            if (url instanceof String && "https".equalsIgnoreCase(Uri.parse((String) url).getScheme())) {
+                return (String) url;
+            }
+        }
+        return null;
     }
 
     /** The allow-list value TikTok read for the signed-in account, as the profile requests send it. */

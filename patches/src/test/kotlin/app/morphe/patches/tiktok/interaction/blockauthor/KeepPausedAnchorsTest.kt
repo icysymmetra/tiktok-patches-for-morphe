@@ -1,6 +1,9 @@
 package app.morphe.patches.tiktok.interaction.blockauthor
 
 import app.morphe.Fixtures
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tiktok.interaction.cleardisplay.FeedTapMessageFingerprint
+import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.takes
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -9,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -54,6 +58,60 @@ class KeepPausedAnchorsTest {
         }
     }
 
+    /**
+     * Back from a picture opened in the comments, TikTok starts the video through the player
+     * manager's own resume (#616), so Keep paused asks there too, ahead of the session hold's
+     * switch guard on the same method. The reader's tap reaches that resume from the feed panel's
+     * handleMsg, which KeepPaused.readerResumed knows by its package and name.
+     */
+    @Test
+    fun `the manager's resume asks Keep paused first and keeps the hold's guard and TikTok's body behind it`() {
+        for (apk in Fixtures.apks()) {
+            val build = Build(apk)
+            val pauseVideo = build.byType.getValue(PLAYER_CONTROLLER).methods
+                .single { it.name == "pauseVideo" && it.parameterTypes.isEmpty() }
+            val toggle = build.byType.getValue(FEED_RECOMMEND_FRAGMENT).methods
+                .single { it.name == "onDispatchKeyEvent" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/KeyEvent;") }
+            val members = resolveNativePlaybackMembers(pauseVideo, toggle) { build.byType[it]?.methods }
+            val resume = build.byType.getValue(members.implementation).methods.implementationResume(members)
+            val before = resume.implementation!!.instructions.toList()
+
+            val hooked = MutableMethod(resume)
+            hooked.guardAtEntry(
+                "Block author",
+                "invoke-static/range { p0 .. p0 }, Lapp/morphe/extension/tiktok/wellbeing/SessionPlaybackHold;->refuseResume(Ljava/lang/Object;)Z",
+                "return-void",
+            )
+            hooked.guardKeepPausedResume()
+            val after = hooked.implementation!!.instructions.toList()
+
+            val guard = listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID, Opcode.NOP)
+            assertEquals("${apk.name}: Keep paused's guard, then the hold's", guard + guard, after.take(10).map { it.opcode })
+            val asked = after[0].call()!!
+            assertEquals("Lapp/morphe/extension/tiktok/playback/KeepPaused;", asked.definingClass)
+            assertEquals("refuseResume", asked.name)
+            assertEquals(listOf("Ljava/lang/Object;"), asked.parameterTypes.map(CharSequence::toString))
+            assertEquals("Z", asked.returnType)
+            val manager = after[0] as RegisterRangeInstruction
+            assertEquals("${apk.name}: the manager is p0", hooked.implementation!!.registerCount - 1, manager.startRegister)
+            assertEquals(1, manager.registerCount)
+            assertEquals("${apk.name}: the answer lands in v0", 0, (after[1] as OneRegisterInstruction).registerA)
+            assertEquals("Lapp/morphe/extension/tiktok/wellbeing/SessionPlaybackHold;", after[5].call()!!.definingClass)
+            assertEquals("${apk.name}: TikTok's own resume", before.kinds(), after.drop(10).kinds())
+
+            val tap = build.methods.filter { (classDef, method) -> FeedTapMessageFingerprint.takes(method, classDef) }.toList()
+            assertEquals("${apk.name}: the feed panel's tap message", 1, tap.size)
+            val (panel, handler) = tap.single()
+            assertTrue("${apk.name}: ${panel.type} is out of the package readerResumed knows",
+                panel.type.startsWith("Lcom/ss/android/ugc/aweme/feed/panel/"))
+            assertEquals("handleMsg", handler.name)
+        }
+    }
+
+    /** Opcodes without the payload alignment nops, with a widened goto read as the goto it was. */
+    private fun List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>.kinds() =
+        map { it.opcode }.filter { it != Opcode.NOP }.map { if (it == Opcode.GOTO_16 || it == Opcode.GOTO_32) Opcode.GOTO else it }
+
     @Test
     fun `the patch asks before the play and answers a refused one as casting does`() {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
@@ -63,6 +121,8 @@ class KeepPausedAnchorsTest {
             source.contains("invoke-static/range { \$aweme .. \$aweme }, Lapp/morphe/extension/tiktok/playback/KeepPaused;->refusePlay(Ljava/lang/Object;)Z"))
         assertTrue("a refused play would still play or answer something else",
             source.contains("if-eqz v0, :play\n                    const-string v0, \"\"\n                    return-object v0"))
+        assertTrue("the manager's resume is not asked (#616)",
+            source.contains("methods.implementationResume(members).guardKeepPausedResume()"))
     }
 
     @Test

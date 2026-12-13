@@ -4,12 +4,10 @@
  */
 package app.morphe.patches.tiktok.captchapopup
 
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -24,7 +22,7 @@ import app.morphe.patches.tiktok.shared.valueIn
  * Every entry point below is named by a class and a method TikTok wrote. What was written here
  * as well is the callback each one hands the request to, and that class is renamed by every
  * build: the browsing callback was `LX/13fZ;` on 46.2.3 and is `LX/12ib;` on 46.8.3, the LIVE one
- * `LX/1Cc3;` and `LX/19Kc;`, the Turing one `LX/13eU;` and `LX/12jk;`. Its own method names have
+ * `LX/1G2t;` and `LX/19KE;`, the Turing one `LX/0mZi;` and `LX/0tTc;`. Its own method names have
  * not moved, so the type comes off the match and only the method name stays written down, checked
  * against the class before anything is assembled against it.
  */
@@ -39,7 +37,9 @@ private object CaptchaPopupFingerprint : Fingerprint(
     definingClass = "/sec/SecApiImpl;",
     name = "popCaptchaV2",
     returnType = "V",
-    strings = listOf("popCaptchaV2 - riskInfo =").map { string(it, StringComparisonType.CONTAINS) },
+    // The whole literal, trailing space included: patcher 2.0 compares a fingerprint string to the
+    // whole loaded string, where 1.x took any string that contained it.
+    strings = listOf("popCaptchaV2 - riskInfo = "),
     custom = { method, _ ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
         parameters.size >= 4 &&
@@ -55,7 +55,7 @@ private object LegacyCaptchaPopupFingerprint : Fingerprint(
     name = "popCaptcha",
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;", "I", "L"),
-    strings = listOf("popCaptcha - errorcode = ").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("popCaptcha - errorcode = "),
 )
 
 private object OecCaptchaPopupFingerprint : Fingerprint(
@@ -88,10 +88,11 @@ private object BdTuringCaptchaPopupFingerprint : Fingerprint(
     ),
 )
 
-/** What each callback is told when its request is dropped, checked before it is called. */
+/**
+ * What each SEC callback is told when its request is dropped, checked before it is called. The
+ * LIVE callback's notice is read off the LIVE host itself ([liveDismissName]).
+ */
 private const val SEC_DISMISS = "LIZJ"
-// LIZIZ until 47.4.3, whose LIVE callback (`LX/1Uei`) dismisses through LIZLLL.
-private const val LIVE_DISMISS = "LIZLLL"
 
 /**
  * The whole `invoke-... {p3 .. p3}, type->name()V`, having checked that the class in this build
@@ -99,11 +100,11 @@ private const val LIVE_DISMISS = "LIZLLL"
  * nothing and fail on a phone.
  *
  * <p>The invoke kind comes from what the callback is rather than being written down beside it.
- * These types change kind between builds: the name `LX/1Cc3;` is the LIVE callback interface on
+ * These types change kind between builds: the name `LX/1G2t;` is the LIVE callback interface on
  * 46.2.3 and an unrelated final class on the two builds since, and invoke-interface against a
  * class is the same class-load failure the name check exists to prevent.
  */
-private fun BytecodePatchContext.dismissCall(type: String, name: String): String {
+private fun dismissCall(type: String, name: String): String {
     return captchaDismissCall(type, name) { classDefByOrNull(it) }
 }
 
@@ -112,7 +113,7 @@ val hideCaptchaPopupsPatch = bytecodePatch(
     name = "Hide CAPTCHA popups",
     description = "Skips the puzzle TikTok shows while you're just browsing. A puzzle right after " +
         "you like, follow, comment or repost still shows, and so do sign-in, SMS and two-step " +
-        "checks. Starts off. Turn it on in Metra settings > Interface, then restart TikTok.",
+        "checks. Starts off. Turn it on in Metra settings > Feed screen, then restart TikTok.",
     default = true,
 ) {
     category("Feed")
@@ -182,7 +183,8 @@ val hideCaptchaPopupsPatch = bytecodePatch(
 
         LiveHostCaptchaPopupFingerprint.method.apply {
             requireLocals("Hide CAPTCHA popups", 1)
-            val dismiss = dismissCall(parameterTypes[2].toString(), LIVE_DISMISS)
+            val callback = parameterTypes[2].toString()
+            val dismiss = dismissCall(callback, liveDismissName(callback))
             guardAtEntry(
                 "popCaptchaV2",
                 "invoke-static/range {p1 .. p2}, $CAPTCHA_GATE_CLASS_DESCRIPTOR->shouldHideCaptchaPopup(Landroid/app/Activity;Ljava/lang/String;)Z",

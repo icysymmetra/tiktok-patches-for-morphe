@@ -42,14 +42,33 @@ final class VideoDownloads {
 
     /**
      * The rendition a download takes: the chosen quality, or on Automatic the highest when
-     * captions need a file of our own; null leaves the save to TikTok. Read from every rendition
+     * captions need a file of our own, or one taller than TikTok's file
+     * ({@link #tallerThanTikToksFile}); null leaves the save to TikTok. Read from every rendition
      * TikTok received ({@link QualitySelector#rawGears}).
      */
     static Object selectedGear(Object video, String quality, boolean withCaptions) {
         Object rates = QualitySelector.rawGears(video);
         if (!(rates instanceof List<?>)) return null;
         if (!"auto".equals(quality)) return QualitySelector.chooseForFile(video, (List<?>) rates, quality);
-        return withCaptions ? QualitySelector.chooseForFile(video, (List<?>) rates, "highest") : null;
+        return withCaptions ? QualitySelector.chooseForFile(video, (List<?>) rates, "highest") : tallerThanTikToksFile(video);
+    }
+
+    /**
+     * The rendition an Automatic save takes in place of TikTok's file: the tallest other players
+     * open, when it's taller than TikTok's. TikTok's clean address is often its 720p H.264 copy
+     * with a 1080p HEVC listed beside it (#240). Null with the watermark kept, since only TikTok's
+     * stamped copy has the mark, when TikTok's height is unknown and the rendition isn't past the
+     * usual 720p (so an unknown file is never swapped for a shorter one), and for split tracks with
+     * no sound to pair, which would turn a save that works into a refusal.
+     */
+    private static Object tallerThanTikToksFile(Object video) {
+        if (!DownloadsPatch.shouldRemoveWatermark()) return null;
+        Object gear = storyGear(video);
+        if (gear == null || !videoAddress(gear)) return null;
+        if (QualitySelector.ownHeight(video) <= 0 && QualitySelector.heightOf(gear) <= QualitySelector.TALL_ENOUGH) return null;
+        boolean dash = Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"));
+        if (dash && !Settings.DOWNLOAD_WITHOUT_SOUND.get() && audioUrls(video, gear).isEmpty()) return null;
+        return gear;
     }
 
     /** With the already-saved check on every video Download is this save's, and so is its cover. */
@@ -95,6 +114,102 @@ final class VideoDownloads {
     }
 
     /**
+     * The best file a story's Automatic save can be made from: the rendition TikTok's story player
+     * streams, or anything better that other players open. Every candidate the story carries is
+     * ranked together, so the result is never shorter than what the player shows when the player's
+     * pick is a codec other players open:
+     *
+     * <ul>
+     *   <li>each gear in the raw rendition list (H.264 or HEVC; ByteVC2 only TikTok decodes),</li>
+     *   <li>the Video's own H.264 and HEVC play addresses,</li>
+     *   <li>the clean download address.</li>
+     * </ul>
+     *
+     * Taller wins, then the larger file at that height (the same story at the same height, so more
+     * bytes are more bits), then the higher listed bitrate. On 47.5.3 the story player can stream
+     * a 1080p HEVC gear while the clean address is a 720p H.264 copy. Null for a DASH story, which
+     * has its own path, for a story with no duration (a photo story whose play address is its
+     * music), or when nothing usable is listed.
+     */
+    static Object storyBest(Object video) {
+        if (video == null) return null;
+        if (Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"))) return null;
+        // A photo story carries its music as the Video's play address and lists no duration.
+        Object duration = Reflect.invoke(video, "getDuration");
+        if (duration instanceof Number && ((Number) duration).intValue() <= 0) return null;
+        List<Object> candidates = new ArrayList<>();
+        Object rates = QualitySelector.rawGears(video);
+        if (rates instanceof List<?>) {
+            for (Object gear : (List<?>) rates) {
+                if (QualitySelector.hasUsableAddress(gear) && QualitySelector.playable(gear)
+                        && videoAddress(gear)) candidates.add(gear);
+            }
+        }
+        for (QualitySelector.SourceGear source : QualitySelector.sources(video)) {
+            if (source.getPlayAddr() != null && QualitySelector.hasUsableAddress(source)
+                    && videoAddress(source)) candidates.add(source);
+        }
+        Object clean = Reflect.property(video, "getDownloadNoWatermarkAddr", "downloadNoWatermarkAddr");
+        if (clean != null) {
+            QualitySelector.SourceGear cleanGear = new QualitySelector.SourceGear("download_no_watermark", clean, 0);
+            if (QualitySelector.hasUsableAddress(cleanGear) && videoAddress(cleanGear)) candidates.add(cleanGear);
+        }
+        Object best = null;
+        for (Object candidate : candidates) {
+            if (best == null || storyBetter(candidate, best)) best = candidate;
+        }
+        if (best != null) {
+            Object chosen = best;
+            Logger.printInfo(() -> "[Story save] " + candidates.size() + " candidates, saving "
+                    + QualitySelector.describe(chosen) + " codec=" + QualitySelector.codec(chosen)
+                    + " size=" + QualitySelector.size(chosen));
+        }
+        return best;
+    }
+
+    /**
+     * Whether a candidate's address is a video file other players open: not an audio track, and
+     * not a ByteVC2 file filed under another name (its key names the codec it holds).
+     */
+    private static boolean videoAddress(Object gear) {
+        Object address = Reflect.property(gear, "getPlayAddr", "playAddr");
+        String key = Reflect.string(address, "getUrlKey", "urlKey");
+        if (key != null && key.contains("bytevc2")) return false;
+        List<String> list = urls(address);
+        String first = list.isEmpty() ? "" : list.get(0);
+        return !first.contains(".mp3") && !first.contains("mime_type=audio");
+    }
+
+    /**
+     * A story's save on Automatic at {@link #storyBest}, with the progress row, details, tags and
+     * the other switches the save honors. False when another quality is set (that save keeps
+     * {@link #start}'s choice), on a photo story, or when no rendition is usable, so the story's
+     * older paths run.
+     */
+    static boolean startStoryBest(Object aweme, Context context) {
+        if (!"auto".equals(Settings.DOWNLOAD_VIDEO_QUALITY.get())) return false;
+        if (Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") != null) return false;
+        if (!OriginalPhotos.sources(aweme).isEmpty()) return false;
+        Object best = storyBest(Reflect.property(aweme, "getVideo", "video"));
+        if (best == null || urls(Reflect.property(best, "getPlayAddr", "playAddr")).isEmpty()) return false;
+        return start(aweme, context, false, best);
+    }
+
+    private static boolean storyBetter(Object candidate, Object current) {
+        int a = QualitySelector.heightOf(candidate), b = QualitySelector.heightOf(current);
+        if (a != b) return a > b;
+        long sizeA = QualitySelector.size(candidate), sizeB = QualitySelector.size(current);
+        if (sizeA != sizeB) return sizeA > sizeB;
+        return gearBitrate(candidate) > gearBitrate(current);
+    }
+
+    private static long gearBitrate(Object gear) {
+        if (gear instanceof QualitySelector.SourceGear) return 0;
+        Object rate = Reflect.property(gear, "getBitRate", "bitRate");
+        return rate instanceof Number ? ((Number) rate).longValue() : 0;
+    }
+
+    /**
      * A story's save at {@link #storyGear}. False, with nothing said, when that rendition can't
      * make a complete file, so the story's own save runs from its addresses instead.
      */
@@ -125,11 +240,11 @@ final class VideoDownloads {
     }
 
     /**
-     * The address an Automatic save of this video fetches: the highest rendition when captions
-     * need a file of our own, otherwise TikTok's file.
+     * The address the picker's Automatic row fetches: the highest rendition when captions need a
+     * file of our own, otherwise TikTok's file, as its label says.
      */
     static Object automaticSource(Object video) {
-        Object gear = selectedGear(video, "auto", !captions(video).isEmpty());
+        Object gear = captions(video).isEmpty() ? null : selectedGear(video, "auto", true);
         return gear != null ? Reflect.property(gear, "getPlayAddr", "playAddr") : automaticAddress(video);
     }
 
@@ -162,13 +277,11 @@ final class VideoDownloads {
         // Photo posts can carry a video model too. Quality, mute and subtitle choices must
         // not intercept their save before OriginalPhotos or TikTok's still/live-photo job.
         if (Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") != null) return false;
-        boolean automatic = "auto".equals(quality);
-        // Automatic with nothing else asked for is TikTok's own download, which already does
-        // the right thing. Taking the sound off is a reason to take it over, but not a reason
-        // to fetch a different file: on Automatic the source stays the one TikTok would have
-        // used and only the sound is left out of it.
-        if (captions.isEmpty() && automatic && !muted && !extras) return false;
-        Object selected = pick == null || pick == AUTOMATIC ? selectedGear(video, quality, !captions.isEmpty()) : pick;
+        // The picker's Automatic row is TikTok's file by name. Off the picker, Automatic with
+        // nothing taller listed and nothing else asked for is TikTok's own download.
+        Object selected = pick == AUTOMATIC
+                ? (captions.isEmpty() ? null : selectedGear(video, quality, true))
+                : pick != null ? pick : selectedGear(video, quality, !captions.isEmpty());
         if (selected == null && captions.isEmpty() && !muted && !extras) return false;
         List<String> selectedUrls = urls(Reflect.property(selected, "getPlayAddr", "playAddr"));
         if (selected == null) {
@@ -184,11 +297,11 @@ final class VideoDownloads {
             // progress row alone is no reason to refuse one TikTok could still have made. After a
             // pick there's no TikTok save left to run.
             if (withDetails || pick != null) {
-                Utils.showToastLong(L10n.t("This video isn't available as a complete file. Try again later."));
+                Utils.showToastLong(L10n.t("No full file for this video. Try again later."));
                 return true;
             }
             Utils.showToastShort(L10n.t(
-                    "This quality isn't available as a complete file, so TikTok's own save runs instead"));
+                    "No full file at this quality, so TikTok saves it"));
             return false;
         }
         String id = Reflect.string(aweme, "getAid", "aid");
@@ -207,7 +320,7 @@ final class VideoDownloads {
             // Working out the name is reflection over TikTok's model, so it can throw. Leaving
             // the id in ACTIVE here would refuse every later attempt on this video in silence.
             Logger.printException(() -> "Could not work out the download name", exception);
-            if (extras) Utils.showToastLong(L10n.t("The video couldn't be saved. Try again, or choose Automatic."));
+            if (extras) Utils.showToastLong(L10n.t("Couldn't save. Try again, or choose Automatic."));
             return extras;
         }
         String audioName = null;
@@ -242,7 +355,7 @@ final class VideoDownloads {
             // A source is needed for a new copy, but a remembered file can still be opened
             // after TikTok stops supplying a download address for this post.
             if (unavailable) {
-                Utils.showToastLong(L10n.t("This video isn't available as a complete file. Try again later."));
+                Utils.showToastLong(L10n.t("No full file for this video. Try again later."));
                 return;
             }
             Utils.showToastShort(L10n.f("Saving video to %1$s", path));
@@ -256,8 +369,10 @@ final class VideoDownloads {
             File[] sound = {null};
             int[] subtitles = {0};
             boolean[] soundSkipped = {false};
+            boolean[] soundSaved = {false};
             boolean[] remembered = {!checkSaved};
             boolean[] stamped = {false};
+            PlayableVideo.Problem[] refused = {null};
             try {
                 SaveProgress.Outcome outcome = progress.run(index -> {
                     if (index == 0) {
@@ -287,6 +402,9 @@ final class VideoDownloads {
                                 separate = false;
                                 stamped[0] = true;
                             }
+                            // Encrypted, or no picture to play (#544): it stays out of the
+                            // gallery, and the temporary files go below.
+                            PlayableVideo.check(picture[0]);
                             File result = picture[0];
                             if (separate && !muted) {
                                 result = temp(app, temporary);
@@ -310,6 +428,10 @@ final class VideoDownloads {
                             if (burnCaption) result = captioned(app, temporary, result, facts, progress);
                             if (!tags.isEmpty()) result = tagged(app, temporary, result, tags);
                             published[0] = MediaFileWriter.publishForResult(app, result, name, "video/mp4", path, true);
+                        } catch (PlayableVideo.Refused refusal) {
+                            refused[0] = refusal.problem;
+                            progress.stop();
+                            throw refusal;
                         } catch (IOException | RuntimeException failure) {
                             progress.stop();
                             throw failure;
@@ -328,20 +450,23 @@ final class VideoDownloads {
                         // The sound is already on disk: the separate stream when the video has
                         // one, otherwise the video itself, which still carries it because the
                         // copy that dropped it went to a different file. Fetching it again would
-                        // download twice. Its word keeps to a toast, so the video's banner below
-                        // isn't taken down.
-                        // The writer says a failure by toast and answers false; the count has
-                        // to know, or a lost sound would read as a save with everything in it.
+                        // download twice. Its word goes on the video's banner below, which a
+                        // banner or toast of its own would be taken down by or come up over.
+                        // The writer answers false for a failure; the count has to know, or a
+                        // lost sound would read as a save with everything in it.
                         if (!AudioDownloads.write(app, audioNameSnapshot, sound[0] == null ? picture[0] : sound[0], path, false)) {
                             soundSkipped[0] = true;
                             throw new IOException("The sound beside the video was not saved");
                         }
+                        soundSaved[0] = true;
                     } else {
                         SubtitleDownloads.saveOne(app, captionSnapshot.get(index - firstSubtitle), published[0].name, path);
                         subtitles[0]++;
                     }
                 });
-                if (published[0] == null && burnCaption && outcome.cancelled > 0
+                if (refused[0] != null) {
+                    PlayableVideo.tell(refused[0]);
+                } else if (published[0] == null && burnCaption && outcome.cancelled > 0
                         && outcome.stop == SaveProgress.Stop.NONE) {
                     // Cancel while the caption was written in, which stops at once and leaves
                     // nothing in the gallery.
@@ -349,25 +474,25 @@ final class VideoDownloads {
                 } else if (published[0] == null) {
                     Utils.showToastLong(outcome.stop == SaveProgress.Stop.SERVER_WAIT
                             ? SaveProgress.message(outcome, "")
-                            : L10n.t("The video couldn't be saved. Try again, or choose Automatic."));
+                            : outcome.stop == SaveProgress.Stop.NETWORK
+                            ? L10n.t("Save stopped when Wi-Fi dropped. Retry on Wi-Fi.")
+                            : L10n.t("Couldn't save. Try again, or choose Automatic."));
                 } else {
                     // The video's own words when everything landed or only a track is missing,
                     // since they name the tracks that came; the count for anything else.
                     String own = subtitleResult(captionSnapshot.size(), subtitles[0], path);
                     if (details != null) own = L10n.f("Video and details saved to %1$s", path);
                     // Said over everything else, since it's not the file that was asked for.
-                    if (stamped[0]) own = L10n.f("The video without the watermark couldn't be fetched, so TikTok's watermarked copy was saved to %1$s. Try again later for the clean copy.", path);
+                    if (stamped[0]) own = L10n.f("No clean copy yet. Saved the watermarked one to %1$s", path);
                     boolean onlyTracks = details == null && outcome.cancelled == 0
                             && outcome.stop == SaveProgress.Stop.NONE && !soundSkipped[0];
                     String said = onlyTracks ? own : SaveProgress.message(outcome, own);
-                    SaveNotice.saved(said, published[0]);
-                    // A count took the banner, so the watermark is said on its own.
-                    if (stamped[0] && !said.equals(own)) Utils.showToastLong(own);
-                    if (!remembered[0]) Utils.showToastLong(L10n.t("The video was saved, but its record couldn't be updated. A later save may make another copy."));
+                    SaveNotice.savedVideo(withNotes(said, own, soundSaved[0] ? AudioDownloads.savedLine(path) : null,
+                            soundSkipped[0], stamped[0], remembered[0]), published[0]);
                 }
             } catch (RuntimeException exception) {
                 Logger.printException(() -> "Selected-quality download failed", exception);
-                Utils.showToastLong(L10n.t("The video couldn't be saved. Try again, or choose Automatic."));
+                Utils.showToastLong(L10n.t("Couldn't save. Try again, or choose Automatic."));
             } finally {
                 for (File file : temporary) if (!MediaCache.delete(file)) Logger.printInfo(() -> "Could not remove video temporary file");
             }
@@ -417,12 +542,29 @@ final class VideoDownloads {
      * What to say once the file is written. Three separate sentences rather than one built
      * from pieces: a translator needs the whole sentence to move the words around inside it.
      */
+    /**
+     * Everything a finished save has to say, on its one banner: what landed, then where the
+     * sound went or that it didn't, a watermarked copy a count left out, and a save the
+     * already-saved check couldn't note. Each was a toast after the banner, which Android queued
+     * behind "Saving" and brought up over the banner, or which the banner took down (#299).
+     */
+    static String withNotes(String said, String own, String soundLine, boolean soundSkipped,
+            boolean stamped, boolean remembered) {
+        StringBuilder text = new StringBuilder(said);
+        if (soundLine != null) text.append('\n').append(soundLine);
+        if (soundSkipped) text.append('\n').append(L10n.t("The sound couldn't be saved. Try again."));
+        // A count took the first line, so the watermark is said on its own.
+        if (stamped && !said.equals(own)) text.append('\n').append(own);
+        if (!remembered) text.append('\n').append(L10n.t("Saved, but a later save may make a second copy"));
+        return text.toString();
+    }
+
     private static String subtitleResult(int wanted, int saved, String path) {
         if (wanted == 0) return L10n.t("Video saved");
         if (saved == wanted) {
             return L10n.f("Video saved with %1$s subtitles in %2$s", saved, path);
         }
-        return L10n.f("Video saved in %1$s, but only %2$s of %3$s subtitles came with it",
+        return L10n.f("Saved in %1$s with %2$s of %3$s subtitles",
                 path, saved, wanted);
     }
 

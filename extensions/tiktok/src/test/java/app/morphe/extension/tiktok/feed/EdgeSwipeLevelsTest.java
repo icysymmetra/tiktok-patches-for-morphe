@@ -670,8 +670,8 @@ public class EdgeSwipeLevelsTest {
         title.setId(0x7f0a1002);
         sheet.addView(title, new FrameLayout.LayoutParams(200, 80));
         content.addView(sheet, new FrameLayout.LayoutParams(500, 700));
-        FeedVisibility.resolveForTests(shown.getPackageName(), "47.4.3:pwm", sheet.getId());
-        FeedVisibility.resolveForTests(shown.getPackageName(), "47.4.3:wla", title.getId());
+        FeedVisibility.resolveForTests(shown.getPackageName(), "48.1.3:q0y", sheet.getId());
+        FeedVisibility.resolveForTests(shown.getPackageName(), "48.1.3:wtx", title.getId());
         sheetOut[0] = sheet;
         return shown;
     }

@@ -12,26 +12,35 @@ import android.text.Layout;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.GlobalLayoutHook;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.interaction.GestureActions;
 import app.morphe.extension.tiktok.navigation.FrontWindow;
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.MissingResourceException;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Puts the country a video was posted from next to the creator's name on the feed, and on a
@@ -54,6 +63,9 @@ public final class AuthorRegion {
      */
     public static final String SEPARATOR = " · ";
 
+    private static final String FIRST_STRONG_ISOLATE = String.valueOf((char) 0x2068);
+    private static final String POP_DIRECTIONAL_ISOLATE = String.valueOf((char) 0x2069);
+
     private static int nameViewId;
     private static int postTimeViewId;
 
@@ -70,6 +82,7 @@ public final class AuthorRegion {
     /** What that text was asked to say, so a name shortened to fit still counts as settled. */
     private static String decoratedHandle;
     private static String decoratedRegion;
+    private static boolean decoratedIsolated;
 
     /** The row's width when the name was cut to fit, or -1 while no cut of ours is showing. */
     private static int fittedRowWidth = -1;
@@ -169,6 +182,7 @@ public final class AuthorRegion {
     private static void stop() {
         LAYOUT_HOOK.detach();
         restore();
+        CaptionLine.clear();
         activityReference = new WeakReference<>(null);
     }
 
@@ -185,6 +199,72 @@ public final class AuthorRegion {
         Utils.runOnMainThread(AuthorRegion::apply);
     }
 
+    /**
+     * The story each creator's row was last bound to, by the row's own view (#572). TikTok's story
+     * viewer shows the feed's row, name and post time alike, and binds it again for every story it
+     * moves to. The player can't say which story is up, since it never names a photo story, so
+     * the row's own bind is what does. Weak both ways: the row and the story are TikTok's.
+     */
+    private static final Map<View, WeakReference<Object>> BOUND_ROWS = new WeakHashMap<>();
+
+    /**
+     * Called as TikTok binds a creator's row, on the feed and in the story viewer, with the row's
+     * component and the VideoItemParams it was handed.
+     */
+    public static void onRowBound(Object row, Object params) {
+        // The viewer binds the row again as it opens, so a switch turned on later still finds it.
+        if (!SettingsStatus.authorRegionEnabled || !Settings.SHOW_AUTHOR_REGION.get()) return;
+        try {
+            Object view = Reflect.property(row, "getContainerView", "containerView");
+            if (!(view instanceof View)) return;
+            Object story = Reflect.property(params, "getAweme", "aweme");
+            Object before;
+            synchronized (BOUND_ROWS) {
+                WeakReference<Object> previous = story == null
+                        ? BOUND_ROWS.remove(view)
+                        : BOUND_ROWS.put((View) view, new WeakReference<>(story));
+                before = previous == null ? null : previous.get();
+            }
+            // A story moved to need not lay the row out again, if its text came back the same.
+            if (before != story) onVideoChanged();
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not read the creator row's story", ex);
+        }
+    }
+
+    /** The story the row holding {@code name} was last bound to, or null. */
+    static Object boundStory(View name) {
+        synchronized (BOUND_ROWS) {
+            for (View at = name; at != null; ) {
+                WeakReference<Object> story = BOUND_ROWS.get(at);
+                if (story != null) return story.get();
+                ViewParent parent = at.getParent();
+                at = parent instanceof View ? (View) parent : null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Puts the country by the creator's name in TikTok's story viewer (#572), read off the story
+     * the row was bound to. Only the country: the handle and the engagement rate stay on the feed.
+     * False when the viewer isn't up or has nothing to show, which leaves the caller to put the
+     * row back.
+     */
+    private static boolean storyRow(Activity activity) {
+        if (!SettingsStatus.authorRegionEnabled || !Settings.SHOW_AUTHOR_REGION.get()
+                || !FeedVisibility.isStoryVisible(activity)) {
+            return false;
+        }
+        TextView name = findName(activity.findViewById(android.R.id.content));
+        if (name == null) return false;
+        String region = shown(region(boundStory(name)));
+        if (region == null) return false;
+        decorate(name, null, region);
+        HookStatus.bound("story country", "story row");
+        return true;
+    }
+
     private static void apply() {
         try {
             Activity activity = activityReference.get();
@@ -198,19 +278,34 @@ public final class AuthorRegion {
             }
 
             if (!FeedVisibility.isOnFeed(activity)) {
-                restore();
+                if (!storyRow(activity)) restore();
                 return;
             }
 
             // Resolving the text first keeps the view tree search off the layout path for
             // every video that has nothing to show.
-            String[] wanted = decoration(CurrentVideoAuthor.getAweme());
-            if (wanted == null) {
+            Object aweme = CurrentVideoAuthor.getAweme();
+            boolean line = CaptionLine.wanted();
+            String[] wanted = decoration(aweme, line);
+            if (wanted == null && !line) {
                 restore();
+                CaptionLine.clear();
                 return;
             }
 
-            decorate(findName(activity.findViewById(android.R.id.content)), wanted[0], wanted[1]);
+            View content = activity.findViewById(android.R.id.content);
+            TextView name = findName(content);
+            if (line && !CaptionLine.show(name, content, lineCountry(aweme))) {
+                // No caption to go under (#410), so the country stays beside the name.
+                wanted = decoration(aweme, false);
+            } else if (!line) {
+                CaptionLine.clear();
+            }
+            if (wanted == null) {
+                restore();
+            } else {
+                decorate(name, wanted[0], wanted[1]);
+            }
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not show the author region", ex);
         }
@@ -291,7 +386,8 @@ public final class AuthorRegion {
         boolean ours = name == decoratedName.get() && current != null && written != null
                 && current.toString().equals(written.toString());
 
-        if (ours && Objects.equals(handle, decoratedHandle) && Objects.equals(region, decoratedRegion)) {
+        if (ours && Objects.equals(handle, decoratedHandle) && Objects.equals(region, decoratedRegion)
+                && decoratedIsolated == (region != null && isolate(name, label(originalName, handle), region))) {
             // Already saying this. Every layout pass lands here, and the first one after the
             // write is when a name TikTok cut short can be fitted. A call before that pass, from
             // a video change posted ahead of it, still sees the width of the name the row had
@@ -307,7 +403,7 @@ public final class AuthorRegion {
         restore();
 
         CharSequence text = name.getText();
-        CharSequence updated = build(text, handle, region);
+        CharSequence updated = build(name, text, handle, region);
         if (text == null || updated == null || updated.toString().equals(text.toString())) {
             return;
         }
@@ -317,6 +413,7 @@ public final class AuthorRegion {
         decoratedText = updated;
         decoratedHandle = handle;
         decoratedRegion = region;
+        decoratedIsolated = region != null && isolate(name, label(text, handle), region);
         name.setText(updated);
         if (hasFixedWidth(name)) {
             // A row with a fixed width takes the new text without a layout pass, so no later pass
@@ -362,16 +459,17 @@ public final class AuthorRegion {
      * since the cut. A row that keeps its width widens the name instead, which counts the same.
      */
     private static void regrow(TextView name, CharSequence original, String handle, String region) {
-        CharSequence whole = build(original, handle, region);
+        CharSequence whole = build(name, original, handle, region);
         CharSequence label = label(original, handle);
         CharSequence shown = name.getText();
         if (whole == null || label == null || region == null || shown == null || fittedRowWidth < 0
                 || whole.toString().equals(shown.toString()) || !(name.getParent() instanceof View)) {
             return;
         }
-        String tail = SEPARATOR + region;
+        boolean isolated = isolate(name, label, region);
+        String tail = tail(region, isolated);
         if (!shown.toString().endsWith(tail)) return;
-        String cutName = shown.subSequence(0, shown.length() - tail.length()).toString();
+        String cutName = shown.subSequence(isolated ? 1 : 0, shown.length() - tail.length()).toString();
         int gaveUp = Math.max(0, fittedRowWidth - ((View) name.getParent()).getWidth());
         float room = name.getWidth() - name.getCompoundPaddingLeft() - name.getCompoundPaddingRight()
                 + gaveUp - name.getPaint().measureText(tail);
@@ -401,14 +499,15 @@ public final class AuthorRegion {
         if (layout == null || layout.getLineCount() != 1 || layout.getEllipsisCount(0) == 0) {
             return null;
         }
-        String tail = SEPARATOR + region;
+        boolean isolated = isolate(name, label, region);
+        String tail = tail(region, isolated);
         float room = name.getWidth() - name.getCompoundPaddingLeft() - name.getCompoundPaddingRight()
                 - name.getPaint().measureText(tail);
         if (room <= 0) {
             return null;
         }
         CharSequence shortened = TextUtils.ellipsize(label, name.getPaint(), room, TextUtils.TruncateAt.END);
-        return shortened.length() == 0 ? null : TextUtils.concat(shortened, tail);
+        return shortened.length() == 0 ? null : join(shortened, tail, isolated);
     }
 
     /**
@@ -416,12 +515,57 @@ public final class AuthorRegion {
      * follows whichever of the two is showing. concat rather than string addition, so a
      * styled name keeps its spans.
      */
-    private static CharSequence build(CharSequence original, String handle, String region) {
+    private static CharSequence build(TextView name, CharSequence original, String handle, String region) {
         CharSequence text = label(original, handle);
         if (text == null) {
             return null;
         }
-        return region == null ? text : TextUtils.concat(text, SEPARATOR + region);
+        if (region == null) return text;
+        boolean isolated = isolate(name, text, region);
+        return join(text, tail(region, isolated), isolated);
+    }
+
+    /** Keep names and suffixes separate, letting their separator follow TikTok's paragraph direction. */
+    private static boolean isolate(TextView name, CharSequence label, String region) {
+        if (hasRtl(label) || hasRtl(region)) return true;
+        switch (name.getTextDirection()) {
+            case View.TEXT_DIRECTION_RTL:
+            case View.TEXT_DIRECTION_FIRST_STRONG_RTL:
+                return true;
+            case View.TEXT_DIRECTION_LOCALE:
+                return TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL;
+            case View.TEXT_DIRECTION_INHERIT:
+            case View.TEXT_DIRECTION_FIRST_STRONG:
+                return name.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            default:
+                return false;
+        }
+    }
+
+    private static boolean hasRtl(CharSequence text) {
+        for (int at = 0; at < text.length();) {
+            int point = Character.codePointAt(text, at);
+            at += Character.charCount(point);
+            byte direction = Character.getDirectionality(point);
+            if (direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                    || direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                    || direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING
+                    || direction == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE || point == 0x2067) return true;
+        }
+        return false;
+    }
+
+    private static String tail(String region, boolean isolated) {
+        String text = SEPARATOR + region;
+        // Country and rate are separate fields. Their own directions keep localized numbers
+        // intact, while the paragraph puts the country nearest the name in either direction.
+        return isolated ? POP_DIRECTIONAL_ISOLATE + SEPARATOR + FIRST_STRONG_ISOLATE
+                + region.replace(SEPARATOR, POP_DIRECTIONAL_ISOLATE + SEPARATOR + FIRST_STRONG_ISOLATE)
+                + POP_DIRECTIONAL_ISOLATE : text;
+    }
+
+    private static CharSequence join(CharSequence label, String tail, boolean isolated) {
+        return isolated ? TextUtils.concat(FIRST_STRONG_ISOLATE, label, tail) : TextUtils.concat(label, tail);
     }
 
     /** The name part of the row: the handle when asked for, otherwise TikTok's own name. */
@@ -438,6 +582,22 @@ public final class AuthorRegion {
         postTimeViewId = postTimeId;
     }
 
+    /** The post time's id, which CaptionLine finds the row's date by. */
+    static int postTimeId() {
+        return postTimeViewId;
+    }
+
+    /**
+     * The country for the line under the caption (#410), named in full, or null when Show where
+     * a video was posted is off or the video has none.
+     */
+    static String lineCountry(Object aweme) {
+        if (!SettingsStatus.authorRegionEnabled || !Settings.SHOW_AUTHOR_REGION.get()) {
+            return null;
+        }
+        return CaptionLine.countryLabel(region(aweme));
+    }
+
     /** The two letter country the current video was posted from, upper case. */
     private static String region(Object aweme) {
         if (aweme == null) {
@@ -449,9 +609,10 @@ public final class AuthorRegion {
             return regionValue;
         }
 
-        regionValue = regionCode(Reflect.string(aweme, "getRegion", "region"));
+        regionValue = countryCode(Reflect.string(aweme, "getRegion", "region"));
         regionAweme = new WeakReference<>(aweme);
-        rememberSeen(handle(aweme), regionValue);
+        Object author = Reflect.property(aweme, "getAuthor", "author");
+        rememberSeen(Reflect.string(author, "getUid", "uid"), handle(aweme), regionValue);
         return regionValue;
     }
 
@@ -487,14 +648,71 @@ public final class AuthorRegion {
         return key.isEmpty() ? null : key.toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * The same countries by account id (#201). A uid never changes spelling or owner, so it
+     * answers for a commenter whose handle is missing or was changed since the video was bound.
+     * Bounded and access ordered like the handle cache, under its own lock.
+     */
+    private static final Map<String, String> SEEN_BY_UID = new LinkedHashMap<String, String>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > MAX_SEEN;
+        }
+    };
+
     public static void rememberSeen(String handle, String region) {
-        String key = handleKey(handle);
-        String code = regionCode(region);
-        if (key == null || code == null) {
+        rememberSeen(null, handle, region);
+    }
+
+    /** Remembers a country under the account's id and its handle, whichever of the two is known. */
+    public static void rememberSeen(String uid, String handle, String region) {
+        String code = countryCode(region);
+        if (code == null) {
             return;
         }
-        synchronized (SEEN_AT_BIND) {
-            SEEN_AT_BIND.put(key, code);
+        String key = handleKey(handle);
+        if (key != null) {
+            synchronized (SEEN_AT_BIND) {
+                SEEN_AT_BIND.put(key, code);
+            }
+        }
+        String id = uid == null ? null : uid.trim();
+        if (id != null && !id.isEmpty()) {
+            synchronized (SEEN_BY_UID) {
+                SEEN_BY_UID.put(id, code);
+            }
+        }
+    }
+
+    /**
+     * What a comment's own account carried, kept for the same person's later comments: the uid
+     * always, the handle only when the feed hasn't already remembered one, so a country the
+     * feed bound is never replaced by a comment's.
+     */
+    public static void learnFromComment(String uid, String handle, String region) {
+        String code = countryCode(region);
+        if (code == null) {
+            return;
+        }
+        String key = handleKey(handle);
+        if (key != null) {
+            synchronized (SEEN_AT_BIND) {
+                if (!SEEN_AT_BIND.containsKey(key)) {
+                    SEEN_AT_BIND.put(key, code);
+                }
+            }
+        }
+        rememberSeen(uid, null, code);
+    }
+
+    /** The country last remembered for this account id, or null. */
+    public static String seenRegionByUid(String uid) {
+        String id = uid == null ? null : uid.trim();
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        synchronized (SEEN_BY_UID) {
+            return SEEN_BY_UID.get(id);
         }
     }
 
@@ -517,6 +735,9 @@ public final class AuthorRegion {
         synchronized (SEEN_AT_BIND) {
             SEEN_AT_BIND.clear();
         }
+        synchronized (SEEN_BY_UID) {
+            SEEN_BY_UID.clear();
+        }
         regionAweme = new WeakReference<>(null);
         regionValue = null;
     }
@@ -531,19 +752,164 @@ public final class AuthorRegion {
     }
 
     /**
+     * A real country: two letters A to Z, upper case, or null. Ads carry a made up region such
+     * as {@code FAKE-AD} (#410), which must never show as a country or land in the caches.
+     */
+    public static String countryCode(String raw) {
+        String code = regionCode(raw);
+        if (code == null || code.length() != 2) {
+            return null;
+        }
+        for (int i = 0; i < 2; i++) {
+            char c = code.charAt(i);
+            if (c < 'A' || c > 'Z') {
+                return null;
+            }
+        }
+        return code;
+    }
+
+    /**
      * A country code the way the reader asked to see it: its flag with Show the country as a
      * flag on (#157), made of the two regional indicator letters every flag emoji is, or else the
-     * code. Anything that isn't two letters A to Z stays as it is.
+     * code. With Keep the letters after the flag on too (#547) it's both, the flag and then the
+     * code, since a small country's flag is hard to tell apart. Anything that isn't two letters
+     * A to Z stays as it is. Wherever the code shows, it has the letters Country code letters
+     * picked (#592).
      */
     public static String shown(String code) {
-        if (code == null || code.length() != 2 || !Settings.REGION_AS_FLAG.get()) {
+        if (!Settings.REGION_AS_FLAG.get()) {
+            return letters(code);
+        }
+        String flag = flag(code);
+        if (flag == null) {
             return code;
+        }
+        return Settings.REGION_FLAG_WITH_CODE.get() ? flag + " " + letters(code) : flag;
+    }
+
+    /** Country code letters' picks: TikTok's two letters, or ISO 3166's three. */
+    public static final String LETTERS_TWO = "two";
+    public static final String LETTERS_THREE = "three";
+
+    /** ISO 3166's countries, each two-letter code with its three-letter one, read once. */
+    private static Map<String, String> threeByTwo;
+    private static String keptFrom;
+    private static Set<String> kept = Collections.emptySet();
+
+    /**
+     * A country's code with as many letters as Country code letters asks for (#592): TikTok's
+     * two, or with Three letters picked the code ISO 3166 gives the same country, so US reads USA
+     * and PG reads PNG. A country on the Keep two letters for list stays at two, and so does a
+     * code ISO 3166 has no country for (AA, ZZ), which has no three-letter code to show.
+     */
+    public static String letters(String code) {
+        if (code == null || !LETTERS_THREE.equals(Settings.REGION_CODE_LETTERS.get())) {
+            return code;
+        }
+        String three = threeByTwo().get(code);
+        if (three == null || keptAtTwo().contains(code)) {
+            return code;
+        }
+        return three;
+    }
+
+    private static synchronized Map<String, String> threeByTwo() {
+        if (threeByTwo == null) {
+            Map<String, String> codes = new HashMap<>();
+            for (String two : Locale.getISOCountries()) {
+                try {
+                    String three = new Locale("", two).getISO3Country();
+                    if (three != null && three.length() == 3) {
+                        codes.put(two, three.toUpperCase(Locale.ROOT));
+                    }
+                } catch (MissingResourceException noThreeLetters) {
+                    // A listed country the platform has no three-letter code for keeps its two.
+                }
+            }
+            threeByTwo = codes;
+        }
+        return threeByTwo;
+    }
+
+    /** The two-letter code of a country written with two or three letters, or null for none. */
+    static String twoLettersOf(String entry) {
+        String upper = entry.toUpperCase(Locale.ROOT);
+        Map<String, String> codes = threeByTwo();
+        if (upper.length() == 2) {
+            return codes.containsKey(upper) ? upper : null;
+        }
+        if (upper.length() == 3) {
+            for (Map.Entry<String, String> country : codes.entrySet()) {
+                if (country.getValue().equals(upper)) {
+                    return country.getKey();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The countries on Keep two letters for, by their two letters, read again when it changes. */
+    private static synchronized Set<String> keptAtTwo() {
+        String value = Settings.REGION_CODE_KEEP_TWO.get();
+        if (value == null) {
+            value = "";
+        }
+        if (!value.equals(keptFrom)) {
+            Set<String> codes = new HashSet<>();
+            for (String entry : entries(value)) {
+                String two = twoLettersOf(entry);
+                if (two != null) {
+                    codes.add(two);
+                }
+            }
+            kept = codes;
+            keptFrom = value;
+        }
+        return kept;
+    }
+
+    /** What was typed, cut at commas, semicolons, spaces and new lines. */
+    private static List<String> entries(String value) {
+        List<String> entries = new ArrayList<>();
+        StringBuilder entry = new StringBuilder();
+        for (int i = 0; i <= value.length(); i++) {
+            char c = i < value.length() ? value.charAt(i) : ',';
+            if (c == ',' || c == ';' || Character.isWhitespace(c)) {
+                if (entry.length() > 0) {
+                    entries.add(entry.toString());
+                    entry.setLength(0);
+                }
+            } else {
+                entry.append(c);
+            }
+        }
+        return entries;
+    }
+
+    /** Keep two letters for's check: names the first entry that isn't a country's code. */
+    public static String keepTwoProblem(String value) {
+        if (value == null) {
+            return null;
+        }
+        for (String entry : entries(value)) {
+            if (twoLettersOf(entry) == null) {
+                return L10n.f("%1$s isn't a country code. Use two or three letters, like FJ or FJI.", entry);
+            }
+        }
+        return null;
+    }
+
+    /** The flag emoji for two letters A to Z, whatever the switches say, or null for anything else. */
+    static String flag(String code) {
+        if (code == null || code.length() != 2) {
+            return null;
         }
         StringBuilder flag = new StringBuilder(4);
         for (int i = 0; i < 2; i++) {
             char letter = code.charAt(i);
             if (letter < 'A' || letter > 'Z') {
-                return code;
+                return null;
             }
             flag.appendCodePoint(0x1F1E6 + (letter - 'A'));
         }
@@ -558,6 +924,11 @@ public final class AuthorRegion {
      * needs its own patch, or a switch saved before it was left out would still show.
      */
     static String[] decoration(Object aweme) {
+        return decoration(aweme, CaptionLine.wanted());
+    }
+
+    /** As above, with {@code line} saying whether the country goes on the caption's line instead. */
+    static String[] decoration(Object aweme, boolean line) {
         boolean names = SettingsStatus.authorRegionEnabled;
         String handle = names && Settings.SHOW_AUTHOR_HANDLE.get() ? handle(aweme) : null;
         boolean showRegion = names && Settings.SHOW_AUTHOR_REGION.get();
@@ -565,7 +936,8 @@ public final class AuthorRegion {
         // when the commenter switch wants it even if the feed's own row does not show it.
         boolean wantSeen = names && SettingsStatus.commenterDetailsEnabled && Settings.SHOW_COMMENTER_REGION.get();
         String read = showRegion || wantSeen ? region(aweme) : null;
-        String region = showRegion ? shown(read) : null;
+        // With the line under the caption on, the country goes there instead (#410).
+        String region = showRegion && !line ? shown(read) : null;
         String rate = EngagementRate.forVideo(aweme);
         String tail = region == null ? rate : rate == null ? region : region + SEPARATOR + rate;
         return handle == null && tail == null ? null : new String[]{handle, tail};
@@ -599,6 +971,7 @@ public final class AuthorRegion {
         decoratedText = null;
         decoratedHandle = null;
         decoratedRegion = null;
+        decoratedIsolated = false;
         fittedRowWidth = -1;
 
         if (name == null || previous == null || written == null) {

@@ -20,6 +20,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.publishdate.AlwaysShowPublishDatePatch;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
@@ -207,8 +208,9 @@ public final class CommenterDetails {
 
     /**
      * Called right after the cell writes the comment's time on {@code time}. Adds the
-     * commenter's country after it, the way the feed adds a video's after the creator's name.
-     * With the switch off, or no country on the account, TikTok's time stays as it is.
+     * commenter's country after it, the way the feed adds a video's after the creator's name, and
+     * writes the time with the publish date's date rows under Use this date format everywhere
+     * (#536). With both off, or nothing to add, TikTok's time stays as it is.
      */
     public static void onCommentTime(Object comment, TextView time) {
         HookStatus.bound(FAMILY, "time");
@@ -227,8 +229,9 @@ public final class CommenterDetails {
                 base = "";
             }
 
+            CharSequence dated = datedTime(comment, base);
             String region = regionsOn() ? AuthorRegion.shown(regionOf(comment)) : null;
-            if (region == null) {
+            if (region == null && dated == base) {
                 STAMPED.remove(time);
                 if (base != shown) {
                     time.setText(base);
@@ -236,9 +239,9 @@ public final class CommenterDetails {
                 return;
             }
 
-            CharSequence target = base.length() == 0
-                    ? region
-                    : TextUtils.concat(base, AuthorRegion.SEPARATOR + region);
+            CharSequence target = region == null ? dated
+                    : dated.length() == 0 ? region
+                    : TextUtils.concat(dated, AuthorRegion.SEPARATOR + region);
             String written = target.toString();
             STAMPED.put(time, new String[]{written, base.toString()});
             if (!written.equals(current)) {
@@ -247,6 +250,23 @@ public final class CommenterDetails {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not show the commenter's region", ex);
         }
+    }
+
+    /**
+     * TikTok's time for the comment with Always show publish date's date rows on it, while Use
+     * this date format everywhere is on (#536), or {@code base} itself when nothing changes.
+     */
+    private static CharSequence datedTime(Object comment, CharSequence base) {
+        if (comment == null || base.length() == 0 || !AlwaysShowPublishDatePatch.everywhere()) {
+            return base;
+        }
+        Object created = Reflect.property(comment, "getCreateTime", "createTime");
+        if (!(created instanceof Number)) {
+            return base;
+        }
+        String original = base.toString();
+        String dated = AlwaysShowPublishDatePatch.commentTime(original, ((Number) created).longValue());
+        return dated == null || dated.equals(original) ? base : dated;
     }
 
     /**
@@ -477,30 +497,69 @@ public final class CommenterDetails {
     }
 
     /**
-     * The country the commenter's account is set to. A comment carries no country of its own,
-     * so the account's is the only one there is.
+     * The country the commenter's account is set to. A comment carries no country of its own, so
+     * the account's is the only one there is: region, accountRegion, the ISO code, then the
+     * country field, which 47.9.3's model copies off the server's account record alongside the
+     * other three. 47.5.3 often leaves all of them off (#201). Then the
+     * country remembered for the same account answers: first by uid, then by exact handle. What
+     * the account does carry is remembered under both, so the same person's next comment, or
+     * their reply further down, still shows it.
      */
-    private static String regionOf(Object comment) {
+    static String regionOf(Object comment) {
         Object user = comment == null ? null : Reflect.property(comment, "getUser", "user");
         if (user == null) {
             return null;
         }
+        String source = "account region";
         String region = AuthorRegion.regionCode(Reflect.string(user, "getRegion", "region"));
         if (region == null) {
             region = AuthorRegion.regionCode(Reflect.string(user, "getAccountRegion", "accountRegion"));
+            source = "account accountRegion";
         }
-        boolean carried = region != null;
-        // Some comment payloads leave the country off the account. The feed already read it
-        // for this creator's video, so look it up by this commenter's own handle. Only the
-        // exact handle matches, so a recycled cell never gets another commenter's country.
         if (region == null) {
-            region = AuthorRegion.seenRegion(handleOf(user));
+            region = twoLetters(Reflect.string(user, "getIsoCountryCode", "isoCountryCode"));
+            source = "account isoCountryCode";
+        }
+        if (region == null) {
+            // The account's country field, which the comment list fills on some accounts that
+            // leave the three above empty. Only a two letter code counts, never a country name.
+            region = twoLetters(Reflect.string(user, "getCountry", "country"));
+            source = "account country";
+        }
+        String uid = Reflect.string(user, "getUid", "uid");
+        String handle = handleOf(user);
+        if (region != null) {
+            AuthorRegion.learnFromComment(uid, handle, region);
+        } else {
+            // Some comment payloads leave the country off the account. Only the exact uid or
+            // handle matches, so a recycled cell never gets another commenter's country.
+            region = AuthorRegion.seenRegionByUid(uid);
+            source = "remembered by uid";
+            if (region == null) {
+                region = AuthorRegion.seenRegion(handle);
+                source = "remembered by handle";
+            }
         }
         String shown = region;
-        Logger.printDebug(() -> "Commenter region: the comment's account "
-                + (carried ? "carried one" : "carried none") + ", showing "
-                + (shown == null ? "nothing" : shown + (carried ? "" : " from the feed")));
+        String answered = source;
+        Logger.printDebug(() -> "Commenter region: "
+                + (shown == null ? "no source had one, showing nothing" : answered + " answered, showing " + shown));
         return region;
+    }
+
+    /** A two letter country code in upper case, or null for anything else. */
+    private static String twoLetters(String raw) {
+        String code = AuthorRegion.regionCode(raw);
+        if (code == null || code.length() != 2) {
+            return null;
+        }
+        for (int i = 0; i < 2; i++) {
+            char c = code.charAt(i);
+            if (c < 'A' || c > 'Z') {
+                return null;
+            }
+        }
+        return code;
     }
 
     private static void remember(String uid, String handle) {

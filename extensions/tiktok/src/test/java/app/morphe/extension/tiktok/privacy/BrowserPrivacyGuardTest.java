@@ -17,6 +17,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.tiktok.follow.VerifyTraffic;
 import app.morphe.extension.tiktok.settings.Settings;
 
 import org.junit.After;
@@ -74,6 +75,10 @@ public class BrowserPrivacyGuardTest {
                 // #87: the puzzle CAPTCHA a 47.1.4 LIVE opens, on TikTok's static frontend.
                 "https://lf16-cdn-tos.tiktokcdn-us.com/obj/static-tx/oec-captcha-ttweb/captcha/ttp/3.0.75/2.0.0.886/index.html?verify_host=https%3A%2F%2Foec-api.tiktokv.com%2F&aid=1233",
                 "https://sf16-website-login.tiktokcdn.com/obj/static-tx/oec-captcha-ttweb/captcha/",
+                // #612: the same puzzle for 48.0.4's va, sg and in regions, in its two other folders.
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb/captcha/va/3.0.69/1.0.0.862/index.html",
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb/captcha/sg/3.0.69/1.0.0.862/index.html",
+                "https://sf16-website-login.neutral.tiktokcdn-eu.com/obj/tiktok_web_login_static_eu/oec-captcha-ttweb/captcha/in/3.0.69/1.0.0.862/index.html",
         }) {
             assertTrue(page, BrowserPrivacyGuard.isTrustedAppPage(page));
         }
@@ -115,10 +120,63 @@ public class BrowserPrivacyGuardTest {
                 "https://lf16-cdn-tos.tiktokcdn-us.com/obj/static-tx/a\\..\\..\\tiktok-obj/upload.html",
                 "http://lf16-cdn-tos.tiktokcdn-us.com/obj/static-tx/captcha/index.html",
                 "https://tiktokcdn-us.com.example.com/obj/static-tx/captcha/index.html",
+                // The login CDN outside the puzzle's folders, and lookalikes of it.
+                "https://sf16-website-login.neutral.ttwstatic.com/",
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/other-app/index.html",
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb-evil/index.html",
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb/../../other/index.html",
+                "https://sf16-website-login.neutral.ttwstatic.com/obj/other_static/oec-captcha-ttweb/captcha/index.html",
+                "https://sf16-website-login.neutral.tiktokcdn-eu.com/obj/tiktok_web_login_static/oec-captcha-ttweb-eu/index.html",
+                "https://ttwstatic.com.example.com/obj/tiktok_web_login_static/oec-captcha-ttweb/captcha/index.html",
+                "http://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb/captcha/index.html",
         }) {
             assertFalse(page, BrowserPrivacyGuard.isTrustedAppPage(page));
         }
         assertFalse(BrowserPrivacyGuard.isTrustedAppPage(null));
+    }
+
+    /**
+     * #612: with the switch on, every page of TikTok's puzzle keeps TikTok's bridge, which is how
+     * a solved puzzle tells TikTok so, and the diagnostics say it was let through. One the guard
+     * doesn't know is named as changed.
+     */
+    @Test public void thePuzzlePagesKeepTheBridgeAndTheDiagnosticsSaySo() {
+        VerifyTraffic.resetForTests();
+        try {
+            Settings.BLOCK_WEBVIEW_JS_INTERFACES.save(true);
+            for (String page : new String[] {
+                    "https://www.tiktok.com/verifycenter/ttcaptcha/?lang=en",
+                    "https://lf16-cdn-tos.tiktokcdn-us.com/obj/static-tx/oec-captcha-ttweb/captcha/ttp/3.0.69/2.0.0.790/index.html",
+                    "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/oec-captcha-ttweb/captcha/va/3.0.69/1.0.0.862/index.html",
+                    "https://sf16-website-login.neutral.tiktokcdn-eu.com/obj/tiktok_web_login_static_eu/oec-captcha-ttweb/captcha/in/3.0.69/1.0.0.862/index.html",
+            }) {
+                WebView webView = new WebView(context);
+                ShadowWebView shadow = Shadows.shadowOf(webView);
+                Object bridge = new Object();
+                BrowserPrivacyGuard.filterJsInterface(webView, bridge, "bridge");
+                BrowserPrivacyGuard.onPageStarted(webView, page);
+                assertSame(page, bridge, shadow.getJavascriptInterface("bridge"));
+            }
+            assertEquals(Collections.singletonList("puzzle check, let through: Protect external pages in "
+                            + "TikTok's browser left the puzzle page TikTok's bridge"),
+                    VerifyTraffic.reportLines());
+
+            WebView unknown = new WebView(context);
+            BrowserPrivacyGuard.filterJsInterface(unknown, new Object(), "bridge");
+            BrowserPrivacyGuard.onPageStarted(unknown, "https://example.com/obj/oec-captcha-ttweb/index.html");
+            assertNull(Shadows.shadowOf(unknown).getJavascriptInterface("bridge"));
+            assertTrue(VerifyTraffic.reportLines().contains("puzzle check, changed: Protect external pages in "
+                    + "TikTok's browser withheld TikTok's bridge from a puzzle page it doesn't know"));
+
+            // An ordinary page says nothing about the puzzle, and nor does any page with the switch off.
+            VerifyTraffic.resetForTests();
+            BrowserPrivacyGuard.onPageStarted(new WebView(context), "https://example.com/");
+            Settings.BLOCK_WEBVIEW_JS_INTERFACES.save(false);
+            BrowserPrivacyGuard.onPageStarted(new WebView(context), "https://www.tiktok.com/verifycenter/ttcaptcha/");
+            assertTrue(VerifyTraffic.reportLines().isEmpty());
+        } finally {
+            VerifyTraffic.resetForTests();
+        }
     }
 
     @Test public void aLinkToAnotherAppLeavesThePageItsBridge() {

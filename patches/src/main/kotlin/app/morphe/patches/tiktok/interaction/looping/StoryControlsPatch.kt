@@ -4,10 +4,13 @@
  */
 package app.morphe.patches.tiktok.interaction.looping
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -17,7 +20,7 @@ import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
-import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -47,6 +50,32 @@ internal fun isStoryPlayModeEnum(classDef: ClassDef): Boolean {
     return names.containsAll(STORY_PLAY_MODE_CONSTANTS)
 }
 
+/** The like button on someone else's story, a real class name on every declared build. */
+internal const val STORY_LIKE_BUTTON =
+    "Lcom/ss/android/ugc/aweme/story/feed/immersive/digg/ImmersiveStoryDiggAssem;"
+
+/**
+ * The story like button's bind: its one instance method that takes the item as an Object and
+ * returns nothing. The item check beside it returns a boolean and is a bridge.
+ */
+internal object StoryLikeBindFingerprint : Fingerprint(
+    definingClass = STORY_LIKE_BUTTON,
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Object;"),
+    custom = { method, _ ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            !AccessFlags.BRIDGE.isSet(method.accessFlags) &&
+            !AccessFlags.SYNTHETIC.isSet(method.accessFlags)
+    },
+)
+
+private object StoryPlayModeEnumFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(name = "LOOP_LAST_VIDEO_AFTER_ONE_USER_FINISH"),
+    ),
+    custom = { _, classDef -> isStoryPlayModeEnum(classDef) },
+)
+
 /** The pager's play-completed callback: it takes the player's id string and returns nothing. */
 internal fun ClassDef.playCompletedMethod() =
     methods.singleOrNull {
@@ -66,12 +95,14 @@ internal fun Iterable<com.android.tools.smali.dexlib2.iface.instruction.Instruct
 @Suppress("unused")
 val storyControlsPatch = bytecodePatch(
     name = "Story controls",
-    description = "Lets a story replay when it ends instead of moving on, and keeps a photo story on screen until you tap or swipe. Starts off. Turn it on in Metra settings > App behavior.",
+    description = "Lets a story replay when it ends instead of moving on and keeps a photo " +
+        "story on screen until you tap or swipe. It can also show the like count under the like " +
+        "button on someone else's story. Starts off. Turn it on in Metra settings > Playback.",
     default = true,
 ) {
     category("Playback")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -126,12 +157,20 @@ val storyControlsPatch = bytecodePatch(
             """,
             ExternalLabel("morphe_story_native", hook.getInstruction(0)),
         )
+
+        // Show likes on stories (#586): the like button's bind hands over the story's params.
+        StoryLikeBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p1 }, " +
+                "Lapp/morphe/extension/tiktok/interaction/StoryLikeCount;->onBound(Ljava/lang/Object;Ljava/lang/Object;)V",
+        )
     }
 }
 
-private fun BytecodePatchContext.findPlayModeEnum(): String {
-    val found = mutableListOf<String>()
-    classDefForEach { if (isStoryPlayModeEnum(it)) found += it.type }
+private fun findPlayModeEnum(): String {
+    val found = StoryPlayModeEnumFingerprint.matchAll()
+        .map { it.originalClassDef.type }
+        .distinct()
     if (found.size != 1) {
         throw PatchException("Story controls: expected one story play mode enum, found ${found.size}.")
     }

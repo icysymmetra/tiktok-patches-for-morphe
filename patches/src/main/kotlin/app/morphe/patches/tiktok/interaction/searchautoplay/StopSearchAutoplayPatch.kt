@@ -5,9 +5,7 @@
 package app.morphe.patches.tiktok.interaction.searchautoplay
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -29,7 +27,7 @@ internal object SearchAutoplayCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Z", "L"),
-    strings = listOf("checkLogic() is not called on main thread").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("checkLogic() is not called on main thread"),
 )
 
 @Suppress("unused")
@@ -37,11 +35,11 @@ val stopSearchAutoplayPatch = bytecodePatch(
     name = "Stop search autoplay",
     description = "Stops videos in search results from playing by themselves. Each one shows " +
         "its cover until you open it, so searching stays quiet. Starts off. Turn it on in " +
-        "Metra settings > App behavior.",
+        "Metra settings > App.",
 ) {
     category("Search")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         val check = SearchAutoplayCheckFingerprint.method

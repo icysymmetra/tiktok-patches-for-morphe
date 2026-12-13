@@ -5,7 +5,7 @@
 package app.morphe.patches.tiktok.misc.login.fixgoogle
 
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.registerForBuildDetails
 import app.morphe.util.returnEarly
@@ -20,7 +20,7 @@ val fixGoogleLoginPatch = bytecodePatch(
     category("Settings")
     // Only so Build details can list it: the patch itself runs no extension code.
     dependsOn(sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         // returnEarly writes the same two instructions and refuses a method whose return type

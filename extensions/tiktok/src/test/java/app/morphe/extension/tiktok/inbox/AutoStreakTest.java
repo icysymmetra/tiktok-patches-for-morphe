@@ -60,6 +60,8 @@ public class AutoStreakTest {
         Settings.AUTO_STREAK.resetToDefault();
         Settings.AUTO_STREAK_RECIPIENT.resetToDefault();
         Settings.AUTO_STREAK_MINUTE.resetToDefault();
+        Settings.AUTO_STREAK_RANDOM.resetToDefault();
+        Settings.AUTO_STREAK_LATEST_MINUTE.resetToDefault();
         Settings.AUTO_STREAK_MESSAGE.resetToDefault();
         Settings.AUTO_STREAK_STATE.resetToDefault();
         PushQuickActionReceiver.RECEIVED.clear();
@@ -85,6 +87,8 @@ public class AutoStreakTest {
         Settings.AUTO_STREAK.resetToDefault();
         Settings.AUTO_STREAK_RECIPIENT.resetToDefault();
         Settings.AUTO_STREAK_MINUTE.resetToDefault();
+        Settings.AUTO_STREAK_RANDOM.resetToDefault();
+        Settings.AUTO_STREAK_LATEST_MINUTE.resetToDefault();
         Settings.AUTO_STREAK_MESSAGE.resetToDefault();
         Settings.AUTO_STREAK_STATE.resetToDefault();
         ReflectionHelpers.setStaticField(Setting.class, "pausedForProcess", false);
@@ -202,6 +206,114 @@ public class AutoStreakTest {
         state.sentDay = "2026-10-31";
         assertEquals(at(2026, Calendar.NOVEMBER, 1, 12, 0), AutoStreak.nextAlarm(state, saturday, NOON));
         assertEquals("2026-11-01", AutoStreak.day(at(2026, Calendar.NOVEMBER, 1, 0, 30)));
+    }
+
+    // #507: Random time each day.
+
+    @Test public void aRandomTimeStaysInsideTheWindowHoldsAllDayAndMovesTheNext() {
+        int from = 16 * 60;
+        int to = 20 * 60;
+        java.util.Set<Integer> times = new java.util.HashSet<>();
+        java.util.Set<Integer> steps = new java.util.HashSet<>();
+        Calendar day = Calendar.getInstance();
+        day.clear();
+        day.set(2026, Calendar.JANUARY, 1, 12, 0);
+        int previous = -1;
+        for (int i = 0; i < 60; i++) {
+            String name = AutoStreak.day(day.getTimeInMillis());
+            int minute = AutoStreak.randomMinute(name, from, to, 1234L);
+            assertTrue(name + " got " + minute, minute >= from && minute <= to);
+            assertEquals("the same all day", minute, AutoStreak.randomMinute(name, from, to, 1234L));
+            times.add(minute);
+            if (previous >= 0) steps.add(Math.floorMod(minute - previous, to - from + 1));
+            previous = minute;
+            day.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        assertTrue("only " + times.size() + " different times in 60 days", times.size() > 40);
+        // Not a fixed step through the window either, which friends would still notice.
+        assertTrue("only " + steps.size() + " different day-to-day steps", steps.size() > 40);
+    }
+
+    @Test public void twoPhonesWithTheSameWindowDontShareTheDaysTime() {
+        int same = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            if (AutoStreak.randomMinute("2026-11-24", 0, 8 * 60, seed)
+                    == AutoStreak.randomMinute("2026-11-24", 0, 8 * 60, seed * 7919)) same++;
+        }
+        assertTrue(same + " of 30 matched", same <= 2);
+    }
+
+    @Test public void aWindowThatEndsWhenItStartsSendsAtWhenToSend() {
+        assertEquals(16 * 60, AutoStreak.randomMinute("2026-11-24", 16 * 60, 16 * 60, 7L));
+    }
+
+    @Test public void aLatestTimeBeforeWhenToSendRunsPastMidnight() {
+        // 23:00 to 02:00 (PR #510): each day's time is late that evening or early that morning,
+        // never in the 02:01 to 22:59 gap, and both sides of midnight come up.
+        int from = 23 * 60;
+        int to = 2 * 60;
+        boolean evening = false;
+        boolean morning = false;
+        Calendar day = Calendar.getInstance();
+        day.clear();
+        day.set(2026, Calendar.JANUARY, 1, 12, 0);
+        for (int i = 0; i < 90; i++) {
+            String name = AutoStreak.day(day.getTimeInMillis());
+            int minute = AutoStreak.randomMinute(name, from, to, 1234L);
+            assertTrue(name + " got " + minute, minute >= from && minute < 24 * 60 || minute >= 0 && minute <= to);
+            assertEquals("the same all day", minute, AutoStreak.randomMinute(name, from, to, 1234L));
+            if (minute >= from) evening = true;
+            if (minute <= to) morning = true;
+            day.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        assertTrue("never before midnight", evening);
+        assertTrue("never after midnight", morning);
+        // The ends are both reachable: 23:00 through 02:00 is 181 minutes.
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (long seed = 0; seed < 4000; seed++) seen.add(AutoStreak.randomMinute("2026-11-24", from, to, seed));
+        assertEquals(181, seen.size());
+        assertTrue(seen.contains(from));
+        assertTrue(seen.contains(to));
+    }
+
+    @Test public void withRandomTimeOffEveryDayGoesAtWhenToSend() {
+        Settings.AUTO_STREAK_MINUTE.save(16 * 60);
+        Settings.AUTO_STREAK_LATEST_MINUTE.save(20 * 60);
+        AutoStreak.Times times = AutoStreak.times();
+        assertEquals(16 * 60, times.minuteOn("2026-09-30"));
+        assertEquals(16 * 60, times.minuteOn("2026-10-01"));
+    }
+
+    @Test public void withRandomTimeOnTheAlarmGoesAtTheDaysTimeAndTomorrowGetsItsOwn() {
+        Settings.AUTO_STREAK_MINUTE.save(16 * 60);
+        Settings.AUTO_STREAK_RANDOM.save(true);
+        Settings.AUTO_STREAK_LATEST_MINUTE.save(20 * 60);
+        AutoStreak.Times times = AutoStreak.times();
+        int today = times.minuteOn("2026-09-30");
+        int tomorrow = times.minuteOn("2026-10-01");
+        assertTrue(today >= 16 * 60 && today <= 20 * 60);
+        assertTrue(tomorrow >= 16 * 60 && tomorrow <= 20 * 60);
+        long morning = at(2026, Calendar.SEPTEMBER, 30, 9, 0);
+        long todayAt = at(2026, Calendar.SEPTEMBER, 30, today / 60, today % 60);
+        AutoStreak.State state = active(morning - 1);
+        assertFalse(AutoStreak.isDue(state, morning, times));
+        assertEquals(todayAt, AutoStreak.nextAlarm(state, morning, times));
+        assertTrue(AutoStreak.isDue(state, todayAt, times));
+        state.sentDay = "2026-09-30";
+        assertFalse(AutoStreak.isDue(state, todayAt + 60_000, times));
+        assertEquals(at(2026, Calendar.OCTOBER, 1, tomorrow / 60, tomorrow % 60),
+                AutoStreak.nextAlarm(state, todayAt + 60_000, times));
+    }
+
+    @Test public void theReportNamesTheWindowAndTodaysTime() {
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_MINUTE.save(16 * 60);
+        Settings.AUTO_STREAK_RANDOM.save(true);
+        Settings.AUTO_STREAK_LATEST_MINUTE.save(20 * 60);
+        int today = AutoStreak.times().minuteOn(AutoStreak.day(AutoStreak.now()));
+        String expected = String.format(java.util.Locale.US, "Random until: 20:00, today's time %02d:%02d",
+                today / 60, today % 60);
+        assertTrue(AutoStreak.Report.INSTANCE.lines().contains(expected));
     }
 
     @Test public void theHandleIsReadOutOfWhatWasTyped() {
@@ -355,6 +467,36 @@ public class AutoStreakTest {
         assertEquals("200", state.owner);
         assertEquals("friend.one", state.sentTo);
         assertFalse(AutoStreak.isDue(state, at(2026, Calendar.SEPTEMBER, 30, 13, 0), NOON));
+    }
+
+    @Test public void aGroupIsMessagedByTheNameTheInboxShowsWithEmojiIntact() throws Exception {
+        GroupChats.resetForTests();
+        GroupChats.remember(context, "200", "0:2:99", "Squad D83DDD25");
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_RECIPIENT.save("squad D83DDD25");
+        Settings.AUTO_STREAK_MESSAGE.save("D83DDD25 streak");
+
+        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+
+        assertEquals(1, PushQuickActionReceiver.RECEIVED.size());
+        Uri link = Uri.parse(PushQuickActionReceiver.RECEIVED.get(0).getStringExtra(StreakMessenger.REPLY_EXTRA));
+        assertEquals("0:2:99", link.getQueryParameter("conv_id"));
+        assertEquals("D83DDD25 streak", link.getQueryParameter("reply_text"));
+        assertEquals(AutoStreak.Result.DISPATCHED, AutoStreak.state().result);
+        GroupChats.resetForTests();
+        context.getSharedPreferences(GroupChats.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    @Test public void aGroupNobodyLoadedIsNamedInTheAnswer() throws Exception {
+        GroupChats.resetForTests();
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_RECIPIENT.save("Ghost Crew");
+
+        String toast = sendNow();
+
+        assertTrue(toast, toast.contains("ghost crew"));
+        assertTrue(PushQuickActionReceiver.RECEIVED.isEmpty());
+        assertEquals(AutoStreak.Result.NOT_FOUND, AutoStreak.state().result);
     }
 
     @Test public void aHandOffTheMainThreadNeverTookIsCalledOffNotSentLate() throws Exception {

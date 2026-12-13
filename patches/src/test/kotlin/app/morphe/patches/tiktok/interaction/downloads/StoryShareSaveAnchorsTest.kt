@@ -5,7 +5,7 @@
 package app.morphe.patches.tiktok.interaction.downloads
 
 import app.morphe.Fixtures
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.interaction.sharesheet.SHARE_BUILDER_ACTIONS
@@ -125,11 +125,16 @@ class StoryShareSaveAnchorsTest {
             val taken = clickCode.first() as RegisterRangeInstruction
             val call = clickCode.first().getReference<MethodReference>()!!
             assertEquals(STORY_SHARE_SAVE, call.definingClass)
-            assertEquals("click", call.name)
-            assertEquals(listOf("Ljava/lang/Object;", "Landroid/content/Context;"), call.parameterTypes.map(CharSequence::toString))
+            // 48.1.3's click takes the package before the context, so its hook hands on all three.
+            val packageFirst = click.parameterTypes.first().toString() != "Landroid/content/Context;"
+            assertEquals(if (packageFirst) "clickPackageFirst" else "click", call.name)
+            assertEquals(
+                if (packageFirst) listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Landroid/content/Context;")
+                else listOf("Ljava/lang/Object;", "Landroid/content/Context;"),
+                call.parameterTypes.map(CharSequence::toString))
             // The action and the context the panel hands its click.
             assertEquals("$version: click is handed", click.implementation!!.registerCount - 3, taken.startRegister)
-            assertEquals(2, taken.registerCount)
+            assertEquals(if (packageFirst) 3 else 2, taken.registerCount)
             assertEquals(Opcode.RETURN_VOID, clickCode[3].opcode)
             assertEquals(clickBefore + 5, clickCode.size)
         }

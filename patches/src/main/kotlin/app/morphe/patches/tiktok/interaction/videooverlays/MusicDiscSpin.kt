@@ -5,13 +5,12 @@
 package app.morphe.patches.tiktok.interaction.videooverlays
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.patcher.checkCast
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -66,7 +65,7 @@ private val AB_BOOLEAN_READ = listOf("I", "Ljava/lang/String;", "Z", "Z")
 internal object MusicAnimationCloseFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf(),
-    strings = listOf(MUSIC_ANIMATION_CLOSE_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(MUSIC_ANIMATION_CLOSE_KEY),
     custom = { method, _ -> isBoxedAbIntRead(method, MUSIC_ANIMATION_CLOSE_KEY) },
 )
 
@@ -74,7 +73,7 @@ internal object MusicAnimationCloseFingerprint : Fingerprint(
 internal object MusicCoverRotationDurationFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf(),
-    strings = listOf(MUSIC_COVER_ROTATION_DURATION_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(MUSIC_COVER_ROTATION_DURATION_KEY),
     custom = { method, _ -> isBoxedAbIntRead(method, MUSIC_COVER_ROTATION_DURATION_KEY) },
 )
 
@@ -168,7 +167,7 @@ internal object MusicCoverAnimationHoldFingerprint : Fingerprint(
     definingClass = MUSIC_COVER_VM,
     returnType = "Z",
     parameters = listOf(),
-    strings = listOf(ANIMATION_OPT_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(ANIMATION_OPT_KEY),
     custom = { method, _ -> isCoverAnimationHold(method) },
 )
 
@@ -192,6 +191,7 @@ internal fun isCoverAnimationHold(method: Method): Boolean {
 internal object MusicCoverPlaySubscriberFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    filters = listOf(checkCast(MUSIC_COVER_ASSEM)),
     custom = { method, _ -> highFrameRateHoldIndex(method) >= 0 },
 )
 
@@ -220,7 +220,7 @@ internal object PlayAnimationTriggerFingerprint : Fingerprint(
     definingClass = VIDEO_VIEW_CELL,
     returnType = "V",
     parameters = listOf(),
-    strings = listOf(START_PLAY_ANIMATION_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(START_PLAY_ANIMATION_KEY),
 )
 
 /**
@@ -232,7 +232,7 @@ internal object PlayAnimationDowngradeFingerprint : Fingerprint(
     name = "getStrategyId",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    strings = listOf(PLAY_ANIMATION_DOWNGRADE_ID).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(PLAY_ANIMATION_DOWNGRADE_ID),
 )
 
 /** Where [method] writes its one static boolean, or -1. On the strategy's class, the level's apply. */
@@ -260,7 +260,7 @@ internal object MusicCoverDegradeRegistrationFingerprint : Fingerprint(
     name = "onViewCreated",
     returnType = "V",
     parameters = listOf("Landroid/view/View;"),
-    strings = listOf(MUSIC_COVER_DEGRADE_KEY).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(MUSIC_COVER_DEGRADE_KEY),
 )
 
 /** The check onViewCreated registers: the last object it builds before it loads the name. */

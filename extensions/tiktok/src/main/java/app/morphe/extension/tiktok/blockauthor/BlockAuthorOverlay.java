@@ -28,12 +28,18 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.tiktok.download.OriginalPhotos;
+import app.morphe.extension.tiktok.feed.Notices;
+import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.feedfilter.SoundIdentity;
+import app.morphe.extension.tiktok.interaction.GestureActions;
+import app.morphe.extension.tiktok.interaction.Haptics;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.notinterested.AlsoFilter;
 import app.morphe.extension.tiktok.notinterested.NotInterested;
 import app.morphe.extension.tiktok.playback.FeedMute;
 import app.morphe.extension.tiktok.wellbeing.SessionBudget;
@@ -57,7 +63,11 @@ public final class BlockAuthorOverlay {
     // TouchDelegate to make up the difference. They sit in a column on the feed, where a
     // miss is a like or a follow on somebody's video.
     private static final int BUTTON_SIZE_DP = 48;
+    /** The sizes Hushfeed button size offers (#433), smallest to largest. */
+    static final int MIN_BUTTON_SIZE_DP = 32, MAX_BUTTON_SIZE_DP = 56;
     private static final int BUTTON_GAP_DP = 8;
+    /** Room left under the top of the screen for TikTok's For You and Following header. */
+    private static final int HEADER_ROOM_DP = 56;
     private static final long UNDO_VISIBLE_MS = 6_000L;
     private static final long BLOCK_UNDO_VISIBLE_MS = 2_000L;
 
@@ -78,6 +88,7 @@ public final class BlockAuthorOverlay {
     private static WeakReference<View> soundButtonReference = new WeakReference<>(null);
     private static WeakReference<View> notInterestedReference = new WeakReference<>(null);
     private static WeakReference<View> muteReference = new WeakReference<>(null);
+    private static WeakReference<View> downloadReference = new WeakReference<>(null);
 
     /** Which banner a queued dismiss belongs to. Main thread only. */
     private static int undoGeneration;
@@ -85,6 +96,15 @@ public final class BlockAuthorOverlay {
     private static WeakReference<Application> followed = new WeakReference<>(null);
     private static ViewTreeObserver.OnGlobalLayoutListener visibilityListener;
     private static WeakReference<View> undoReference = new WeakReference<>(null);
+    /**
+     * The root size the controls were last placed against. Positions are pixels, so a root that
+     * shrinks (the small picture-in-picture window) and grows back has to place them again from
+     * their saved fractions: the clamp alone left them packed into the small window's corner.
+     */
+    private static int placedWidth;
+    private static int placedHeight;
+    /** Whether the last placing lined the controls up over TikTok's column (#433). */
+    private static boolean placedOverRail;
 
     /** Guards against a double tap blocking, then unblocking, the same account. */
     private static volatile boolean requestInFlight;
@@ -121,7 +141,7 @@ public final class BlockAuthorOverlay {
         boolean anyBlockControl = Settings.BLOCK_AUTHOR_BUTTON.get()
                 || (SettingsStatus.feedFilterEnabled
                 && (Settings.LOCAL_HIDE_BUTTON.get() || Settings.BLOCK_SOUND_BUTTON.get()));
-        if (!anyBlockControl && !notInterestedEnabled() && !muteButtonEnabled()) {
+        if (!anyBlockControl && !notInterestedEnabled() && !muteButtonEnabled() && !downloadButtonEnabled()) {
             Utils.runOnMainThread(BlockAuthorOverlay::detach);
             return;
         }
@@ -145,6 +165,9 @@ public final class BlockAuthorOverlay {
         }
         // A control enabled from settings can be attached after a retained hold panel.
         visible = visible && !SessionBudget.isLocked();
+        // A LIVE preview has no sound, feedback or mute of a video to act on: the previous
+        // video's would be what a tap reached. Only the host block (and hiding the host) apply.
+        boolean video = !CurrentVideoAuthor.isLive();
         int wanted = visible && Settings.BLOCK_AUTHOR_BUTTON.get() ? View.VISIBLE : View.GONE;
         if (button.getVisibility() != wanted) {
             button.setVisibility(wanted);
@@ -155,7 +178,7 @@ public final class BlockAuthorOverlay {
         View soundButton = soundButtonReference.get();
         if (soundButton != null) {
             // The sound button needs a sound to act on, and a feed filter to act through.
-            boolean soundWanted = visible && Settings.BLOCK_SOUND_BUTTON.get()
+            boolean soundWanted = visible && video && Settings.BLOCK_SOUND_BUTTON.get()
                     && SettingsStatus.feedFilterEnabled
                     && CurrentVideoSound.get() != null && CurrentVideoSound.get().isUsable();
             int soundVisibility = soundWanted ? View.VISIBLE : View.GONE;
@@ -173,29 +196,34 @@ public final class BlockAuthorOverlay {
             }
         }
         View feedback = notInterestedReference.get();
-        if (feedback != null) feedback.setVisibility(visible && notInterestedEnabled() ? View.VISIBLE : View.GONE);
+        if (feedback != null) feedback.setVisibility(visible && video && notInterestedEnabled() ? View.VISIBLE : View.GONE);
         View mute = muteReference.get();
         if (mute != null) {
             // Not over a story or a LIVE replay, which play with their sound whatever it says.
             VideoAuthor playing = CurrentVideoAuthor.get();
             boolean governed = FeedMute.appliesTo(playing == null ? null : playing.awemeId);
-            mute.setVisibility(visible && muteButtonEnabled() && governed ? View.VISIBLE : View.GONE);
+            mute.setVisibility(visible && video && muteButtonEnabled() && governed ? View.VISIBLE : View.GONE);
             showMuteState(mute);
         }
+        View download = downloadReference.get();
+        if (download != null) download.setVisibility(visible && video && downloadButtonEnabled() ? View.VISIBLE : View.GONE);
     }
 
     /**
      * Re-checks the cached feed selection and the active hold on each layout pass.
      */
     private static void syncVisibility() {
+        LiveFeedCells.evaluate();
         Activity activity = controlsActivity();
         if (activity == null) {
             return;
         }
-        // Clear display is the feed, but with TikTok's controls put away the chips go too.
+        // Clear display is the feed, but with TikTok's controls put away the chips go too. A top
+        // tab with no videos (Community's grid) keeps the Home tab selected, and isn't the feed.
         setFeedVisible(FeedVisibility.isOnFeed(activity)
                 && !FeedVisibility.isFeedCleared(activity)
                 && !FeedVisibility.isCommentSheetVisible(activity)
+                && !FeedVisibility.onTopTabWithoutVideos(activity)
                 && CurrentVideoAuthor.get() != null);
     }
 
@@ -225,7 +253,7 @@ public final class BlockAuthorOverlay {
                 boolean anyBlockControl = Settings.BLOCK_AUTHOR_BUTTON.get()
                         || (SettingsStatus.feedFilterEnabled
                         && (Settings.LOCAL_HIDE_BUTTON.get() || Settings.BLOCK_SOUND_BUTTON.get()));
-                if (!anyBlockControl && !notInterestedEnabled() && !muteButtonEnabled()) return;
+                if (!anyBlockControl && !notInterestedEnabled() && !muteButtonEnabled() && !downloadButtonEnabled()) return;
                 VideoAuthor author = CurrentVideoAuthor.get();
                 if (author != null) attach(author, resumed);
             }
@@ -257,7 +285,13 @@ public final class BlockAuthorOverlay {
             View existing = buttonReference.get();
             if (existing != null && existing.getParent() == root) {
                 syncVisibility();
-                clampCurrentPositions(root);
+                // Back from settings with another size, or the column switch flipped: placed
+                // again from their saved spots, or lined up over TikTok's column (#433).
+                if (resize(root) || placedOverRail != overRail()) {
+                    root.post(() -> applyPositions(root));
+                } else {
+                    clampCurrentPositions(root);
+                }
                 return;
             }
             // The controls are on another window: the feed behind a detail pager that just
@@ -265,7 +299,7 @@ public final class BlockAuthorOverlay {
             if (existing != null) detach();
 
             final View button = createButton(activity);
-            final int size = SettingsUi.dp(activity, BUTTON_SIZE_DP);
+            final int size = SettingsUi.dp(activity, buttonSizeDp());
             // Absolute LEFT, not START. Every position here is a pixel worked out from a raw
             // touch and written to leftMargin, and a mirrored layout resolves START to RIGHT and
             // then reads rightMargin, which nothing sets: the saved position was discarded, a
@@ -295,6 +329,10 @@ public final class BlockAuthorOverlay {
             mute.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.LEFT));
             root.addView(mute);
             muteReference = new WeakReference<>(mute);
+            View download = createDownloadButton(activity);
+            download.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.LEFT));
+            root.addView(download);
+            downloadReference = new WeakReference<>(download);
 
             // The root has no measured size until it lays out, so the saved fraction can
             // only be turned into margins once dimensions are known.
@@ -320,23 +358,168 @@ public final class BlockAuthorOverlay {
         View soundButton = soundButtonReference.get();
         View feedback = notInterestedReference.get();
         View mute = muteReference.get();
-        if (button == null || localHide == null || soundButton == null || feedback == null || mute == null) return;
+        View download = downloadReference.get();
+        if (button == null || localHide == null || soundButton == null || feedback == null || mute == null
+                || download == null) return;
         // A second attach can swap these references to another activity's controls before this
         // runs, since it is posted. Positioning those against this root would read the wrong
         // width and cast layout params off a view that is not a child of it.
         if (button.getParent() != root) return;
         if (root.getWidth() == 0 || root.getHeight() == 0) return;
 
-        int size = SettingsUi.dp(root.getContext(), BUTTON_SIZE_DP);
+        int size = SettingsUi.dp(root.getContext(), buttonSizeDp());
         int step = size + SettingsUi.dp(root.getContext(), BUTTON_GAP_DP);
         // The block button first: the other three default to positions relative to wherever it
         // ended up, so it has to be off its own saved fraction before they are worked out.
         applySavedPosition(button, root, size, Settings.BLOCK_AUTHOR_BUTTON_POSITION,
                 DEFAULT_X_FRACTION, DEFAULT_Y_FRACTION);
-        for (View view : new View[]{localHide, soundButton, feedback, mute}) {
+        for (View view : new View[]{localHide, soundButton, feedback, mute, download}) {
             float[] fractions = defaultFractions(view, root, button, size, step);
             applySavedPosition(view, root, size, positionSetting(view), fractions[0], fractions[1]);
         }
+        placedWidth = root.getWidth();
+        placedHeight = root.getHeight();
+        placedOverRail = overRail();
+        if (placedOverRail) placeOverRail(root);
+    }
+
+    /** Every control, in the order they stand over TikTok's column, the block button lowest. */
+    private static View[] controls() {
+        return new View[]{buttonReference.get(), localHideReference.get(), soundButtonReference.get(),
+                notInterestedReference.get(), muteReference.get(), downloadReference.get()};
+    }
+
+    /** Hushfeed button size (#433), in dp: the standard 48 for anything it doesn't offer. */
+    static int buttonSizeDp() {
+        try {
+            int dp = Integer.parseInt(Settings.VIDEO_BUTTON_SIZE.get().trim());
+            if (dp >= MIN_BUTTON_SIZE_DP && dp <= MAX_BUTTON_SIZE_DP) return dp;
+        } catch (NumberFormatException ignored) {
+            // The standard size below.
+        }
+        return BUTTON_SIZE_DP;
+    }
+
+    private static boolean overRail() {
+        return Settings.VIDEO_BUTTONS_OVER_RAIL.get();
+    }
+
+    /** Gives every control the size Hushfeed button size asks for. True when one changed. */
+    private static boolean resize(ViewGroup root) {
+        int size = SettingsUi.dp(root.getContext(), buttonSizeDp());
+        boolean changed = false;
+        for (View view : controls()) {
+            if (view == null || view.getParent() != root) continue;
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params.width == size && params.height == size) continue;
+            params.width = size;
+            params.height = size;
+            view.setLayoutParams(params);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /**
+     * Lines the shown controls up over TikTok's right column (#433): centered on its buttons, the
+     * block button a gap above the avatar and each next one above that, with a second column to
+     * the left once the first would reach TikTok's header. While no column is on screen (Hide the
+     * right column, a LIVE) the controls stay where they were.
+     */
+    private static boolean placeOverRail(ViewGroup root) {
+        if (root.getWidth() == 0 || root.getHeight() == 0) return false;
+        Activity activity = controlsActivity();
+        if (activity == null) return false;
+        View rail = currentRail(activity, root);
+        if (rail == null) return false;
+        int[] at = new int[2];
+        rail.getLocationOnScreen(at);
+        int columnTop = at[1];
+        if (rail instanceof ViewGroup) {
+            // The column's own view spans the screen's width and starts at its first button;
+            // its first shown child is where that button begins once the avatar is hidden.
+            ViewGroup group = (ViewGroup) rail;
+            int top = Integer.MAX_VALUE;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || child.getHeight() == 0) continue;
+                child.getLocationOnScreen(at);
+                top = Math.min(top, at[1]);
+            }
+            if (top != Integer.MAX_VALUE) columnTop = top;
+        }
+        View icon = firstShownImage(rail);
+        View across = icon != null ? icon : rail;
+        across.getLocationOnScreen(at);
+        float centerX = at[0] + across.getWidth() / 2f - parentLeft(root);
+        columnTop -= parentTop(root);
+
+        int size = SettingsUi.dp(root.getContext(), buttonSizeDp());
+        int gap = SettingsUi.dp(root.getContext(), BUTTON_GAP_DP);
+        int step = size + gap;
+        int ceiling = Math.max(0, SystemBarInsets.current(root).top)
+                + SettingsUi.dp(root.getContext(), HEADER_ROOM_DP);
+        float left = centerX - size / 2f;
+        int top = columnTop - gap - size;
+        int inColumn = 0;
+        for (View view : controls()) {
+            if (view == null || view.getParent() != root || view.getVisibility() != View.VISIBLE) continue;
+            if (inColumn > 0 && top < ceiling) {
+                left -= step;
+                top = columnTop - gap - size;
+                inColumn = 0;
+            }
+            moveTo(view, root, left, top);
+            top -= step;
+            inColumn++;
+        }
+        return true;
+    }
+
+    private static WeakReference<View> railReference = new WeakReference<>(null);
+
+    /**
+     * TikTok's right column on the video in front. The pager keeps its neighbours' columns laid
+     * out above and below the screen, so the one wanted is the one mostly in sight.
+     */
+    private static View currentRail(Activity activity, ViewGroup root) {
+        View held = railReference.get();
+        if (held != null && mostlyInSight(held)) return held;
+        int id = VideoOverlayHider.rightColumnId(activity);
+        View found = id == 0 ? null : railIn(root, id);
+        railReference = new WeakReference<>(found);
+        return found;
+    }
+
+    private static View railIn(View view, int id) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view.getId() == id && mostlyInSight(view)) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = railIn(group.getChildAt(i), id);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static boolean mostlyInSight(View view) {
+        if (!view.isAttachedToWindow() || !view.isShown() || view.getHeight() == 0) return false;
+        Rect visible = new Rect();
+        return view.getGlobalVisibleRect(visible) && visible.height() * 2 >= view.getHeight();
+    }
+
+    /** The column's first picture in sight, the avatar unless something hid it. */
+    private static View firstShownImage(View view) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view instanceof android.widget.ImageView && view.getWidth() > 0) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = firstShownImage(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /**
@@ -372,6 +555,11 @@ public final class BlockAuthorOverlay {
             return new float[]{(blockX + step * horizontalDirection) / root.getWidth(),
                     (blockY + step * verticalDirection) / root.getHeight()};
         }
+        if (view == downloadReference.get()) {
+            // One more down that side, beside the sound control.
+            return new float[]{(blockX + step * horizontalDirection) / root.getWidth(),
+                    (blockY + step * 2f * verticalDirection) / root.getHeight()};
+        }
         return new float[]{(blockX + step * horizontalDirection) / root.getWidth(),
                 blockY / root.getHeight()};
     }
@@ -389,16 +577,26 @@ public final class BlockAuthorOverlay {
         visibilityListener = () -> {
             syncVisibility();
             ViewGroup current = rootReference.get();
-            if (current != null) clampCurrentPositions(current);
+            if (current == null) return;
+            if (resized(current) || placedOverRail != overRail()) applyPositions(current);
+            else if (placedOverRail) placeOverRail(current);
+            clampCurrentPositions(current);
         };
         root.getViewTreeObserver().addOnGlobalLayoutListener(visibilityListener);
+    }
+
+    /** Whether the root has a size other than the one the controls were placed against, outside a drag. */
+    private static boolean resized(ViewGroup root) {
+        if (dragging || root.getWidth() == 0 || root.getHeight() == 0) return false;
+        return root.getWidth() != placedWidth || root.getHeight() != placedHeight;
     }
 
     /** Re-applies only the safe-area bounds, without moving a control back during a drag. */
     private static void clampCurrentPositions(ViewGroup root) {
         if (root.getWidth() == 0 || root.getHeight() == 0) return;
         for (View view : new View[]{buttonReference.get(), localHideReference.get(),
-                soundButtonReference.get(), notInterestedReference.get(), muteReference.get()}) {
+                soundButtonReference.get(), notInterestedReference.get(), muteReference.get(),
+                downloadReference.get()}) {
             if (view == null || view.getParent() != root) continue;
             ViewGroup.MarginLayoutParams params =
                     (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -443,6 +641,11 @@ public final class BlockAuthorOverlay {
             ((ViewGroup) mute.getParent()).removeView(mute);
         }
         muteReference = new WeakReference<>(null);
+        View download = downloadReference.get();
+        if (download != null && download.getParent() instanceof ViewGroup) {
+            ((ViewGroup) download.getParent()).removeView(download);
+        }
+        downloadReference = new WeakReference<>(null);
         dismissUndo();
     }
 
@@ -496,6 +699,7 @@ public final class BlockAuthorOverlay {
         button.setOnClickListener(view -> {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             NotInterested.submit();
+            AlsoFilter.offer(activity);
         });
         installDrag(button);
         return button;
@@ -503,6 +707,27 @@ public final class BlockAuthorOverlay {
 
     private static boolean muteButtonEnabled() {
         return SettingsStatus.feedMuteEnabled && Settings.FEED_MUTE_BUTTON.get();
+    }
+
+    private static boolean downloadButtonEnabled() {
+        return SettingsStatus.advancedDownloadsEnabled && Settings.DOWNLOAD_BUTTON.get();
+    }
+
+    /** Saves the post on screen with the reader's save settings, in one tap (#299). */
+    private static View createDownloadButton(Activity activity) {
+        TextView button = new TextView(activity);
+        button.setGravity(Gravity.CENTER);
+        button.setContentDescription(L10n.t(activity, "Save this video"));
+        button.setFocusable(true);
+        Drawable glyph = new OverlayGlyphDrawable(OverlayGlyphDrawable.Shape.DOWNLOAD,
+                SettingsUi.OVERLAY_TEXT, SettingsUi.dp(activity, 2));
+        button.setBackground(SettingsUi.overlayControl(activity, SettingsUi.RADIUS_OVERLAY, glyph));
+        button.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            OriginalPhotos.startFromButton(GestureActions.onScreenAweme(), view.getContext());
+        });
+        installDrag(button);
+        return button;
     }
 
     /**
@@ -565,7 +790,7 @@ public final class BlockAuthorOverlay {
     }
 
     /** A local action may claim success only after its preference commit succeeded. */
-    static <T> boolean saveAction(Setting<T> setting, T value) {
+    public static <T> boolean saveAction(Setting<T> setting, T value) {
         if (setting.save(value)) return true;
         Utils.showToastLong(L10n.t("This change couldn't be saved. Try again."));
         return false;
@@ -610,6 +835,8 @@ public final class BlockAuthorOverlay {
                 info.setLongClickable(false);
                 info.removeAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
                         .ACTION_LONG_CLICK);
+                // Lined up over TikTok's column, the controls go where the column is (#433).
+                if (overRail()) return;
                 // What the refused long-press owed a reader: a way to park the control, and a
                 // way back if it ends up somewhere useless.
                 info.addAction(moveAction(host, ACTION_MOVE_UP, "Move up"));
@@ -624,6 +851,7 @@ public final class BlockAuthorOverlay {
                 if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK) {
                     return false;
                 }
+                if (overRail() && action >= ACTION_MOVE_UP && action <= ACTION_RESET_POSITION) return false;
                 if (action == ACTION_MOVE_UP) return nudge(host, 0, -1);
                 if (action == ACTION_MOVE_DOWN) return nudge(host, 0, 1);
                 if (action == ACTION_MOVE_LEFT) return nudge(host, -1, 0);
@@ -636,9 +864,13 @@ public final class BlockAuthorOverlay {
             // Accessibility ACTION_LONG_CLICK has no pointer down or release. Entering raw drag
             // mode from it left every later click stuck behind a gesture that could never finish.
             if (pressedControlReference.get() != view) return false;
+            if (overRail()) {
+                Utils.showToastShort(L10n.t("Turn off Line them up over the right column to move it"));
+                return true;
+            }
             dragging = true;
             view.setAlpha(0.75f);
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            Haptics.performHapticFeedback(view, HapticFeedbackConstants.LONG_PRESS);
             if (positionSetting(view).get().isEmpty()) {
                 Utils.showToastShort(L10n.t("Drag to move, release to place"));
             }
@@ -667,7 +899,7 @@ public final class BlockAuthorOverlay {
                 : null;
         if (parent == null || parent.getWidth() == 0 || parent.getHeight() == 0) return false;
 
-        int step = SettingsUi.dp(view.getContext(), BUTTON_SIZE_DP);
+        int step = SettingsUi.dp(view.getContext(), buttonSizeDp());
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
         moveTo(view, parent, params.leftMargin + stepsX * step, params.topMargin + stepsY * step);
         savePosition(view, parent);
@@ -692,7 +924,7 @@ public final class BlockAuthorOverlay {
 
         StringSetting setting = positionSetting(view);
         if (!saveAction(setting, setting.defaultValue)) return false;
-        int size = SettingsUi.dp(parent.getContext(), BUTTON_SIZE_DP);
+        int size = SettingsUi.dp(parent.getContext(), buttonSizeDp());
         int step = size + SettingsUi.dp(parent.getContext(), BUTTON_GAP_DP);
         float[] fractions = defaultFractions(view, parent, button, size, step);
         applySavedPosition(view, parent, size, setting, fractions[0], fractions[1]);
@@ -858,7 +1090,7 @@ public final class BlockAuthorOverlay {
 
         View button = buttonReference.get();
         if (button == null) return;
-        int size = SettingsUi.dp(parent.getContext(), BUTTON_SIZE_DP);
+        int size = SettingsUi.dp(parent.getContext(), buttonSizeDp());
         int step = size + SettingsUi.dp(parent.getContext(), BUTTON_GAP_DP);
         float[] defaults = defaultFractions(view, parent, button, size, step);
         applySavedPosition(view, parent, size, setting, defaults[0], defaults[1]);
@@ -869,6 +1101,7 @@ public final class BlockAuthorOverlay {
         if (view == soundButtonReference.get()) return Settings.BLOCK_SOUND_BUTTON_POSITION;
         if (view == notInterestedReference.get()) return Settings.NOT_INTERESTED_BUTTON_POSITION;
         if (view == muteReference.get()) return Settings.FEED_MUTE_BUTTON_POSITION;
+        if (view == downloadReference.get()) return Settings.DOWNLOAD_BUTTON_POSITION;
         return Settings.BLOCK_AUTHOR_BUTTON_POSITION;
     }
 
@@ -885,6 +1118,9 @@ public final class BlockAuthorOverlay {
             return;
         }
 
+        // A swipe in flight can leave a LIVE selected for a moment: ask the screen again, so the
+        // tap blocks what is in front of the reader and never the host just scrolled past.
+        LiveFeedCells.evaluate();
         VideoAuthor author = CurrentVideoAuthor.get();
         if (author == null || !author.isUsable()) {
             Utils.showToastShort(L10n.t("No creator to block on this video"));
@@ -899,7 +1135,11 @@ public final class BlockAuthorOverlay {
         BlockAuthorService.block(author, result -> {
             requestInFlight = false;
             setButtonEnabled(true);
-            if (result == BlockAuthorService.Result.CONFIRMED && advance != null) advance.advance();
+            if (result == BlockAuthorService.Result.CONFIRMED) {
+                // TikTok's own clean-up after a block: the account's other videos leave the feed (#449).
+                TikTokBlockEvent.post(author);
+                if (advance != null) advance.advance();
+            }
             reportBlockResult(author, result);
         });
     }
@@ -987,6 +1227,7 @@ public final class BlockAuthorOverlay {
             BlockAuthorService.unblock(author, result -> {
                 requestInFlight = false;
                 setButtonEnabled(true);
+                if (result == BlockAuthorService.Result.CONFIRMED) TikTokBlockEvent.postUnblock(author);
                 reportUnblockResult(author, result);
             });
         });
@@ -1049,10 +1290,10 @@ public final class BlockAuthorOverlay {
      * The notice banner, telling the caller when it was read out in full.
      *
      * <p>{@code ranItsTime} runs on the main thread once the banner has been up for its whole
-     * time and is still on the screen, or at once when there was only a toast to show. Another
-     * banner replacing it, the controls going away, or the reader leaving the screen cuts it
-     * short, and then it never runs: a caller that only forgets what it said once it was seen
-     * can say it again later.
+     * time and is still on the screen, or at once when there was only a toast to show. The reader
+     * swiping it away (#545) read it too, so it runs then. Another banner replacing it, the
+     * controls going away, or the reader leaving the screen cuts it short, and then it never
+     * runs: a caller that only forgets what it said once it was seen can say it again later.
      */
     public static void showNoticeBanner(ViewGroup root, String message, Runnable ranItsTime) {
         showBanner(root, message, null, null, ranItsTime);
@@ -1098,7 +1339,10 @@ public final class BlockAuthorOverlay {
                     toastInstead(message, ranItsTime);
                     return;
                 }
-                Activity activity = controlsActivity();
+                // The page the root is on measures it: a sound's page isn't the feed, and the
+                // feed's activity behind it would place the banner by the wrong window.
+                Activity activity = ownerOf(root);
+                if (activity == null) activity = controlsActivity();
                 if (activity == null) {
                     toastInstead(message, ranItsTime);
                     return;
@@ -1106,12 +1350,12 @@ public final class BlockAuthorOverlay {
 
                 dismissUndo();
 
-                LinearLayout banner = new LinearLayout(activity);
+                Notices.SwipeRow banner = new Notices.SwipeRow(activity);
                 banner.setOrientation(LinearLayout.HORIZONTAL);
                 banner.setGravity(Gravity.CENTER_VERTICAL);
                 banner.setPadding(SettingsUi.dp(activity, 16), SettingsUi.dp(activity, 12), SettingsUi.dp(activity, 16), SettingsUi.dp(activity, 12));
 
-                banner.setBackground(SettingsUi.overlayBanner(activity));
+                Notices.dress(banner);
 
                 TextView label = new TextView(activity);
                 label.setText(message);
@@ -1128,10 +1372,17 @@ public final class BlockAuthorOverlay {
                 // was a way back at all.
                 banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
-                banner.setLayoutParams(bannerParams(activity, root));
+                banner.setLayoutParams(noticeParams(activity, root));
 
                 root.addView(banner);
                 undoReference = new WeakReference<>(banner);
+                // Swiped off (#545), it was read: the reader put it away. Gone some other way
+                // first, it's someone else's to end.
+                banner.setOnSwipedAway(() -> {
+                    if (undoReference.get() != banner) return;
+                    dismissUndo();
+                    if (ranItsTime != null) ranItsTime.run();
+                });
 
                 // A second banner inside the six seconds replaced the first, and the first
                 // banner's dismiss was still queued: it took the new banner away early, with
@@ -1155,6 +1406,19 @@ public final class BlockAuthorOverlay {
     }
 
     /** A toast can't be replaced by the next banner, so it has run its time once it's shown. */
+    /** The live activity whose window holds {@code root}, or null. */
+    private static Activity ownerOf(View root) {
+        android.content.Context context = root.getContext();
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) {
+                Activity activity = (Activity) context;
+                return activity.isFinishing() || activity.isDestroyed() ? null : activity;
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
     private static void toastInstead(String message, Runnable ranItsTime) {
         Utils.showToastShort(message);
         if (ranItsTime != null) ranItsTime.run();
@@ -1204,6 +1468,25 @@ public final class BlockAuthorOverlay {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         params.setMargins(side, 0, side, SettingsUi.dp(activity, BANNER_FALLBACK_BOTTOM_DP));
+        return params;
+    }
+
+    /**
+     * Where a notice goes: the banner and a running save's rows (#545). With Show notices at the
+     * top on, a gap under the status bar where the root reaches up under it, or under the root's
+     * top where it starts lower, the way the unblock chip clears the bar; else where
+     * {@link #bannerParams} puts the banner. The bars a run of picks or deletes shows aren't
+     * notices and stay at the bottom.
+     */
+    public static FrameLayout.LayoutParams noticeParams(Activity activity, ViewGroup root) {
+        if (!Settings.NOTICES_AT_TOP.get()) return bannerParams(activity, root);
+        int side = SettingsUi.dp(activity, BANNER_GAP_DP);
+        Rect bars = SystemBarInsets.current(root);
+        int[] origin = new int[2];
+        root.getLocationOnScreen(origin);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        params.setMargins(side, Math.max(0, bars.top - origin[1]) + side, side, 0);
         return params;
     }
 

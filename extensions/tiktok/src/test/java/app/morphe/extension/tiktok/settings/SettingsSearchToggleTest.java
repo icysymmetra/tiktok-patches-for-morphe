@@ -59,6 +59,7 @@ public class SettingsSearchToggleTest {
             entry.getKey().setBoolean(null, entry.getValue());
         }
         Settings.BLOCK_ADVERTISING_ID.resetToDefault();
+        SettingsSearchHistory.clear();
     }
 
     @Test public void aPlainSwitchFoundBySearchFlipsWhereItStands() throws Exception {
@@ -69,7 +70,7 @@ public class SettingsSearchToggleTest {
         assertTrue("a plain switch still opens its page instead of flipping", row instanceof SwitchPreference);
         assertEquals(Settings.BLOCK_ADVERTISING_ID.key, row.getKey());
         assertTrue("the result lost the page it comes from",
-                String.valueOf(row.getSummary()).startsWith("App behavior"));
+                String.valueOf(row.getSummary()).startsWith("Privacy"));
         assertFalse(((SwitchPreference) row).isChecked());
 
         Method click = Preference.class.getDeclaredMethod("onClick");
@@ -79,6 +80,8 @@ public class SettingsSearchToggleTest {
 
         assertTrue(((SwitchPreference) row).isChecked());
         assertTrue("the flip never reached the setting", Settings.BLOCK_ADVERTISING_ID.get());
+        assertEquals("flipping a found switch didn't keep its search (#232)",
+                java.util.List.of("advertising id"), SettingsSearchHistory.recent());
         assertSame("flipping a result left the search page", search,
                 search.getActivity().getFragmentManager().findFragmentById(android.R.id.content));
     }

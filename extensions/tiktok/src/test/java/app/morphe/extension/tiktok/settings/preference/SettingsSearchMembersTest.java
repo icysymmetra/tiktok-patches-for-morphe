@@ -84,7 +84,7 @@ public class SettingsSearchMembersTest {
         statuses.clear();
     }
 
-    @Test public void everyBoxTickedOrNotOpensOnItselfAndBackReturnsToTheResults() throws Exception {
+    @Test public void everyBoxTickedOrNotOpensOnItselfAndSearchCanReopenInline() throws Exception {
         // Two ticked and five clear, so both states are searched for.
         Settings.HIDE_RAIL_LIKE.save(true);
         Settings.HIDE_RAIL_SHARE.save(true);
@@ -100,8 +100,9 @@ public class SettingsSearchMembersTest {
             FragmentManager manager = owner.get().getFragmentManager();
             TikTokPreferenceFragment page =
                     (TikTokPreferenceFragment) manager.findFragmentById(android.R.id.content);
-            assertEquals("the box did not open the Feed screen page",
-                    "INTERFACE", page.getArguments().getString("morphe_settings_section"));
+            assertSame("locating the box replaced the main fragment", search, page);
+            assertTrue(((SettingsMenuPreference) page.findPreference("section_interface")).isExpanded());
+            assertEquals(0, manager.getBackStackEntryCount());
             AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
             assertNotNull("opening " + LABELS[box] + " opened no dialog", dialog);
             assertTrue("the checklist is not showing for " + LABELS[box], dialog.isShowing());
@@ -120,10 +121,14 @@ public class SettingsSearchMembersTest {
 
             dialog.cancel();
             settle();
-            assertTrue("Back did not return to the results", manager.popBackStackImmediate());
+            Preference entry = page.findPreference("action_search_settings");
+            assertTrue("locating the member left search open", entry instanceof SettingsSearchEntryPreference);
+            assertTrue(entry.getOnPreferenceClickListener().onPreferenceClick(entry));
             settle();
-            assertTrue(((TikTokPreferenceFragment) manager.findFragmentById(android.R.id.content))
-                    .getArguments().getBoolean("morphe_settings_search"));
+            assertSame(search, manager.findFragmentById(android.R.id.content));
+            assertTrue(page.findPreference("action_search_settings") instanceof SettingsSearchInputPreference);
+            assertNotNull(memberResult(page, LABELS[box], ROW));
+            assertEquals(0, manager.getBackStackEntryCount());
             assertEquals("leaving the box changed a setting", saved, values());
             owner.pause().stop().destroy();
             owner = null;
@@ -172,8 +177,9 @@ public class SettingsSearchMembersTest {
         for (boolean ticked : new boolean[]{false, true}) {
             Settings.HIDE_RAIL_COUNTS.save(ticked);
             TikTokPreferenceFragment search = attachSearch();
-            List<String> shown = shown(search, "counts");
-            assertEquals(expectedOrder(search, "counts"), shown);
+            List<String> expected = expectedOrder(search, "counts");
+            List<String> shown = asIndexed(expected, shown(search, "counts"));
+            assertEquals(expected, shown);
             assertTrue("nothing was reordered, so this proves nothing",
                     !pageOrder(search, "counts").equals(shown));
             List<String> titles = titlesOf(shown);
@@ -191,15 +197,16 @@ public class SettingsSearchMembersTest {
     public void aTranslatedQueryRanksWholeWordsByTheSameRule() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
         List<String> expected = expectedOrder(search, "video");
-        assertEquals(expected, shown(search, "video"));
+        assertEquals(expected, asIndexed(expected, shown(search, "video")));
         assertTrue("the German query needs hits of both kinds", !pageOrder(search, "video").equals(expected));
     }
 
     @Test public void aQueryThatMatchesNoWholeWordRanksTitleHitsFirstThenPageOrder() throws Exception {
         TikTokPreferenceFragment search = attachSearch();
-        List<String> shown = shown(search, "coun");
+        List<String> expected = rankedOrder(search, "coun");
+        List<String> shown = asIndexed(expected, shown(search, "coun"));
         assertTrue(shown.size() > 1);
-        assertEquals(rankedOrder(search, "coun"), shown);
+        assertEquals(expected, shown);
     }
 
     @Test public void recreationKeepsAnOpenBoxDialogAndItsUnsavedTicks() throws Exception {
@@ -299,6 +306,21 @@ public class SettingsSearchMembersTest {
         return shown;
     }
 
+    /**
+     * The shown rows as their index entries read. A row whose setting waits on another one adds
+     * the note naming that switch after its entry's summary (#413), which the ranking ignores, so
+     * a row that begins with the entry in its place is read as that entry.
+     */
+    private static List<String> asIndexed(List<String> expected, List<String> shown) {
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < shown.size(); i++) {
+            String row = shown.get(i);
+            String entry = i < expected.size() ? expected.get(i) : null;
+            rows.add(entry != null && row.startsWith(entry) ? entry : row);
+        }
+        return rows;
+    }
+
     /** Every index entry the query is in, in page order, without any ranking. */
     private static List<String> pageOrder(TikTokPreferenceFragment fragment, String query) throws Exception {
         List<String> all = new ArrayList<>();
@@ -380,7 +402,6 @@ public class SettingsSearchMembersTest {
         fragment.setArguments(arguments);
         activity.getFragmentManager().beginTransaction()
                 .replace(android.R.id.content, fragment)
-                .addToBackStack("search")
                 .commit();
         settle();
         return fragment;

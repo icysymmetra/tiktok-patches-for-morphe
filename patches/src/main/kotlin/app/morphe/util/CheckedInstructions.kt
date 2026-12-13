@@ -43,6 +43,9 @@ fun MutableMethod.addInstructions(smali: String) =
 fun MutableMethod.addInstructionsWithLabels(index: Int, smali: String, vararg externalLabels: ExternalLabel) =
     keepsEvery(smali) { patcherAddInstructionsWithLabels(index, smali, *externalLabels) }
 
+fun MutableMethod.addInstructionsWithLabels(smali: String, vararg externalLabels: ExternalLabel) =
+    keepsEvery(smali) { patcherAddInstructionsWithLabels(0, smali, *externalLabels) }
+
 // Built instructions go in as they are; there is nothing to compile and nothing to drop.
 fun MutableMethod.addInstruction(index: Int, instruction: BuilderInstruction) =
     patcherAddInstruction(index, instruction)

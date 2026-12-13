@@ -5,9 +5,9 @@
 package app.morphe.patches.tiktok.misc.navigation
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
-import app.morphe.patcher.util.getReference
+import app.morphe.patches.tiktok.shared.dispatchesOnIndex
+import app.morphe.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -24,34 +25,70 @@ private const val TAB_ABILITY = "/TabAbilityAssem;"
 private const val COPY_ON_WRITE = "Ljava/util/concurrent/CopyOnWriteArrayList;"
 private const val TOP_TAB_SCENE = "scene_get_top_tab"
 private const val BOTTOM_TAB_SCENE = "scene_get_bottom_tab"
+private val LIST_QUESTIONS = setOf("isEmpty", "size")
 
 /**
- * Whether the method is a tab list getter for [scene]: build the tabs, hand back the list.
+ * Whether the method is a tab list getter for [scene]: fill the tabs, hand back the list.
  *
- * <p>`TabAbilityAssem` keeps its own name and carries five `()List` methods whose names R8
+ * <p>`TabAbilityAssem` keeps its own name and carries several `()List` methods whose names R8
  * assigns, two of which the patch wants. They were written here as `W52` and `OA`, which is what
- * they are called on 46.2.3 and not on any build since. Three of the five do more than hand back a
- * list; the two that matter are three instructions long, and what tells those two apart is the
- * method each calls first to fill the list, one of which reports itself as `scene_get_top_tab` and
- * the other as `scene_get_bottom_tab`. Those two strings are on all three builds.
+ * they are called on 46.2.3 and not on any build since, and through 47.5.3 each was three
+ * instructions long: call the filler, read the list, return it. On 47.6.3 both grew a fast path
+ * that hands back a cached list first, and the top getter's filler reports its scene one call
+ * further down. On 48.0.2 the bottom getter (`Ao1`) also seeds both lists on a cold launch when
+ * they're still empty, under a lock, so it asks its lists whether they're empty and how big they
+ * are and no longer ends on its return. What still sets the two apart from the getters beside
+ * them (`gB` and `W7` there), which check their list and hand both lists to a rebuild, is that
+ * every read of an own `CopyOnWriteArrayList` field goes straight to a return or to that list's
+ * own `isEmpty()` or `size()`, the last return hands back one own list read just before it, and
+ * the getter calls an own `()V` filler that reports `scene_get_top_tab` or
+ * `scene_get_bottom_tab`, in its own body or through one of its own `()V` calls. Those two
+ * strings are on every build since 46.2.3.
  */
 private fun Method.isTabModelList(classDef: ClassDef, scene: String): Boolean {
     val instructions = implementation?.instructions?.toList() ?: return false
-    if (instructions.size != 3) return false
-    if (instructions[0].opcode != Opcode.INVOKE_VIRTUAL) return false
-    if (instructions[1].opcode != Opcode.IGET_OBJECT) return false
-    if (instructions[2].opcode != Opcode.RETURN_OBJECT) return false
-    val list = instructions[1].getReference<FieldReference>() ?: return false
-    if (list.definingClass != classDef.type || list.type != COPY_ON_WRITE) return false
-    val ensure = instructions[0].getReference<MethodReference>() ?: return false
-    if (ensure.definingClass != classDef.type) return false
-    if (ensure.returnType != "V" || ensure.parameterTypes.isNotEmpty()) return false
-    val filler = classDef.methods.firstOrNull {
-        it.name == ensure.name && it.returnType == "V" && it.parameterTypes.none()
-    } ?: return false
-    return filler.implementation?.instructions?.any {
-        it.getReference<StringReference>()?.string == scene
+    fun ownListRead(index: Int) = instructions.getOrNull(index)?.let { instruction ->
+        instruction.opcode == Opcode.IGET_OBJECT && instruction.getReference<FieldReference>()?.let { field ->
+            field.definingClass == classDef.type && field.type == COPY_ON_WRITE
+        } == true
     } == true
+    val lastReturn = instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (!ownListRead(lastReturn - 1)) return false
+    val handedBack = instructions.indices
+        .filter { instructions[it].opcode == Opcode.RETURN_OBJECT && ownListRead(it - 1) }
+        .map { instructions[it - 1].getReference<FieldReference>()!!.name }
+        .distinct()
+    if (handedBack.size != 1) return false
+    val readsStayPut = instructions.indices.filter(::ownListRead).all { index ->
+        val list = (instructions[index] as TwoRegisterInstruction).registerA
+        val next = instructions.getOrNull(index + 1) ?: return@all false
+        when (next.opcode) {
+            Opcode.RETURN_OBJECT -> (next as OneRegisterInstruction).registerA == list
+            Opcode.INVOKE_VIRTUAL -> next.getReference<MethodReference>()?.let { call ->
+                call.definingClass == COPY_ON_WRITE && call.name in LIST_QUESTIONS && call.parameterTypes.isEmpty()
+            } == true && (next as FiveRegisterInstruction).registerCount == 1 && next.registerC == list
+            else -> false
+        }
+    }
+    if (!readsStayPut) return false
+    val calls = instructions.mapNotNull { it.getReference<MethodReference>() }
+    val fillers = calls.filter {
+        it.definingClass == classDef.type && it.returnType == "V" && it.parameterTypes.isEmpty()
+    }.map { it.name }.distinct()
+    return fillers.any { classDef.fillerReportsScene(it, scene, hops = 1) }
+}
+
+/** Whether the own `()V` method [name] holds [scene], itself or within [hops] of its own `()V` calls. */
+private fun ClassDef.fillerReportsScene(name: String, scene: String, hops: Int): Boolean {
+    val filler = methods.firstOrNull {
+        it.name == name && it.returnType == "V" && it.parameterTypes.none()
+    } ?: return false
+    val instructions = filler.implementation?.instructions?.toList() ?: return false
+    if (instructions.any { it.getReference<StringReference>()?.string == scene }) return true
+    if (hops == 0) return false
+    return instructions.mapNotNull { it.getReference<MethodReference>() }
+        .filter { it.definingClass == type && it.returnType == "V" && it.parameterTypes.isEmpty() && it.name != name }
+        .any { fillerReportsScene(it.name, scene, hops - 1) }
 }
 
 /** The one getter for [scene], or nothing, so that a second appearing is a failure to read. */
@@ -60,7 +97,7 @@ private fun Method.isOnlyTabModelList(classDef: ClassDef, scene: String) =
         classDef.methods.count { it.isTabModelList(classDef, scene) } == 1
 
 /**
- * The bottom tab icon's badge setters. The icon class is renamed on every build (`LX/0ru7;` on
+ * The bottom tab icon's badge setters. The icon class is renamed on every build (`LX/0qAO;` on
  * 46.2.3, `LX/066P;` on 47.0.3), but its setters keep their names, and each is the one method of
  * that name and shape in the app. Every show of the red count (Inbox) or the dot (Profile) goes
  * through them; the callers that fetch the views themselves animate them and write no visibility.
@@ -71,6 +108,11 @@ internal object TabCountDotVisibilityFingerprint : Fingerprint(
     parameters = listOf("I"),
 )
 
+/**
+ * Matched in the class [TabCountDotVisibilityFingerprint] found. A classFingerprint would find
+ * that class again with a second walk of every method, since the patcher resolves it through
+ * matchAll, which keeps no result.
+ */
 internal object TabDotVisibilityFingerprint : Fingerprint(
     name = "setTabDotVisibility",
     returnType = "V",
@@ -87,7 +129,7 @@ internal object TabDotVisibilityFingerprint : Fingerprint(
 internal object InboxNoticeBubbleFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("showBubble start").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("showBubble start"),
 )
 
 /**
@@ -113,12 +155,25 @@ internal fun Method.isLiveBottomTabCheck(): Boolean =
             it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.type == COPY_ON_WRITE
         } == true
 
+/**
+ * The lazy that reads which set of bottom tab icons to draw (#285). Everything else that names
+ * this experiment key only registers it and returns nothing. It has to be a lambda of its own:
+ * were R8 to fold the read into a merged group, the pick written at the top of the group's entry
+ * point would answer every lambda in it, so that entry point is no match and the icons are left out.
+ */
+internal object BottomTabIconVersionFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(),
+    strings = listOf("new_bottom_tab_icon2"),
+    custom = { method, _ -> method.name == "invoke" && !method.dispatchesOnIndex() },
+)
+
 /** The corner button compares TikTok's LIVE placement with both top-tab modes here. */
 internal object LiveTopTabModeFingerprint : Fingerprint(
     definingClass = LIVE_ICON_GENERATOR,
     name = "onLiveIconEntranceEnable",
     returnType = "V",
-    strings = listOf("live_tab_single", "live_tab_double").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("live_tab_single", "live_tab_double"),
 )
 
 internal object TopTabModelListFingerprint : Fingerprint(
@@ -146,7 +201,7 @@ internal const val FOR_YOU_FRAGMENT = "Lcom/ss/android/ugc/aweme/feed/ui/FeedRec
 internal object ForYouRefreshFingerprint : Fingerprint(
     definingClass = FOR_YOU_FRAGMENT,
     returnType = "Z",
-    strings = listOf("[tryRefresh] view invalide", "[tryRefresh] presenter is null").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("[tryRefresh] view invalide", "[tryRefresh] presenter is null"),
     custom = { method, _ -> method.parameterTypes.size == 1 },
 )
 
@@ -225,7 +280,7 @@ private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal object PullRefreshListenerFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("slide_down", "pull_refresh").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("slide_down", "pull_refresh"),
     custom = { method, _ -> method.pullPanelReads() != null },
 )
 
@@ -281,7 +336,7 @@ internal object ColdStartTabFingerprint : Fingerprint(
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
-    strings = listOf(PUSH_TAB_EXTRA).map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf(PUSH_TAB_EXTRA),
     custom = { method, _ -> method.coldStartTab() != null },
 )
 
@@ -308,10 +363,12 @@ internal fun Method.coldStartTab(): ColdStartTab? {
     } ?: return null
     val switch = instructions[switchAt] as FiveRegisterInstruction
     if (switch.registerCount != 4) return null
-    val intentResult = instructions[switchAt - 2]
-    if (intentResult.opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    if ((intentResult as OneRegisterInstruction).registerA != switch.registerD) return null
-    val getIntent = instructions[switchAt - 3]
+    // 47.6.3 checks a deferred tab handoff between reading the intent and the switch, so walk back to the read.
+    val intentAt = (switchAt - 2 downTo 1).firstOrNull { i ->
+        instructions[i].opcode.setsRegister() && (instructions[i] as? OneRegisterInstruction)?.registerA == switch.registerD
+    } ?: return null
+    if (instructions[intentAt].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val getIntent = instructions[intentAt - 1]
     val readsIntent = getIntent.opcode == Opcode.INVOKE_VIRTUAL && getIntent.getReference<MethodReference>()?.let {
         it.name == "getIntent" && it.returnType == INTENT && it.parameterTypes.isEmpty()
     } == true
@@ -319,7 +376,7 @@ internal fun Method.coldStartTab(): ColdStartTab? {
     val activity = (getIntent as FiveRegisterInstruction).registerC
     val tag = switch.registerF
     val join = instructions.indices.firstOrNull { i ->
-        i + 4 < switchAt && instructions[i].opcode == Opcode.CONST_STRING &&
+        i + 4 < switchAt && (instructions[i].opcode == Opcode.CONST_STRING || instructions[i].opcode == Opcode.CONST_STRING_JUMBO) &&
             instructions[i].getReference<StringReference>()?.string == "HOME" &&
             instructions[i + 1].opcode == Opcode.INVOKE_STATIC &&
             (instructions[i + 1] as FiveRegisterInstruction).let { compare ->
@@ -376,6 +433,138 @@ internal fun Method.branchTargets(): Set<Int> {
     return targets
 }
 
+internal const val BACK_REFRESH_STRATEGY_ASSEM = "Lcom/ss/android/ugc/aweme/main/assems/BackRefreshStrategyAssem;"
+internal const val TAB_CHANGE_MANAGER = "Lcom/ss/android/ugc/aweme/main/TabChangeManager;"
+
+/**
+ * The main activity's Back, past TikTok's press-twice-to-quit check: it reads the tab Back starts
+ * on from the tab manager and names it to its back helper, ends there when the helper says a guide
+ * was showing, and from any tab but Home posts "performClickTab" for "HOME", which switches to
+ * For You. The start page answers both (#360).
+ */
+internal object BackPressFingerprint : Fingerprint(
+    definingClass = BACK_REFRESH_STRATEGY_ASSEM,
+    name = "onBackPress",
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("performClickTab", "HOME"),
+    custom = { method, _ -> method.backPress() != null },
+)
+
+/**
+ * Where the start page answers in [BackPressFingerprint]'s method: [namedAt] is the guide check
+ * right after the tab is named to the helper, with the tab's tag in [tag]; [handledAt] is the test
+ * of that check's answer, held in [handled]; [homeAt] is the "performClickTab" post, whose tag
+ * sits in [home].
+ */
+internal class BackPress(val namedAt: Int, val tag: Int, val handledAt: Int, val handled: Int, val homeAt: Int, val home: Int)
+
+internal fun Method.backPress(): BackPress? {
+    val instructions = implementation?.instructions?.toList() ?: return null
+    fun call(index: Int, opcode: Opcode) =
+        instructions.getOrNull(index)?.takeIf { it.opcode == opcode }?.getReference<MethodReference>()
+    // The helper is told the tab's tag, then asked whether a guide was showing, and the answer is tested.
+    val namedAt = instructions.indices.firstOrNull { i ->
+        val name = call(i - 1, Opcode.INVOKE_INTERFACE) ?: return@firstOrNull false
+        val guide = call(i, Opcode.INVOKE_INTERFACE) ?: return@firstOrNull false
+        name.returnType == "V" && name.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+            guide.definingClass == name.definingClass && guide.returnType == "Z" && guide.parameterTypes.isEmpty() &&
+            instructions.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT &&
+            instructions.getOrNull(i + 2)?.opcode == Opcode.IF_EQZ &&
+            (instructions[i + 2] as OneRegisterInstruction).registerA == (instructions[i + 1] as OneRegisterInstruction).registerA
+    } ?: return null
+    val tag = (instructions[namedAt - 1] as FiveRegisterInstruction).registerD
+    // That tag is the tab manager's current tab, an empty one standing in when it has none.
+    val fromTabManager = instructions.subList(0, namedAt - 1).withIndex().any { (i, instruction) ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.getReference<MethodReference>()?.let {
+            it.definingClass == TAB_CHANGE_MANAGER && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty()
+        } == true && instructions.getOrNull(i + 1)?.let {
+            it.opcode == Opcode.MOVE_RESULT_OBJECT && (it as OneRegisterInstruction).registerA == tag
+        } == true
+    }
+    if (!fromTabManager) return null
+    val handledAt = namedAt + 2
+    val handled = (instructions[namedAt + 1] as OneRegisterInstruction).registerA
+    // const-string "HOME" straight ahead of the post, whose event name was loaded just before.
+    val homeAt = instructions.indices.firstOrNull { i ->
+        val post = call(i, Opcode.INVOKE_VIRTUAL) ?: return@firstOrNull false
+        val home = instructions.getOrNull(i - 1) ?: return@firstOrNull false
+        val event = instructions.getOrNull(i - 2) ?: return@firstOrNull false
+        post.definingClass == definingClass && post.returnType == "V" &&
+            post.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/String;") &&
+            home.opcode == Opcode.CONST_STRING && home.getReference<StringReference>()?.string == "HOME" &&
+            event.opcode == Opcode.CONST_STRING && event.getReference<StringReference>()?.string == "performClickTab" &&
+            (instructions[i] as FiveRegisterInstruction).let {
+                it.registerD == (home as OneRegisterInstruction).registerA && it.registerE == (event as OneRegisterInstruction).registerA
+            }
+    } ?: return null
+    if (homeAt < handledAt) return null
+    val home = (instructions[homeAt - 1] as OneRegisterInstruction).registerA
+    // Each answer goes in front of an instruction nothing jumps to, so no path skips it.
+    if (setOf(namedAt, handledAt, homeAt).any { it in branchTargets() }) return null
+    return BackPress(namedAt, tag, handledAt, handled, homeAt, home)
+}
+
+internal const val TIKTOK_BASE_MAIN_HELPER = "Lcom/ss/android/ugc/aweme/homepage/TiktokBaseMainHelper;"
+
+/**
+ * TikTok's press-twice-to-quit check, the main activity helper's onBackPressed (#489), which the
+ * main activity's Back ([BackPressFingerprint]) asks first. It quits when the time since the last
+ * Back is within a gap TikTok's settings give, and otherwise keeps the time, shows "Tap again to
+ * exit" unless the activity is finishing, and answers no, so Back goes on to the tab switch.
+ */
+internal object BackAgainFingerprint : Fingerprint(
+    name = "onBackPressed",
+    returnType = "Z",
+    parameters = listOf(),
+    custom = { method, classDef -> classDef.superclass == TIKTOK_BASE_MAIN_HELPER && method.backAgain() != null },
+)
+
+/**
+ * Where Exit with one Back answers in [BackAgainFingerprint]'s method: [firstBackAt] is the
+ * if-gtz that sends a Back past the gap on to the toast, testing the compare held in [compared];
+ * [toastAt] is the test of isFinishing()'s answer, held in [finishing], that skips the toast.
+ */
+internal class BackAgain(val firstBackAt: Int, val compared: Int, val toastAt: Int, val finishing: Int)
+
+internal fun Method.backAgain(): BackAgain? {
+    val code = implementation?.instructions?.toList() ?: return null
+    // The time since the last Back: now, less the long the helper keeps that time in.
+    val since = code.indices.firstOrNull { i ->
+        code[i].opcode == Opcode.SUB_LONG_2ADDR && code.getOrNull(i - 1)?.let { read ->
+            read.opcode == Opcode.IGET_WIDE &&
+                read.getReference<FieldReference>()?.let { it.definingClass == TIKTOK_BASE_MAIN_HELPER && it.type == "J" } == true &&
+                (read as TwoRegisterInstruction).registerA == (code[i] as TwoRegisterInstruction).registerB
+        } == true
+    } ?: return null
+    val elapsed = (code[since] as TwoRegisterInstruction).registerA
+    // That time against the gap, an int widened right before the compare.
+    val compareAt = code.indices.firstOrNull { i ->
+        i > since && code[i].opcode == Opcode.CMP_LONG && code.getOrNull(i - 1)?.opcode == Opcode.INT_TO_LONG &&
+            (code[i] as ThreeRegisterInstruction).registerB == elapsed &&
+            (code[i] as ThreeRegisterInstruction).registerC == (code[i - 1] as TwoRegisterInstruction).registerA
+    } ?: return null
+    val compared = (code[compareAt] as ThreeRegisterInstruction).registerA
+    // Past the gap is a first Back: the compare's answer is tested with if-gtz a few lines on,
+    // with nothing writing it in between.
+    val firstBackAt = (compareAt + 1..minOf(compareAt + 4, code.lastIndex)).firstOrNull {
+        code[it].opcode == Opcode.IF_GTZ && (code[it] as OneRegisterInstruction).registerA == compared
+    } ?: return null
+    if ((compareAt + 1 until firstBackAt).any { code[it].writes(compared) }) return null
+    // The toast waits on Activity.isFinishing(), whose yes skips it.
+    val toastAt = code.indices.firstOrNull { i ->
+        i > firstBackAt && code[i].opcode == Opcode.IF_NEZ && code.getOrNull(i - 1)?.opcode == Opcode.MOVE_RESULT &&
+            code.getOrNull(i - 2)?.getReference<MethodReference>()?.let {
+                it.definingClass == "Landroid/app/Activity;" && it.name == "isFinishing" && it.returnType == "Z"
+            } == true &&
+            (code[i] as OneRegisterInstruction).registerA == (code[i - 1] as OneRegisterInstruction).registerA
+    } ?: return null
+    val finishing = (code[toastAt] as OneRegisterInstruction).registerA
+    // Each answer goes in front of an instruction nothing jumps to, so no path skips it.
+    if (setOf(firstBackAt, toastAt).any { it in branchTargets() }) return null
+    return BackAgain(firstBackAt, compared, toastAt, finishing)
+}
+
 internal const val A11Y_FEED_TOOL = "Lcom/ss/android/ugc/feed/platform/panel/accessibility/A11yFeedToolComponent;"
 
 /**
@@ -387,7 +576,7 @@ internal object FeedButtonsGateFingerprint : Fingerprint(
     definingClass = A11Y_FEED_TOOL,
     returnType = "Z",
     parameters = listOf(),
-    strings = listOf("settings_switch_on").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("settings_switch_on"),
     custom = { method, _ ->
         method.implementation?.instructions?.any {
             it.getReference<MethodReference>()?.name == "isTouchExplorationEnabled"
@@ -412,6 +601,35 @@ internal object FeedButtonStateFingerprint : Fingerprint(
     },
 )
 
+/**
+ * TikTok's handler for a hold on a bottom tab, where holding Profile opens the account switcher
+ * sheet: ProfileTabLongPressHandlerImpl's observer of the tab tag the long press posts. It checks
+ * the tag is "USER", logs long_press_profile_tab and shows the sheet with the
+ * switch_account_long_press source, which nothing else loads. R8 gives the observer one of two
+ * shapes: its own onChanged (48.0.2), or a static in a shared lambda class that takes the
+ * observer first (47.9.1 to 47.9.3). Either way the tag is p1.
+ */
+internal object ProfileTabSwitcherFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("USER", "long_press_profile_tab", "switch_account_long_press"),
+    custom = { method, _ ->
+        method.parameterTypes.lastOrNull() == "Ljava/lang/Object;" &&
+            method.parameterTypes.size == if (AccessFlags.STATIC.isSet(method.accessFlags)) 2 else 1
+    },
+)
+
+/**
+ * TikTok's switch_account_gesture experiment, the one `()Z` reader of it. The bottom bar asks it
+ * before it puts the hold that posts Profile's tag on the tab, and [ProfileTabSwitcherFingerprint]'s
+ * handler asks it again before the sheet. It answers no on some accounts, so holding Profile does
+ * nothing there (#388).
+ */
+internal object SwitchAccountGestureFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    strings = listOf("switch_account_gesture"),
+)
+
 internal const val HOME_VIEW_PAGER_ASSEM = "Lcom/ss/android/ugc/aweme/main/assems/mainfragment/HomeViewPagerAssem;"
 internal const val HOME_PAGE_EX_SERVICE = "Lcom/ss/android/ugc/aweme/homepage/IHomePageExService;"
 internal const val HOX = "Lcom/bytedance/hox/Hox;"
@@ -421,12 +639,56 @@ internal const val HOX = "Lcom/bytedance/hox/Hox;"
  * signed-in account outside teen mode that is the tab TikTok's home page service names, else
  * "For You", handed to Hox's tab switch by its tag. The start page answers there.
  */
+private const val FRIENDS_TOP_EXPERIMENT = "Lcom/ss/android/ugc/aweme/friendstab/experiment/FriendsTabTopExperiment;"
+
+/**
+ * TikTok's answer to whether Friends is in the top row (#98): the one no-argument boolean on the
+ * friends service that falls back on the experiment's index. The bottom Friends tab asks it too.
+ */
+internal object FriendsOnTopFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/friendstab/service/FriendsFeedServiceImpl;",
+    returnType = "Z",
+    parameters = listOf(),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC && instruction.getReference<MethodReference>()?.let {
+                it.definingClass == FRIENDS_TOP_EXPERIMENT && it.returnType == "I"
+            } == true
+        } == true
+    },
+)
+
+/** The experiment's place for Friends in the top row, -1 when it isn't there. Its only `()I`. */
+internal object FriendsTopIndexFingerprint : Fingerprint(
+    definingClass = FRIENDS_TOP_EXPERIMENT,
+    returnType = "I",
+    parameters = listOf(),
+)
+
+/** Whether the Friends tab offers itself to the bottom bar. */
+internal object FriendsBottomTabEnableFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/tab/FriendsTabProtocol;",
+    name = "enable",
+    returnType = "Z",
+    parameters = listOf(),
+)
+
+/**
+ * TikTok's fast-start flag (`tab_fcp_backup_config`): while it's on, both tab rows come from the list
+ * saved on the last run and no tab's own check is asked (#98). The flag's one `()Z` reader.
+ */
+internal object SavedTabsFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    strings = listOf("tab_fcp_backup_config"),
+)
+
 internal object FirstTopTabFingerprint : Fingerprint(
     definingClass = HOME_VIEW_PAGER_ASSEM,
     name = "onViewCreated",
     returnType = "V",
     parameters = listOf("Landroid/view/View;"),
-    strings = listOf("For You").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("For You"),
     custom = { method, _ -> method.firstTopTab() != null },
 )
 
@@ -460,7 +722,7 @@ internal fun Method.firstTopTab(): FirstTopTab? {
         it.opcode == Opcode.MOVE_OBJECT && (it as TwoRegisterInstruction).registerA == tag && it.registerB == answer
     }
     val defaulted = instructions.subList(0, service).any {
-        it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA == tag &&
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) && (it as OneRegisterInstruction).registerA == tag &&
             it.getReference<StringReference>()?.string == "For You"
     }
     return if (answered && defaulted) FirstTopTab(switchAt, tag) else null

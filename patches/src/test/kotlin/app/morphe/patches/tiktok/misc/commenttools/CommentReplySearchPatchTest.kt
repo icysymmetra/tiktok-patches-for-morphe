@@ -1,6 +1,8 @@
 package app.morphe.patches.tiktok.misc.commenttools
 
 import app.morphe.appendFixtureInstructions
+
+import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,10 +29,10 @@ class CommentReplySearchPatchTest {
     @Test
     fun `each reply bind return passes its own parent and native state without changing the frame`() {
         val cell = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/CommentMoreItemCell;"
-        val model = "LX/0nlo;"
+        val model = "LX/0qa7;"
         val method = MutableMethod(
             ImmutableMethod(
-                cell, "onBindItemView", listOf(ImmutableMethodParameter("LX/0lOS;", null, null)),
+                cell, "onBindItemView", listOf(ImmutableMethodParameter("LX/0cZu;", null, null)),
                 "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                 ImmutableMethodImplementation(30, emptyList(), null, null),
             ),
@@ -42,7 +44,7 @@ class CommentReplySearchPatchTest {
                     move-object/from16 v2, p1
                     check-cast v2, $model
                     move-object/from16 v3, p0
-                    invoke-super {v3, v2}, Lcom/bytedance/ies/powerlist/PowerCell;->onBindItemView(LX/0lOS;)V
+                    invoke-super {v3, v2}, Lcom/bytedance/ies/powerlist/PowerCell;->onBindItemView(LX/0cZu;)V
                     const/4 v1, 0
                     if-eqz v1, :other
                     invoke-virtual {v3, v2, v1}, $cell->Q5(${model}Z)V
@@ -100,9 +102,9 @@ class CommentReplySearchPatchTest {
                 val extra = (bridge[6] as ReferenceInstruction).reference as FieldReference
                 assertEquals(model, extra.definingClass)
                 assertEquals("LLILZIL", extra.name)
-                assertEquals("LX/0nls;", extra.type)
+                assertEquals("LX/0veG;", extra.type)
                 val parent = (bridge[7] as ReferenceInstruction).reference as FieldReference
-                assertEquals("LX/0nls;", parent.definingClass)
+                assertEquals("LX/0veG;", parent.definingClass)
                 assertEquals("LJI", parent.name)
                 assertEquals("Lcom/ss/android/ugc/aweme/comment/model/Comment;", parent.type)
                 for (index in listOf(6, 7)) {
@@ -136,16 +138,16 @@ class CommentReplySearchPatchTest {
         // 46.8.3: the model is LX/0lDH;, handed over as LX/0U5F;, relaid out by Y5, and its
         // parent's data sits in LLJILLL of LX/0lDJ;. Not one of those names is 46.2.3's.
         val cell = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/CommentMoreItemCell;"
-        val method = bind(cell, "LX/0lDH;", "LX/0U5F;", "Y5")
-        method.registerReplySearch(replyClasses(cell, "LX/0lDH;", "Y5", "LLJILLL", "LX/0lDJ;"))
+        val method = bind(cell, "LX/0fLa;", "LX/0U3o;", "Y5")
+        method.registerReplySearch(replyClasses(cell, "LX/0fLa;", "Y5", "LLJILLL", "LX/1JaK;"))
         val references = method.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-        assertTrue(references.toString(), "LX/0lDH;" in references)
-        assertTrue(references.toString(), "LX/0lDH;->LIZ()I" in references)
-        assertTrue(references.toString(), "LX/0lDH;->LLJILLL:LX/0lDJ;" in references)
+        assertTrue(references.toString(), "LX/0fLa;" in references)
+        assertTrue(references.toString(), "LX/0fLa;->LIZ()I" in references)
+        assertTrue(references.toString(), "LX/0fLa;->LLJILLL:LX/1JaK;" in references)
         assertTrue(
             references.toString(),
-            "LX/0lDJ;->LJI:Lcom/ss/android/ugc/aweme/comment/model/Comment;" in references,
+            "LX/1JaK;->LJI:Lcom/ss/android/ugc/aweme/comment/model/Comment;" in references,
         )
         assertTrue(references.toString(), references.none { "0nlo" in it || "0nls" in it })
     }
@@ -153,9 +155,9 @@ class CommentReplySearchPatchTest {
     @Test
     fun `a model with two fields that could hold the parent is refused rather than guessed`() {
         val cell = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/CommentMoreItemCell;"
-        val method = bind(cell, "LX/0nlo;", "LX/0lOS;", "Q5")
+        val method = bind(cell, "LX/0qa7;", "LX/0cZu;", "Q5")
         try {
-            method.registerReplySearch(replyClasses(cell, "LX/0nlo;", secondHolder = true))
+            method.registerReplySearch(replyClasses(cell, "LX/0qa7;", secondHolder = true))
             fail("expected a refusal")
         } catch (refused: PatchException) {
             assertTrue(refused.message.orEmpty(), "hold the parent comment, found 2" in refused.message.orEmpty())
@@ -165,7 +167,7 @@ class CommentReplySearchPatchTest {
     @Test
     fun `a late reply model refusal applies none of the earlier writes`() {
         val cell = "Lcom/ss/android/ugc/aweme/commentv2/commentlist/powercell/CommentMoreItemCell;"
-        val method = bind(cell, "LX/0nlo;", "LX/0lOS;", "Q5")
+        val method = bind(cell, "LX/0qa7;", "LX/0cZu;", "Q5")
         val original = method.implementation!!.instructions.toList()
         var settingsWrites = 0
         var dislikeWrites = 0
@@ -174,7 +176,7 @@ class CommentReplySearchPatchTest {
             applyAfterCommentToolsPreflight(
                 { { settingsWrites++ } },
                 { { dislikeWrites++ } },
-                { method.resolveReplySearch(replyClasses(cell, "LX/0nlo;", secondHolder = true)) },
+                { method.resolveReplySearch(replyClasses(cell, "LX/0qa7;", secondHolder = true)) },
             )
             fail("expected a refusal")
         } catch (refused: PatchException) {
@@ -243,7 +245,7 @@ class CommentReplySearchPatchTest {
         model: String,
         relayout: String = "Q5",
         dataField: String = "LLILZIL",
-        data: String = "LX/0nls;",
+        data: String = "LX/0veG;",
         secondHolder: Boolean = false,
     ): (String) -> ClassDef? {
         fun field(owner: String, name: String, type: String) = ImmutableField(

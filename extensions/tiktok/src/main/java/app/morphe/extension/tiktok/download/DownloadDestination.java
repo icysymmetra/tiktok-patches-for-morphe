@@ -83,12 +83,40 @@ public final class DownloadDestination {
 
         String root = firstSegment(path);
         if ("Download".equals(root) || "Documents".equals(root)) {
-            return MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            return sidecarCollectionUri(path);
         }
 
         return video
                 ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
                 : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+    }
+
+    /**
+     * Where a file in a Download or Documents folder goes, and where a subtitle or a details
+     * file goes in any folder. Android 10 refuses to rename a row of the Files collection
+     * ("Movement of ... which isn't part of well-defined collection not allowed"), and a save
+     * takes the reader's name at publish. Its Downloads collection allows that and takes any
+     * kind of file under Download, so a save there goes in through it (#564).
+     */
+    static Uri sidecarCollectionUri(String path) {
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && "Download".equals(firstSegment(path))) {
+            return MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        }
+        return MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+    }
+
+    /**
+     * The folder for a subtitle or a details file saved next to a post. Android 10 keeps a file
+     * that isn't a picture, a video or a sound only under Download or Documents and refuses it
+     * anywhere else, so next to a video in DCIM/TikTok it goes in Download/TikTok instead (#564).
+     */
+    static String sidecarPath(String path) {
+        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.Q) return path;
+        String root = firstSegment(path);
+        if ("Download".equals(root) || "Documents".equals(root)) return path;
+        String normalized = normalize(path);
+        int slash = normalized.indexOf('/');
+        return slash < 0 ? "Download" : "Download" + normalized.substring(slash);
     }
 
     private static String normalize(String path) {

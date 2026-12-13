@@ -218,6 +218,10 @@ public class AutoAdvanceLimitPreferenceTest {
                     Setting.preferences.preferences,
                     page(owner.get()).getPreferenceManager().getSharedPreferences());
             edit.accept(owner.get());
+            // Back closes the Playback page onto the main page, then leaves settings.
+            owner.get().onBackPressed();
+            settle(owner.get());
+            assertFalse(owner.get().isFinishing());
             owner.get().onBackPressed();
             assertTrue(owner.get().isFinishing());
         } finally {

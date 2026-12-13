@@ -16,6 +16,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 
 /**
@@ -61,11 +62,32 @@ public final class BottomTabLabels {
         Keeper keeper = new Keeper(label, BottomNavigationTabOptions.normalizeRuntimeTag(tag));
         label.addOnAttachStateChangeListener(keeper);
         if (label.isAttachedToWindow()) keeper.onViewAttachedToWindow(label);
-        keeper.apply();
+        if (keeper.apply()) BottomBarHeight.refitTab(label);
+    }
+
+    /**
+     * Whether the bottom tab with this key is the selected one in a bar on screen. TikTok selects a
+     * tab's icon view when it switches to that tab; an icon view left over from an earlier start
+     * is no longer attached.
+     */
+    public static boolean tabSelected(@Nullable String key) {
+        if (key == null) return false;
+        synchronized (TAGS) {
+            for (Map.Entry<View, String> entry : TAGS.entrySet()) {
+                View icon = entry.getKey();
+                if (icon != null && icon.isSelected() && icon.isAttachedToWindow()
+                        && key.equals(BottomNavigationTabOptions.normalizeRuntimeTag(entry.getValue()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The name a tab should show, or an empty string to keep TikTok's. */
     static String nameFor(@Nullable String key) {
+        // Home turned into a search button reads Search, over a name of the reader's own (#338).
+        if (BottomNavigationTabOptions.HOME.equals(key) && SearchInsteadOfHome.isOn()) return L10n.t("Search");
         StringSetting setting = settingFor(key);
         if (setting == null) return "";
         String name = setting.get();
@@ -125,7 +147,7 @@ public final class BottomTabLabels {
          */
         @Override
         public boolean onPreDraw() {
-            apply();
+            if (apply()) BottomBarHeight.refitTab(label);
             return true;
         }
 

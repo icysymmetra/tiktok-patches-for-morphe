@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.preference.Preference;
+import android.preference.PreferenceGroup;
 import android.os.Looper;
 import android.util.AtomicFile;
 import app.morphe.extension.shared.BackgroundPoolSaturation;
@@ -65,6 +66,7 @@ public class SettingsBackupTest {
         AtomicFile journal = new AtomicFile(new File(Utils.getContext().getFilesDir(), SettingsOperationJournal.FILE_NAME));
         journal.delete();
         new AtomicFile(new File(Utils.getContext().getFilesDir(), "feature-gate-lab-undo.json")).delete();
+        new AtomicFile(new File(Utils.getContext().getFilesDir(), "feature-gate-lab-undo-held.json")).delete();
         SettingsOperationJournal.consumeRecoveryNotice();
     }
 
@@ -83,6 +85,9 @@ public class SettingsBackupTest {
         }
         // The one switch a file can't turn on (NetworkProxyTest.aRestoredFileNeverTurnsTheProxyOnOrMovesIt).
         expected.put(Settings.NETWORK_PROXY, false);
+        // The retired Normal-weight captions switch comes back as Caption boldness's Normal (#206).
+        expected.put(Settings.CAPTION_REGULAR_WEIGHT, false);
+        expected.put(Settings.CAPTION_FONT_WEIGHT, "400");
         FeatureGateLabStore.saveRule("abmock", "test_gate", "BOOLEAN", "true", true);
         FeatureGateLabStore.setMasterEnabled(true);
         FeatureGateLabStore.acknowledgeWarning();
@@ -129,6 +134,49 @@ public class SettingsBackupTest {
         assertEquals(java.util.List.of(app.morphe.extension.tiktok.download.DownloadDestination.Kind.VIDEO,
                         app.morphe.extension.tiktok.download.DownloadDestination.Kind.STICKER),
                 SettingsBackup.foldersKept(legacy));
+    }
+
+    /**
+     * #206: Caption boldness took the place of the Normal-weight captions switch. A backup from
+     * before it with the switch on restores to Normal rather than TikTok's bold, and the new key
+     * it lacks isn't reported as left alone. A file that carries both keeps the boldness it chose.
+     */
+    @Test public void aBackupWithNormalWeightCaptionsOnRestoresCaptionBoldnessAsNormal() throws Exception {
+        Settings.CAPTION_REGULAR_WEIGHT.save(true);
+        String legacy = withoutKeys(SettingsBackup.create(false), Settings.CAPTION_FONT_WEIGHT.key);
+        Settings.CAPTION_REGULAR_WEIGHT.resetToDefault();
+        Settings.CAPTION_FONT_WEIGHT.save("700");
+
+        assertEquals(0, SettingsBackup.settingsNotInFile(legacy));
+        SettingsBackup.restore(Utils.getContext(), legacy, true);
+        assertEquals("400", Settings.CAPTION_FONT_WEIGHT.get());
+        assertFalse(Settings.CAPTION_REGULAR_WEIGHT.get());
+
+        Settings.CAPTION_REGULAR_WEIGHT.save(true);
+        Settings.CAPTION_FONT_WEIGHT.save("700");
+        String both = SettingsBackup.create(false);
+        Settings.CAPTION_REGULAR_WEIGHT.resetToDefault();
+        Settings.CAPTION_FONT_WEIGHT.resetToDefault();
+        SettingsBackup.restore(Utils.getContext(), both, true);
+        assertEquals("700", Settings.CAPTION_FONT_WEIGHT.get());
+        assertFalse(Settings.CAPTION_REGULAR_WEIGHT.get());
+    }
+
+    /** And on the phone: a switch left on becomes Normal once, and a boldness already chosen stays. */
+    @Test public void normalWeightCaptionsLeftOnBecomesCaptionBoldnessNormalOnce() {
+        Settings.CAPTION_REGULAR_WEIGHT.save(true);
+        Settings.migrateCaptionWeight();
+        assertEquals("400", Settings.CAPTION_FONT_WEIGHT.get());
+        assertFalse(Settings.CAPTION_REGULAR_WEIGHT.get());
+        Settings.CAPTION_FONT_WEIGHT.save("default");
+        Settings.migrateCaptionWeight();
+        assertEquals("a second start changed the boldness again", "default", Settings.CAPTION_FONT_WEIGHT.get());
+
+        Settings.CAPTION_REGULAR_WEIGHT.save(true);
+        Settings.CAPTION_FONT_WEIGHT.save("700");
+        Settings.migrateCaptionWeight();
+        assertEquals("700", Settings.CAPTION_FONT_WEIGHT.get());
+        assertFalse(Settings.CAPTION_REGULAR_WEIGHT.get());
     }
 
     /**
@@ -292,6 +340,56 @@ public class SettingsBackupTest {
         FeatureGateLabStore.resetAllLabData();
     }
 
+    /**
+     * The settings' Undo put the Lab back as it was before the restore, but the Lab's own undo
+     * copy stayed gone, so the Lab change made just before the restore could no longer be undone.
+     */
+    @Test public void theSettingsUndoGivesTheLabItsOwnUndoBack() throws Exception {
+        java.io.File labUndo = new java.io.File(Utils.getContext().getFilesDir(), "feature-gate-lab-undo.json");
+        byte[] ownUndo = "{\"held\":\"before the restore\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.write(labUndo.toPath(), ownUndo);
+        JSONObject backup = new JSONObject(SettingsBackup.create(false));
+        backup.getJSONObject("lab").getJSONArray("rules").put(new JSONObject().put("manager", "abmock")
+                .put("key", "restored_gate").put("type", "BOOLEAN").put("value", "true").put("force", true));
+        SettingsBackup.restore(Utils.getContext(), backup.toString(), true);
+        assertFalse(labUndo.exists());
+
+        SettingsBackup.undo(Utils.getContext());
+
+        assertEquals(0, FeatureGateLabStore.rules().size());
+        assertTrue("the Undo left the Lab without its own undo", labUndo.isFile());
+        assertArrayEquals(ownUndo, java.nio.file.Files.readAllBytes(labUndo.toPath()));
+
+        SettingsBackup.undo(Utils.getContext());
+
+        assertEquals(1, FeatureGateLabStore.rules().size());
+        assertFalse("a second Undo brought back the restore but kept an undo that takes it back",
+                labUndo.exists());
+        SettingsBackup.undo(Utils.getContext());
+        assertArrayEquals("the copy went missing between the two Undos",
+                ownUndo, java.nio.file.Files.readAllBytes(labUndo.toPath()));
+        FeatureGateLabStore.resetAllLabData();
+    }
+
+    @Test public void theUndoOfAResetGivesTheLabItsOwnUndoBackToo() throws Exception {
+        JSONObject withRule = new JSONObject(SettingsBackup.create(false));
+        withRule.getJSONObject("lab").getJSONArray("rules").put(new JSONObject().put("manager", "abmock")
+                .put("key", "kept_gate").put("type", "BOOLEAN").put("value", "true").put("force", true));
+        SettingsBackup.restore(Utils.getContext(), withRule.toString(), false);
+        java.io.File labUndo = new java.io.File(Utils.getContext().getFilesDir(), "feature-gate-lab-undo.json");
+        byte[] ownUndo = "{\"held\":\"before the reset\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.write(labUndo.toPath(), ownUndo);
+
+        SettingsBackup.reset(Utils.getContext());
+        assertEquals(0, FeatureGateLabStore.rules().size());
+        assertFalse(labUndo.exists());
+        SettingsBackup.undo(Utils.getContext());
+
+        assertEquals(1, FeatureGateLabStore.rules().size());
+        assertArrayEquals(ownUndo, java.nio.file.Files.readAllBytes(labUndo.toPath()));
+        FeatureGateLabStore.resetAllLabData();
+    }
+
     @Test public void aBackupWithMoreLabRulesThanTheLabKeepsIsRefusedByName() throws Exception {
         // Some 26,000 of these fit the 2 MB cap. Restored, they made every later backup and Lab
         // undo copy too large to write, which refused Restore, Reset and every Lab change.
@@ -319,7 +417,7 @@ public class SettingsBackupTest {
         }
         for (String key : new String[]{Settings.BLOCKED_CAPTION_WORDS.key,
                 Settings.BLOCKED_CREATORS.key, Settings.LOCAL_HIDDEN_CREATORS.key,
-                Settings.CREATOR_FILTER_EXCEPTIONS.key}) {
+                Settings.CREATOR_FILTER_EXCEPTIONS.key, Settings.LIVE_KEPT_CREATORS.key}) {
             for (String invalid : new String[]{tooMany, tooLarge.toString()}) {
                 JSONObject backup = new JSONObject(baseline);
                 backup.getJSONObject("settings").put(key, invalid);
@@ -584,71 +682,6 @@ public class SettingsBackupTest {
                 preference.getDeclaredMethod("failureMessage", int.class, Exception.class);
         message.setAccessible(true);
         return (String) message.invoke(null, 7312 /* IMPORT */, refusal);
-    }
-
-    /**
-     * A reset sets the setup Calm feed saved aside, and Undo brings it back with the settings.
-     * The card went on offering "Restore setup" after a reset, which would have put back what
-     * the reset had just cleared; dropping the setup instead lost it for good on Undo.
-     */
-    @Test public void aResetSetsTheCalmFeedSetupAsideAndUndoBringsItBack() throws Exception {
-        android.content.Context context = Utils.getContext();
-        Settings.HIDE_LIVE.save(false);
-        CalmFeedPreset.apply(context);
-        assertEquals(CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-
-        SettingsBackup.reset(context);
-        assertFalse("the Calm feed card still offers the setup from before the reset",
-                CalmFeedPreset.hasSnapshot(context));
-
-        SettingsBackup.undo(context);
-        assertEquals("Undo brought the settings back without the setup they came with",
-                CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-        CalmFeedPreset.restore(context);
-        assertFalse("the setup put back is not the one saved before Calm feed", Settings.HIDE_LIVE.get());
-
-        // Undo swaps with what it replaced: once more puts the reset back, with no setup to
-        // offer, and once more after that brings Calm feed back with the setup saved for it.
-        CalmFeedPreset.apply(context);
-        SettingsBackup.undo(context);
-        assertFalse("the reset came back with a setup from before it", CalmFeedPreset.hasSnapshot(context));
-        SettingsBackup.undo(context);
-        assertEquals(CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-    }
-
-    /**
-     * A restore that fails after writing the undo copy leaves Undo on offer, and the banner asks
-     * for it when putting things back needs it. The Calm feed setup went aside only once a
-     * restore had worked, so that Undo swapped in whatever an earlier reset had left there, or
-     * nothing, and took the current setup away; a reset and Undo after that lost it for good.
-     */
-    @Test public void anUndoAfterAFailedImportKeepsTheCalmFeedSetup() throws Exception {
-        android.content.Context context = Utils.getContext();
-        Settings.HIDE_LIVE.save(false);
-        CalmFeedPreset.apply(context);
-        JSONObject next = new JSONObject(SettingsBackup.create(false));
-        next.getJSONObject("settings").put(Settings.REGION_SPOOF.key, true);
-        var original = Setting.preferences.preferences;
-        var field = app.morphe.extension.shared.settings.preference.SharedPrefCategory.class
-                .getDeclaredField("preferences");
-        field.setAccessible(true);
-        field.set(Setting.preferences, failingCommits(original, () -> true, () -> {}));
-        try {
-            assertThrows(Exception.class, () -> SettingsBackup.restore(context, next.toString(), true));
-        } finally {
-            field.set(Setting.preferences, original);
-        }
-        assertEquals(CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-
-        SettingsBackup.undo(context);
-        assertEquals("the Undo after a failed import took the Calm feed setup away",
-                CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-        SettingsBackup.reset(context);
-        SettingsBackup.undo(context);
-        assertEquals("a reset and its Undo lost the setup",
-                CalmFeedPreset.State.ACTIVE, CalmFeedPreset.state(context));
-        CalmFeedPreset.restore(context);
-        assertFalse("the setup put back is not the one saved before Calm feed", Settings.HIDE_LIVE.get());
     }
 
     @Test public void resetAndUndoRestoreBothStoresAndSurviveAnUnrelatedSettingChange() throws Exception {
@@ -1179,14 +1212,23 @@ public class SettingsBackupTest {
         JSONObject root = new JSONObject(SettingsBackup.create(false));
         root.getJSONObject("settings").put("comment_translation_excluded_languages", "es");
         root.getJSONArray("setting_keys").put("comment_translation_excluded_languages");
+        root.getJSONObject("settings").put("hushfeed_hide_quick_setups", true);
+        root.getJSONArray("setting_keys").put("hushfeed_hide_quick_setups");
         Settings.MAX_VIDEO_SECONDS.save(0);
 
         SettingsBackup.restore(Utils.getContext(), root.toString(), true);
 
         assertEquals(81, (int) Settings.MAX_VIDEO_SECONDS.get());
-        assertEquals(0, SettingsBackup.settingsSkipped(root.toString()));
+        assertEquals(2, SettingsBackup.settingsSkipped(root.toString()));
         assertEquals(0, SettingsBackup.settingsNotInFile(root.toString()));
         assertFalse(Setting.preferences.preferences.contains("comment_translation_excluded_languages"));
+        assertNull(Setting.getSettingFromPath("hushfeed_hide_quick_setups"));
+        assertFalse(Setting.preferences.preferences.contains("hushfeed_hide_quick_setups"));
+        assertFalse(SettingsBackup.create(false).contains("hushfeed_hide_quick_setups"));
+
+        SettingsBackup.undo(Utils.getContext());
+        assertEquals(0, (int) Settings.MAX_VIDEO_SECONDS.get());
+        assertFalse(Setting.preferences.preferences.contains("hushfeed_hide_quick_setups"));
     }
 
     @Test public void skippedKeysAndMissingCurrentSettingsStaySeparateAcrossHostsAndUndo() throws Exception {
@@ -1828,10 +1870,17 @@ public class SettingsBackupTest {
     }
 
     private static Preference backupRow(TikTokPreferenceFragment fragment, String title) {
-        var screen = fragment.getPreferenceScreen();
+        return backupRow(fragment.getPreferenceScreen(), title);
+    }
+
+    private static Preference backupRow(PreferenceGroup screen, String title) {
         for (int index = 0; index < screen.getPreferenceCount(); index++) {
             Preference row = screen.getPreference(index);
             if (title.equals(String.valueOf(row.getTitle()))) return row;
+            if (row instanceof PreferenceGroup) {
+                Preference child = backupRow((PreferenceGroup) row, title);
+                if (child != null) return child;
+            }
         }
         return null;
     }

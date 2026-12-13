@@ -89,6 +89,17 @@ public final class SettingsBackupPreference extends Preference
         });
     }
 
+    /**
+     * Export settings or Import settings on the main page: the file picker, as this page's own
+     * rows open it. False while a backup or restore is still going, when the caller opens this
+     * page instead, where the running row shows how far it got and how to stop it.
+     */
+    static boolean start(TikTokPreferenceFragment fragment, boolean export) {
+        if (BUSY.get() || DocumentOperation.heldAfterStop(DocumentOperation.Kind.SETTINGS_FILE)) return false;
+        pickFile(fragment, export ? EXPORT : IMPORT);
+        return true;
+    }
+
     /** Whether this is the acting row and the file app has kept it waiting long enough to offer a stop. */
     private boolean offersStop() {
         DocumentOperation acting = operation;
@@ -100,7 +111,11 @@ public final class SettingsBackupPreference extends Preference
      * without an order and so landed among the logging rows, which put Back up and Restore
      * four rows apart with unrelated switches between them.
      */
-    public static void addTo(TikTokPreferenceFragment fragment, PreferenceScreen screen) {
+    public static void addTo(TikTokPreferenceFragment fragment, android.preference.PreferenceScreen screen) {
+        addTo(fragment, (android.preference.PreferenceGroup) screen);
+    }
+
+    public static void addTo(TikTokPreferenceFragment fragment, android.preference.PreferenceGroup screen) {
         int order = screen.getPreferenceCount();
         for (Object[] row : new Object[][]{
                 {EXPORT, "Back up settings",
@@ -117,10 +132,6 @@ public final class SettingsBackupPreference extends Preference
             screen.addPreference(preference);
             ROWS.add(new java.lang.ref.WeakReference<>(preference));
         }
-        // Where the home page's Quick setups card comes back after a long press hid it.
-        QuickSetupsHomePreference quickSetups = new QuickSetupsHomePreference(fragment.getActivity());
-        quickSetups.setOrder(order);
-        screen.addPreference(quickSetups);
     }
 
     /**
@@ -367,18 +378,40 @@ public final class SettingsBackupPreference extends Preference
         // A run that was stopped gave the rows back already, and they may be a later run's now.
         if (RUN.get() != run) {
             refreshRows();
-            return;
+        } else {
+            if (action != EXPORT) AbstractPreferenceFragment.settingImportInProgress = false;
+            operation = null;
+            operationUri = null;
+            BUSY.set(false);
+            setRowsBusy(0, null);
+            TikTokPreferenceFragment started = owner.get();
+            if (started != null && started.isAdded()) redraw(started::refreshBackupSettings);
+            // The page open now, when settings was rebuilt while the file app had the file.
+            TikTokPreferenceFragment open = TikTokPreferenceFragment.active();
+            if (open != null && open != started) redraw(open::refreshBackupSettings);
         }
-        if (action != EXPORT) AbstractPreferenceFragment.settingImportInProgress = false;
-        operation = null;
-        operationUri = null;
-        BUSY.set(false);
-        setRowsBusy(0, null);
-        TikTokPreferenceFragment started = owner.get();
-        if (started != null && started.isAdded()) started.refreshBackupSettings();
-        // The page open now, when settings was rebuilt while the file app had the file.
-        TikTokPreferenceFragment open = TikTokPreferenceFragment.active();
-        if (open != null && open != started) open.refreshBackupSettings();
+        // A restore, a reset or an undo writes every setting at once, past the switches' own
+        // redraws, and the page only puts the stored values back in its controls. The redraws
+        // those switches run are run here instead, after the run has let go of the rows. Auto-
+        // translate's is left out: it saves a setting of its own, which would undo what was just
+        // restored.
+        if (action != EXPORT) {
+            redraw(app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay::refresh);
+            redraw(app.morphe.extension.tiktok.playback.FeedMute::refresh);
+            redraw(app.morphe.extension.tiktok.comment.CommentSearch::onSettingChanged);
+            redraw(app.morphe.extension.tiktok.captions.CaptionTools::onSettingChanged);
+            redraw(app.morphe.extension.tiktok.feed.FeedTextSize::onSettingChanged);
+            redraw(app.morphe.extension.tiktok.comment.CommenterDetails::onSettingChanged);
+            redraw(app.morphe.extension.tiktok.feed.GridSearch::onSettingChanged);
+        }
+    }
+
+    /** One page or feature that fails to redraw must not leave the ones after it stale. */
+    private static void redraw(Runnable step) {
+        try { step.run(); }
+        catch (RuntimeException error) {
+            Logger.printException(() -> "Could not redraw after a settings run", error);
+        }
     }
 
     /**

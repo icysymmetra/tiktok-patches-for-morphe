@@ -4,18 +4,28 @@
  */
 package app.morphe.patches.tiktok.misc.branding
 
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.listDecodableFiles
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.listApkEntries
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.diagnostics.BUILD_DETAILS_ASSET
 import app.morphe.patches.tiktok.misc.diagnostics.BuildDetails
 import app.morphe.patches.tiktok.misc.diagnostics.buildDetailsPatch
+import app.morphe.patches.tiktok.misc.theme.WALLPAPER_COLORS_FILE
+import app.morphe.patches.tiktok.misc.theme.appendColorEntries
 import app.morphe.patches.tiktok.misc.theme.decodedPackageRoots
 import app.morphe.patches.tiktok.misc.theme.decodedResourceDirectories
 import app.morphe.patches.tiktok.misc.theme.renamedPathCollisions
+import app.morphe.util.releaseResourceTable
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import java.util.zip.CRC32
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
@@ -25,11 +35,32 @@ import org.w3c.dom.Element
 
 private const val DRAWABLE = "android:drawable"
 private const val FILL_COLOR = "android:fillColor"
+private const val PATH_DATA = "android:pathData"
 private const val ADAPTIVE_ICON = "adaptive-icon"
 private const val MONOCHROME = "monochrome"
 
 /** The fill of the note itself in TikTok's foreground; the cyan and red slivers are its echo. */
 internal const val GLYPH_FILL = "#ffffffff"
+
+/**
+ * TikTok's white note, the same on every build checked. Its outline is cut to sit under the cyan
+ * and red echoes, so drawn alone it shows dents along the bowl and the flag (Discussion #114).
+ */
+internal const val TIKTOK_NOTE_PATH =
+    "M61.1,45.3C64.3,47.62 68.1,48.93 72.2,48.9L72.2,42.9C69.83,42.31 67.75,41.04 66.2,39.3" +
+        "C63.73,37.67 61.94,35.1 61.4,32.1L55.7,32.1L55.7,63.6C55.45,67.19 52.53,70.02 49.1,69.9" +
+        "C46.74,70.02 44.58,68.96 43.51,67.22C41.26,66.18 40,63.95 40.1,61.5C40,57.76 42.98,54.79 46.7,54.9" +
+        "C47.33,54.79 47.7,55.2 48.5,55.2L48.5,48.9C40.74,49.1 34.4,55.53 34.4,63.3" +
+        "C34.4,67.22 35.89,70.68 38.3,73.2C40.67,74.93 43.55,75.9 46.7,75.9" +
+        "C54.67,75.9 61.2,69.4 61.1,61.5L61.1,45.3Z"
+
+/** The same note in the same place with round curves, for the styles that draw it alone. */
+internal const val CLEAN_NOTE_PATH =
+    "M61.1,45.3C64.3,47.62 68.1,48.93 72.2,48.9L72.2,42.9C66.8,42.2 62.2,37.5 61.4,32.1" +
+        "L55.7,32.1L55.7,62.4C55.7,66.71 52.21,70.2 47.9,70.2C43.59,70.2 40.1,66.71 40.1,62.4" +
+        "C40.1,58.09 43.59,54.6 47.9,54.6C48.1,54.6 48.3,54.61 48.5,54.63L48.5,48.9" +
+        "C40.6,48.9 34.4,54.94 34.4,62.4C34.4,69.86 40.38,75.9 47.75,75.9" +
+        "C55.12,75.9 61.1,69.86 61.1,62.4L61.1,45.3Z"
 
 /** The drawable a supplied picture is added as. */
 internal const val PICTURE_NAME = "hushfeed_launcher_picture"
@@ -44,6 +75,10 @@ private const val MAX_PICTURE_MEGABYTES = 8
 
 private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
 
+/** The colors the Material You style draws with, which [MATERIAL_YOU_COLORS] fills in. */
+internal const val ICON_BACKGROUND_COLOR = "hushfeed_launcher_background"
+internal const val ICON_GLYPH_COLOR = "hushfeed_launcher_glyph"
+
 /**
  * The looks this patch offers. Each one only rewrites the adaptive icon, so it shows on Android 8
  * and up; older launchers keep TikTok's own PNGs.
@@ -53,14 +88,53 @@ internal enum class IconStyle(val key: String, val label: String, val background
     BLACK("black", "Black background", "#ff000000", null),
     WHITE_ON_BLACK("white-on-black", "White on black", "#ff000000", "#ffffffff"),
     BLACK_ON_WHITE("black-on-white", "Black on white", "#ffffffff", "#ff000000"),
+    MATERIAL_YOU("material-you", "Material You", "@color/$ICON_BACKGROUND_COLOR", "@color/$ICON_GLYPH_COLOR"),
 }
 
+/**
+ * The background and note colors of the Material You style in each values folder: white on black
+ * before Android 12, then the pairs Android's own themed icons use (Launcher3's
+ * ThemedIconDrawable), light and dark. The launcher reads them through TikTok's resources, so the
+ * icon follows the wallpaper and the dark theme with the launcher's themed icons off too.
+ */
+internal val MATERIAL_YOU_COLORS = linkedMapOf(
+    "values" to ("#ff000000" to "#ffffffff"),
+    "values-v31" to ("@android:color/system_accent1_100" to "@android:color/system_neutral2_700"),
+    "values-night-v31" to ("@android:color/system_neutral1_800" to "@android:color/system_accent1_100"),
+)
+
+/**
+ * The small icon every TikTok notification sets (the push builder and the compat builder both
+ * load it): a white note drawn only for xhdpi screens, so other screens scale it.
+ */
+internal const val STATUS_ICON = "status_icon_l"
+
+/** What the status bar shows for TikTok's notifications (Discussion #114). */
+internal enum class NotificationIcon(val key: String, val label: String) {
+    TIKTOK("tiktok", "TikTok's note"),
+    HUSHFEED("hushfeed", "Metra's M"),
+}
+
+/**
+ * Metra's M as a status bar icon, white on clear inside the 20dp middle a status bar icon
+ * keeps to. Android draws only the shape, in the status bar's own color, so it's one path.
+ * The enum key stays "hushfeed" so the option keeps upstream's stored value.
+ */
+internal const val HUSHFEED_STATUS_ICON =
+    "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+        "    android:width=\"24dp\" android:height=\"24dp\"\n" +
+        "    android:viewportWidth=\"24\" android:viewportHeight=\"24\">\n" +
+        "    <path android:fillColor=\"#ffffffff\"\n" +
+        "        android:pathData=\"M5,20V4H8.6L12,10.4L15.4,4H19V20H15V10.6L12,16.2L9,10.6V20z\" />\n" +
+        "</vector>\n"
+
 @Suppress("unused")
-val customLauncherIconPatch = resourcePatch(
+val customLauncherIconPatch = patch(
     name = "Custom launcher icon",
     description = "Gives TikTok's home screen icon a themed version that takes your " +
-        "wallpaper's color on Android 13 and up. The options can also make it black, plain or " +
-        "your own picture. Only patching again without it puts the old icon back.",
+        "wallpaper's color on Android 13 and up. The options can also make it black, plain, " +
+        "Material You, any background color or your own picture, and put Metra's M in the " +
+        "status bar. Only patching again without it puts the old icons back.",
     default = false,
 ) {
     category("Interface")
@@ -72,9 +146,19 @@ val customLauncherIconPatch = resourcePatch(
         values = IconStyle.entries.associate { it.label to it.key },
         title = "Icon style",
         description = "TikTok colors keeps the icon as it is. Black background puts TikTok's note " +
-            "on pure black, and the two plain styles draw only the note in one color. Every " +
-            "style gets the themed icon.",
+            "on pure black, and the two plain styles draw only the note in one color. Material " +
+            "You colors the note and its background from your wallpaper on Android 12 and up, " +
+            "light or dark with the system, even with themed icons off, and is white on black " +
+            "before that. Every style gets the themed icon.",
         required = true,
+    )
+    val backgroundColor by stringOption(
+        key = "iconBackground",
+        default = null,
+        title = "Icon background color",
+        description = "A color like #1E88E5 to put behind the note, or behind your picture, " +
+            "instead of the style's own. Leave it empty to keep the style's.",
+        required = false,
     )
     val pictureFile by stringOption(
         key = "iconPicture",
@@ -84,48 +168,139 @@ val customLauncherIconPatch = resourcePatch(
             "$MAX_PICTURE_SIDE pixels on each side, to use instead of TikTok's note. Home screens " +
             "trim icons to their own shape, so keep what matters in the middle two thirds. With " +
             "a picture, the style only sets the color behind it and there's no themed icon. " +
+            "A folder works too when the picture is the only PNG in it or is named icon.png. " +
             "Leave it empty to keep the note.",
         required = false,
     )
+    val notification by stringOption(
+        key = "notificationIcon",
+        default = NotificationIcon.TIKTOK.key,
+        values = NotificationIcon.entries.associate { it.label to it.key },
+        title = "Notification icon",
+        description = "The small icon TikTok's notifications show in the status bar. TikTok's " +
+            "note keeps it as it is. Metra's M swaps it for a sharp M on every screen.",
+        required = false,
+    )
+    val iconPicker by booleanOption(
+        key = "iconPicker",
+        default = false,
+        title = "Pick the icon in Metra",
+        description = "Puts every icon style in Metra's settings under Appearance, so you can " +
+            "switch the home screen icon without patching again. A picture or background color " +
+            "you set here shows up there as Your icon and starts as the one in use. Android 8 " +
+            "and up. Some home screens drop the icon when it changes, so add it back from the app list.",
+        required = false,
+    )
+    dependsOn(appIconPickerPatch { iconPicker == true })
 
     execute {
-        // Checked before anything is read, so a refused style or picture changes nothing.
+        // Checked before anything is read, so a refused style, color or picture changes nothing.
         val chosen = iconStyle(style)
+        val ownBackground = iconBackground(backgroundColor)
+        val background = ownBackground ?: chosen.background
         val picture = launcherPicture(pictureFile)
-        // The collision guard must see the complete resource namespace before an icon is changed.
         decode("res/**")
-        val packageRoot = get("res").parentFile
+        val statusIcon = notificationIcon(notification)
+        val picker = iconPicker == true
+        val packageRoot = resourceFile("res").parentFile
         val decodedRoots = decodedPackageRoots(packageRoot)
+        val decodable by lazy { listDecodableFiles("res/**").toSet() }
         val collisions = renamedPathCollisions(
             entries = listApkEntries("res/"),
             decodedDirectories = decodedResourceDirectories(decodedRoots),
-            aliasOf = { name -> get(name).relativeTo(packageRoot).invariantSeparatorsPath },
-            isDecoded = { name -> decodedRoots.any { it.resolve(name).isFile } },
+            aliasOf = { name -> resourceFile(name, false).relativeTo(packageRoot).invariantSeparatorsPath },
+            isDecoded = { name -> name in decodable || decodedRoots.any { it.resolve(name).isFile } },
         )
         if (collisions.isNotEmpty()) throw PatchException(renamedIconPathsRefusal(collisions.size))
 
-        val res = get("res")
-        val icons = launcherIconReferences(readXml(get("AndroidManifest.xml")))
+        val res = resourceFile("res")
+        val manifest = readXml(resourceFile("AndroidManifest.xml"))
+        if (picker) pickerLauncherEntry(manifest)
+        val icons = launcherIconReferences(manifest)
+        icons.mapNotNull(::appResource).forEach { (type, name) -> decode("res/$type*/$name.xml") }
         val adaptiveIcons = icons.flatMap { adaptiveIconFiles(res, it) }.distinct()
         if (adaptiveIcons.isEmpty()) {
             throw PatchException("Custom launcher icon: TikTok's icon ${icons.joinToString()} has no adaptive version to restyle.")
         }
+        for (file in adaptiveIcons) {
+            val root = readXml(file).documentElement
+            listOfNotNull(root.layer("background"), root.layer("foreground"))
+                .mapNotNull { appResource(it.getAttribute(DRAWABLE)) }
+                .forEach { (type, name) -> decode("res/$type*/$name.xml") }
+        }
+        // The picker offers Material You whatever style was chosen, so it needs the colors too.
+        val colorFiles = if (chosen != IconStyle.MATERIAL_YOU && !picker) emptyMap() else {
+            decode(*MATERIAL_YOU_COLORS.keys.map { "res/$it/$WALLPAPER_COLORS_FILE" }.toTypedArray())
+            materialYouColorFiles(res)
+        }
         val pictureReference = picture?.let { "@drawable/$PICTURE_NAME" }
         // A dry run on a throwaway copy of each icon first: a refusal leaves every file as it was.
         val layers = adaptiveIcons.associateWith { file ->
-            IconLayers.of(res, readXml(file)).also { restyleAdaptiveIcon(readXml(file), it, chosen, pictureReference) }
+            IconLayers.of(res, readXml(file)).also { restyleAdaptiveIcon(readXml(file), it, chosen, pictureReference, background) }
+        }
+        // The picker's icons are drawn from TikTok's own before it's restyled, and built whole in
+        // memory here, so they're also this dry run.
+        val pickerKeys = if (picker) pickerIconKeys(custom = picture != null || ownBackground != null) else emptyList()
+        val pickerIcons = if (!picker) emptyMap() else {
+            val sources = adaptiveIconFiles(res, icons.first())
+            if (sources.isEmpty()) {
+                throw PatchException("Custom launcher icon: TikTok's app icon ${icons.first()} has no adaptive version for the icon picker to copy.")
+            }
+            sources.flatMap { file ->
+                pickerKeys.map { key -> pickerIconFile(file, key) to pickerIcon(file, layers.getValue(file), key, chosen, pictureReference, background) }
+            }.toMap()
+        }
+        val legacyIcon = appResource(icons.first())?.let { (type, name) -> "@$type/$name" }
+        val legacyIcons = pickerKeys.associate { res.resolve("mipmap/${iconResourceName(it)}.xml") to legacyPickerIcon(legacyIcon!!) }
+        (pickerIcons.keys + legacyIcons.keys).firstOrNull { it.exists() }?.let {
+            throw PatchException("Custom launcher icon: this TikTok already has ${it.name}, so it looks patched with the icon picker before. Nothing was changed.")
+        }
+        if (statusIcon != NotificationIcon.TIKTOK) {
+            decode("res/drawable*/$STATUS_ICON.png")
+            val drawables = res.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("drawable") }
+            if (drawables.none { it.resolve("$STATUS_ICON.png").isFile }) throw PatchException(missingStatusIconRefusal())
         }
         // One unscaled file: the launcher scales the layer to its icon size on every screen, and
         // Morphe Manager patches on the phone, where there's no image library to resize it with.
         picture?.let { res.resolve("drawable-nodpi/$PICTURE_NAME.png").apply { parentFile.mkdirs() }.writeBytes(it.bytes) }
+        for ((folder, file) in colorFiles) appendColorEntries(file, materialYouColorEntries(folder))
+        for ((file, icon) in pickerIcons) writeXml(icon, file)
+        for ((file, text) in legacyIcons) file.apply { parentFile.mkdirs() }.writeText(text, Charsets.UTF_8)
         for ((file, layer) in layers) {
-            document(file.relativeTo(get(".")).invariantSeparatorsPath).use { icon ->
-                restyleAdaptiveIcon(icon, layer, chosen, pictureReference)
+            document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use { icon ->
+                restyleAdaptiveIcon(icon, layer, chosen, pictureReference, background)
             }
         }
-        BuildDetails.applied(get(BUILD_DETAILS_ASSET), "customLauncherIcon")
+        if (picker) {
+            val enabled = if (CUSTOM_ICON_KEY in pickerKeys) CUSTOM_ICON_KEY else chosen.key
+            document("AndroidManifest.xml").use { addIconPicker(it, pickerKeys, enabled) }
+        }
+        if (statusIcon == NotificationIcon.HUSHFEED) {
+            // An anydpi file wins over TikTok's xhdpi picture on every screen, and the picture
+            // itself stays byte for byte, so only a configuration is added.
+            res.resolve("drawable-anydpi/$STATUS_ICON.xml").apply { parentFile.mkdirs() }
+                .writeText(HUSHFEED_STATUS_ICON, Charsets.UTF_8)
+        }
+        BuildDetails.applied(resourceFile(BUILD_DETAILS_ASSET), "customLauncherIcon")
+        releaseResourceTable()
     }
 }
+
+/** The chosen notification icon. An empty option, which older saved options have, keeps TikTok's. */
+internal fun notificationIcon(raw: String?): NotificationIcon {
+    val key = raw?.trim().orEmpty()
+    if (key.isEmpty()) return NotificationIcon.TIKTOK
+    return NotificationIcon.entries.firstOrNull { it.key.equals(key, ignoreCase = true) || it.label.equals(key, ignoreCase = true) }
+        ?: throw PatchException(
+            "Custom launcher icon: \"$key\" isn't a notification icon. Pick one of " +
+                NotificationIcon.entries.joinToString { it.key } + ".",
+        )
+}
+
+internal fun missingStatusIconRefusal() =
+    "Custom launcher icon: this TikTok has no $STATUS_ICON picture, the status bar icon its " +
+        "notifications set, so there's nothing to swap. Nothing was changed. Patch with the " +
+        "notification icon left on TikTok's note."
 
 internal fun renamedIconPathsRefusal(collisions: Int) =
     "Custom launcher icon: this TikTok APK was merged from a split bundle in a way that moved " +
@@ -143,6 +318,48 @@ internal fun iconStyle(raw: String?): IconStyle {
         )
 }
 
+/**
+ * The background color option as `#ffrrggbb`, or null when it's empty. It takes `#RRGGBB`, with
+ * or without the `#`, or the same with an opaque `FF` in front. A see-through color is refused:
+ * the launcher would show whatever is behind the icon through it.
+ */
+internal fun iconBackground(raw: String?): String? {
+    val text = raw?.trim().orEmpty()
+    if (text.isEmpty()) return null
+    val hex = text.removePrefix("#").let { if (it.length == 8 && it.startsWith("ff", ignoreCase = true)) it.substring(2) else it }
+    if (!Regex("[0-9a-fA-F]{6}").matches(hex)) {
+        throw PatchException("Custom launcher icon: \"$text\" isn't a color. Write it as #RRGGBB, like #1E88E5. Nothing was changed.")
+    }
+    return "#ff" + hex.lowercase(Locale.ROOT)
+}
+
+/**
+ * The colors file in each of the Material You style's values folders, or a refusal when one
+ * already names either of its colors or has no closing tag to add them before. It runs before
+ * anything is written, so a refusal leaves the APK as it was. A folder with no colors file gets one.
+ */
+internal fun materialYouColorFiles(res: File): Map<String, File> =
+    MATERIAL_YOU_COLORS.keys.associateWith { res.resolve(it).resolve(WALLPAPER_COLORS_FILE) }.onEach { (folder, file) ->
+        if (!file.isFile) return@onEach
+        val text = file.readText(Charsets.UTF_8)
+        if (listOf(ICON_BACKGROUND_COLOR, ICON_GLYPH_COLOR).any { text.contains("name=\"$it\"") }) {
+            throw PatchException(
+                "Custom launcher icon: $folder/$WALLPAPER_COLORS_FILE already has the colors the Material " +
+                    "You style adds, so the patch would write over them. Nothing was changed.",
+            )
+        }
+        if (!text.contains("</resources>")) {
+            throw PatchException("Custom launcher icon: $folder/$WALLPAPER_COLORS_FILE has no closing resources tag. Nothing was changed.")
+        }
+    }
+
+/** The Material You style's two `<color>` lines for one values [folder]. */
+internal fun materialYouColorEntries(folder: String): String {
+    val (background, glyph) = MATERIAL_YOU_COLORS.getValue(folder)
+    return "    <color name=\"$ICON_BACKGROUND_COLOR\">$background</color>\n" +
+        "    <color name=\"$ICON_GLYPH_COLOR\">$glyph</color>\n"
+}
+
 /** A supplied picture, read and checked before the patch reads or writes anything else. */
 internal class LauncherPicture(val bytes: ByteArray, val side: Int)
 
@@ -156,7 +373,9 @@ internal fun launcherPicture(raw: String?): LauncherPicture? {
     val path = raw?.trim().orEmpty()
     if (path.isEmpty()) return null
     fun refuse(why: String): Nothing = throw PatchException("Custom launcher icon: $why Nothing was changed.")
-    val file = File(path)
+    val named = File(path)
+    // Morphe Manager's picker for this option hands back a folder, not a file.
+    val file = if (named.isDirectory) pictureInFolder(named) { refuse(it) } else named
     if (!file.isFile) refuse("there's no file at \"$path\".")
     if (file.length() > MAX_PICTURE_MEGABYTES * 1024L * 1024L) {
         refuse("\"${file.name}\" is larger than $MAX_PICTURE_MEGABYTES MB, which is too big for an icon.")
@@ -171,6 +390,31 @@ internal fun launcherPicture(raw: String?): LauncherPicture? {
         )
     }
     return LauncherPicture(bytes, width)
+}
+
+/**
+ * The picture in [folder]: its only PNG, or `icon.png` (any case) when it holds several. Anything
+ * else goes to [refuse] with the PNGs it found, at most eight of them by name. Hidden files are
+ * passed over: a Mac copying to a memory card leaves a `._name.png` beside every picture, and
+ * that would make one picture look like two.
+ */
+internal fun pictureInFolder(folder: File, refuse: (String) -> Nothing): File {
+    // Null, not empty, when the folder can't be read, which on a phone usually means the app
+    // patching wasn't given access to it. Saying it holds no PNG would send someone looking for
+    // a picture that's right there.
+    val entries = folder.listFiles()
+        ?: refuse("the folder \"${folder.path}\" couldn't be read. Give Icon picture the file's full path instead.")
+    val pngs = entries
+        .filter { it.isFile && !it.name.startsWith(".") && it.name.endsWith(".png", ignoreCase = true) }
+        .sortedBy { it.name.lowercase() }
+    if (pngs.isEmpty()) refuse("there's no PNG in the folder \"${folder.path}\".")
+    if (pngs.size == 1) return pngs.single()
+    pngs.firstOrNull { it.name.equals("icon.png", ignoreCase = true) }?.let { return it }
+    val shown = pngs.take(8).joinToString { it.name } + if (pngs.size > 8) " and ${pngs.size - 8} more" else ""
+    refuse(
+        "the folder \"${folder.path}\" holds ${pngs.size} PNGs ($shown). Name the one to use icon.png, " +
+            "or give Icon picture the file's full path.",
+    )
 }
 
 /**
@@ -392,18 +636,27 @@ internal class IconLayers(val background: Element?, val foreground: Element) {
  *
  * <p>With a [picture], the foreground draws that drawable instead, the style's note color goes
  * unused and the icon loses any themed layer, which would show TikTok's note in its place.
+ *
+ * <p>[background] is the style's own unless the background color option names another.
  */
-internal fun restyleAdaptiveIcon(icon: Document, layers: IconLayers, style: IconStyle, picture: String? = null): Boolean {
+internal fun restyleAdaptiveIcon(
+    icon: Document,
+    layers: IconLayers,
+    style: IconStyle,
+    picture: String? = null,
+    background: String? = style.background,
+): Boolean {
     val root = icon.documentElement
     if (root?.tagName != ADAPTIVE_ICON) throw PatchException("Custom launcher icon: the icon isn't an adaptive icon.")
     val note = if (picture == null) glyphVector(icon, layers.foreground, GLYPH_FILL) else null
-    style.background?.let { color ->
-        val background = layers.background ?: throw PatchException(
+    background?.let { color ->
+        val chosen = if (color == style.background) "\"${style.label}\" style" else "background color $color"
+        val shape = layers.background ?: throw PatchException(
             "Custom launcher icon: the icon's background isn't a single vector, so the " +
-                "\"${style.label}\" style can't recolor it. Nothing was changed.",
+                "$chosen can't recolor it. Nothing was changed.",
         )
         val layer = root.layer("background") ?: throw PatchException("Custom launcher icon: the icon has no background layer.")
-        layer.drawInline(recolored(icon, background, color))
+        layer.drawInline(recolored(icon, shape, color))
     }
     if (picture != null) {
         val layer = root.layer("foreground") ?: throw PatchException("Custom launcher icon: the icon has no foreground layer.")
@@ -432,7 +685,10 @@ internal fun recolored(target: Document, vector: Element, color: String): Elemen
     return copy
 }
 
-/** A copy of [vector] in [target] that keeps only the note's white paths, filled with [color]. */
+/**
+ * A copy of [vector] in [target] that keeps only the note's white paths, filled with [color].
+ * TikTok's note becomes the round one here, since nothing covers its dents once it's alone.
+ */
 internal fun glyphVector(target: Document, vector: Element, color: String): Element {
     val copy = copyInto(target, vector) { element ->
         element.tagName != "path" || isGlyphFill(element.getAttribute(FILL_COLOR))
@@ -441,7 +697,10 @@ internal fun glyphVector(target: Document, vector: Element, color: String): Elem
     if (paths.isEmpty()) {
         throw PatchException("Custom launcher icon: the icon's foreground has no white note to draw. Nothing was changed.")
     }
-    paths.forEach { it.setAttribute(FILL_COLOR, color) }
+    paths.forEach {
+        it.setAttribute(FILL_COLOR, color)
+        if (it.getAttribute(PATH_DATA) == TIKTOK_NOTE_PATH) it.setAttribute(PATH_DATA, CLEAN_NOTE_PATH)
+    }
     return copy
 }
 

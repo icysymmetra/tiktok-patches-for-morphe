@@ -22,12 +22,15 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * list hid the 46.x keep-list failure until a full apply). Instruction filters that may each sit
  * anywhere after the one before are judged by the filters' own `matches`, which is the patcher's
  * code: the method takes them when its instructions hold them in order, with gaps, and taking
- * each filter's earliest instruction is enough to know. Filters placed any other way and class
- * fingerprints are not modelled, and a fingerprint using either is refused rather than half
- * judged.
+ * each filter's earliest instruction is enough to know. Filters placed any other way are not
+ * modelled, and a fingerprint using them is refused rather than half judged. A class fingerprint
+ * is judged on [classDef]'s own methods, and patcher 2.0's `isStatic` on the method's flags and
+ * its `superclass` and `interfaces` on [classDef].
  */
 internal fun Fingerprint.takes(method: Method, classDef: ClassDef): Boolean {
-    require(classFingerprint == null) { "class fingerprints are not modelled: $this" }
+    classFingerprint?.let { cf ->
+        if (classDef.methods.none { cf.takes(it, classDef) }) return false
+    }
     val ordered = filters.orEmpty().also { all ->
         require(all.all { it.location is InstructionLocation.MatchAfterAnywhere }) {
             "only instruction filters placed anywhere are modelled: $this"
@@ -38,16 +41,22 @@ internal fun Fingerprint.takes(method: Method, classDef: ClassDef): Boolean {
     declaredAccessFlags?.let { if (method.accessFlags != it) return false }
     declaredIsStatic?.let { if (AccessFlags.STATIC.isSet(method.accessFlags) != it) return false }
     declaredReturnType?.let { if (!typeMatches(method.returnType, it)) return false }
+    // Patcher 2.0's classMatches: a declared superclass needs one that compares, and each
+    // declared interface needs some interface of the class that compares with it.
+    declaredSuperclass?.let { wanted -> if (classDef.superclass?.let { typeMatches(it, wanted) } != true) return false }
+    declaredInterfaces?.let { wanted ->
+        if (wanted.any { want -> classDef.interfaces.none { typeMatches(it, want) } }) return false
+    }
     declaredParameters?.let { wanted ->
         val actual = method.parameterTypes.map(CharSequence::toString)
         if (actual.size != wanted.size || actual.zip(wanted).any { (have, want) -> !typeMatches(have, want) }) return false
     }
     stringFilters?.let { wanted ->
         // The patcher walks the method's string loads in order and lets each one answer only the
-        // first still-wanted string it contains, then drops that one. Two wanted strings that sit
-        // inside one literal therefore never both match there. Checking each wanted string on its
-        // own passed #169's "CommentLongPressFragment@" plus ".loadLongPressItems", which are both
-        // pieces of one literal, and the real apply then failed.
+        // first still-wanted string filter it matches, then drops that one. Two wanted strings
+        // that sit inside one literal therefore never both match there. Checking each wanted
+        // string on its own passed #169's "CommentLongPressFragment@" plus ".loadLongPressItems",
+        // which are both pieces of one literal, and the real apply then failed.
         val remaining = wanted.toMutableList()
         method.implementation?.instructions?.forEach { instruction ->
             if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) return@forEach
@@ -72,18 +81,27 @@ internal fun Fingerprint.takes(method: Method, classDef: ClassDef): Boolean {
 /*
  * The fields a fingerprint was declared with. Morphe patcher 1.15 made these internal (its #230:
  * a partial type written there reads like the matched method's whole one), so tests that judge a
- * fingerprint by its own declaration read the backing fields.
+ * fingerprint by its own declaration read the backing fields. Since patcher 2.4.0 the types are
+ * lazy: each sits in a `declared...` field as a function giving the text the fingerprint wrote.
  */
-internal val Fingerprint.declaredDefiningClass: String? get() = declared("definingClass")
+internal val Fingerprint.declaredDefiningClass: String? get() = declaredText("declaredDefiningClass")
 internal val Fingerprint.declaredName: String? get() = declared("name")
 internal val Fingerprint.declaredAccessFlags: Int? get() = declared("accessFlags")
 internal val Fingerprint.declaredIsStatic: Boolean? get() = declared("isStatic")
-internal val Fingerprint.declaredReturnType: String? get() = declared("returnType")
-internal val Fingerprint.declaredParameters: List<String>? get() = declared("parameters")
+internal val Fingerprint.declaredReturnType: String? get() = declaredText("declaredReturnType")
+internal val Fingerprint.declaredParameters: List<String>? get() = declaredTexts("declaredParameters")
+internal val Fingerprint.declaredSuperclass: String? get() = declaredText("declaredSuperclass")
+internal val Fingerprint.declaredInterfaces: List<String>? get() = declaredTexts("declaredInterfaces")
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> Fingerprint.declared(field: String): T? =
     Fingerprint::class.java.getDeclaredField(field).also { it.isAccessible = true }.get(this) as T?
+
+private fun Fingerprint.declaredText(field: String): String? =
+    declared<() -> CharSequence?>(field)?.invoke()?.toString()
+
+private fun Fingerprint.declaredTexts(field: String): List<String>? =
+    declared<() -> List<CharSequence>?>(field)?.invoke()?.map { it.toString() }
 
 /** The patcher's comparison for a type as a fingerprint writes it (StringComparisonType). */
 internal fun typeMatches(actual: String, wanted: String): Boolean = when {

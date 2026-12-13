@@ -29,8 +29,8 @@ public class ViewCountFilter implements IFilter {
         AwemeStatistics statistics = item.getStatistics();
         if (statistics == null) return false;
 
-        long playCount = statistics.getPlayCount();
-        return playCount < minView || playCount > maxView;
+        long playCount = VideoStats.plays(statistics);
+        return playCount != VideoStats.UNREAD && (playCount < minView || playCount > maxView);
     }
 }
 

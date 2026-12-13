@@ -6,7 +6,9 @@
  */
 package app.morphe.patches.tiktok.interaction.downloads
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.extendsClass
@@ -41,7 +43,7 @@ internal fun MethodReference.isStickerPreviewBind() =
 /**
  * The row that shows a sticker in the message sheet, found by what it is built from.
  *
- * <p>It was `LX/0ULN;` with its payload `LX/0ULM;`, and the patch named both, along with two more
+ * <p>It was `LX/0TeD;` with its payload `LX/0R3F;`, and the patch named both, along with two more
  * obfuscated classes it happens to call. It is `LX/0WTz;` on 46.7.3 and `LX/0m0P;` on 46.8.3.
  *
  * <p>What holds is that it is a LinearLayout holding a `SmartImageView` and a `TuxTextView`, which
@@ -49,12 +51,14 @@ internal fun MethodReference.isStickerPreviewBind() =
  * carrying a `UrlModel`. Exactly one class matches on all three builds, and it is the one the
  * literal named.
  */
-internal fun BytecodePatchContext.resolveStickerPreviewBind(): MutableMethod {
+internal fun resolveStickerPreviewBind(): MutableMethod {
     val found = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEach { classDef ->
-        if (!extendsLinearLayout(classDef)) return@classDefForEach
+        // The field check first: it reads the class alone, where the superclass walk looks up
+        // every ancestor, and few classes hold both views.
         val fieldTypes = classDef.fields.mapTo(HashSet()) { it.type }
         if (SMART_IMAGE_VIEW !in fieldTypes || TUX_TEXT_VIEW !in fieldTypes) return@classDefForEach
+        if (!extendsLinearLayout(classDef)) return@classDefForEach
         classDef.methods.forEach { method ->
             if (!method.isStickerPreviewBind()) return@forEach
             // An instance method: the save button hook hands p0 and p1 to the extension as the
@@ -78,5 +82,5 @@ internal fun BytecodePatchContext.resolveStickerPreviewBind(): MutableMethod {
     return mutableClassDefBy(classDef).findMutableMethodOf(bind)
 }
 
-private fun BytecodePatchContext.extendsLinearLayout(classDef: ClassDef): Boolean =
+private fun extendsLinearLayout(classDef: ClassDef): Boolean =
     extendsClass(classDef.type, LINEAR_LAYOUT, MAX_SUPERCLASS_DEPTH)

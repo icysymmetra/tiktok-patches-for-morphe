@@ -17,6 +17,8 @@ import app.morphe.extension.tiktok.SignedInUser;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorMessages;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorOverlay;
 import app.morphe.extension.tiktok.blockauthor.BlockAuthorService;
+import app.morphe.extension.tiktok.blockauthor.BlockFeedAdvance;
+import app.morphe.extension.tiktok.blockauthor.TikTokBlockEvent;
 import app.morphe.extension.tiktok.blockauthor.BlockGlyphDrawable;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.blockauthor.VideoAuthor;
@@ -122,8 +124,15 @@ public final class ShareBlockAuthor {
         return SettingsStatus.shareSheetEnabled && Settings.SHARE_BLOCK_AUTHOR.get();
     }
 
+    /** Whether a Report hidden from the row should stay in it until Block takes its place. */
+    static boolean wantsReportSlot() {
+        return enabled() && !hidden();
+    }
+
     /** Finished native row. Remove stale owned actions even when disabled or on another surface. */
     public static List<?> actions(Object sharePackage, List<?> actions) {
+        // A Report the share filter hid but kept for this: it leaves the row here either way (#367).
+        Object heldReport = ShareModelFilter.takeHeldReport();
         if (actions == null) return null;
         List<Object> row = new ArrayList<>(actions.size() + 1);
         Built reusable = null;
@@ -133,14 +142,21 @@ public final class ShareBlockAuthor {
             boolean eligible = post != null && account != null && !account.equals(post.author.uid);
             if (eligible) ShareActionCatalog.observe(Collections.singletonList(new CatalogEntry()), ShareSurface.VIDEO);
             eligible &= !hidden();
+            int heldAt = -1;
             for (Object item : actions) {
+                if (heldReport != null && item == heldReport) {
+                    heldAt = row.size();
+                    continue;
+                }
                 Built built = find(item);
                 if (built == null) row.add(item);
                 else if (eligible && reusable == null && built.matches(sharePackage, post, account)) reusable = built;
                 else if (built != reusable) built.retired = true;
             }
             int report = reportIndex(row);
-            if (eligible && report >= 0) {
+            // A hidden Report's place in TikTok's sorted row still counts: TikTok offered it (#367).
+            int slot = report >= 0 ? report + 1 : heldAt;
+            if (eligible && slot >= 0) {
                 Object action = reusable == null ? null : reusable.action.get();
                 if (action == null) {
                     Activity activity = Utils.getVisibleActivity();
@@ -150,7 +166,7 @@ public final class ShareBlockAuthor {
                     }
                 }
                 if (action != null) {
-                    row.add(report + 1, action);
+                    row.add(slot, action);
                     HookStatus.bound(ShareModelFilter.FAMILY, "block author");
                 }
             } else if (reusable != null) reusable.retired = true;
@@ -162,7 +178,7 @@ public final class ShareBlockAuthor {
                 if (built != null) built.retired = true;
             }
             row.clear();
-            for (Object item : actions) if (!owns(item)) row.add(item);
+            for (Object item : actions) if (!owns(item) && item != heldReport) row.add(item);
             HookStatus.threw(ShareModelFilter.FAMILY, "block author", failure);
             Logger.printException(() -> "Could not add the share-sheet block action", failure);
             return sameRow(actions, row) ? actions : row;
@@ -195,7 +211,7 @@ public final class ShareBlockAuthor {
 
     private static Post post(Object sharePackage) {
         if (sharePackage == null || !POST_PACKAGE.equals(sharePackage.getClass().getName())
-                || !"aweme".equals(Reflect.string(sharePackage, "getItemType", "itemType"))) return null;
+                || !ShareSurface.isPost(Reflect.string(sharePackage, "getItemType", "itemType"))) return null;
         Object aweme = Reflect.readField(sharePackage, "aweme");
         if (!(aweme instanceof Aweme)) return null;
         Object user = Reflect.invoke(aweme, "getAuthor");
@@ -256,12 +272,17 @@ public final class ShareBlockAuthor {
                     || !built.matches(sharePackage, post(sharePackage), SignedInUser.id())) return true;
             Activity activity = context instanceof Activity ? (Activity) context : Utils.getVisibleActivity();
             WeakReference<Activity> from = new WeakReference<>(activity);
+            // A sheet opened over the feed: the feed moves past the video once the block is
+            // confirmed and the sheet has closed, the way TikTok's own block leaves it (#449).
+            BlockFeedAdvance advance = BlockFeedAdvance.captureUnderSheet(built.author);
             request(built, false, result -> {
                 if (!built.account.equals(SignedInUser.id())) return;
                 if (result != BlockAuthorService.Result.CONFIRMED) {
                     notice(BlockAuthorMessages.blockFailure(Utils.getContext(), result, built.author.label()));
                     return;
                 }
+                TikTokBlockEvent.post(built.author);
+                if (advance != null) advance.advance();
                 // An older banner's Undo already follows this block. Don't replace it with another.
                 synchronized (IN_FLIGHT) {
                     Pending pending = IN_FLIGHT.get(built.account + ":" + built.author.uid);
@@ -271,8 +292,9 @@ public final class ShareBlockAuthor {
                 Runnable undo = () -> {
                     if (!built.account.equals(SignedInUser.id()) || !undone.compareAndSet(false, true)) return;
                     request(built, true, outcome -> {
-                        if (built.account.equals(SignedInUser.id())) notice(BlockAuthorMessages.unblockResult(
-                                Utils.getContext(), outcome, built.author.label()));
+                        if (!built.account.equals(SignedInUser.id())) return;
+                        if (outcome == BlockAuthorService.Result.CONFIRMED) TikTokBlockEvent.postUnblock(built.author);
+                        notice(BlockAuthorMessages.unblockResult(Utils.getContext(), outcome, built.author.label()));
                     });
                 };
                 String message = L10n.f("Blocked %1$s", built.author.label());

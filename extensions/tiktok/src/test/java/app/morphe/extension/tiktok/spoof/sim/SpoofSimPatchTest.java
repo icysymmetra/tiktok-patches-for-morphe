@@ -33,6 +33,10 @@ import org.robolectric.annotation.Config;
 public class SpoofSimPatchTest {
     private static final String REAL_MCC_MNC = "23415";
     private static final String REAL_ISO = "gb";
+    // TelephonyManager's SIM_STATE_UNKNOWN, SIM_STATE_ABSENT and SIM_STATE_READY.
+    private static final int SIM_STATE_UNKNOWN = 0;
+    private static final int SIM_STATE_ABSENT = 1;
+    private static final int SIM_STATE_READY = 5;
 
     @Before public void setup() {
         Utils.setContext(RuntimeEnvironment.getApplication());
@@ -91,6 +95,29 @@ public class SpoofSimPatchTest {
 
         Settings.SIM_SPOOF.save(false);
         assertFalse(SpoofSimPatch.shouldSkipSimChangeReport());
+    }
+
+    /**
+     * #607: TikTok's region request reads the SIM only when the phone says it's ready, so on a
+     * phone with no SIM card the preset never reached it. With the preset on, the request's
+     * check answers ready; anything else leaves the phone's own answer.
+     */
+    @Test public void theSimReadsAsReadyOnlyWhileAUsablePresetIsOn() {
+        Settings.SIM_SPOOF_ISO.save("jp");
+        assertEquals(SIM_STATE_READY, SpoofSimPatch.getSimState(SIM_STATE_ABSENT));
+        assertEquals(SIM_STATE_READY, SpoofSimPatch.getSimState(SIM_STATE_UNKNOWN));
+        assertEquals(SIM_STATE_READY, SpoofSimPatch.getSimState(SIM_STATE_READY));
+
+        // The same country check the country answer uses: a preset TikTok can't use reaches nothing.
+        Settings.SIM_SPOOF_ISO.save("zz");
+        assertEquals(SIM_STATE_ABSENT, SpoofSimPatch.getSimState(SIM_STATE_ABSENT));
+        assertEquals(SIM_STATE_READY, SpoofSimPatch.getSimState(SIM_STATE_READY));
+
+        Settings.SIM_SPOOF_ISO.save("jp");
+        Settings.SIM_SPOOF.save(false);
+        assertEquals(SIM_STATE_ABSENT, SpoofSimPatch.getSimState(SIM_STATE_ABSENT));
+        assertEquals(SIM_STATE_UNKNOWN, SpoofSimPatch.getSimState(SIM_STATE_UNKNOWN));
+        assertEquals(SIM_STATE_READY, SpoofSimPatch.getSimState(SIM_STATE_READY));
     }
 
     @Test public void nothingIsSpoofedWhileTheSwitchIsOff() {

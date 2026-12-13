@@ -63,6 +63,13 @@ public class AboutRowTest {
         assertTrue("the status action did not open Diagnostics", opened[0]);
     }
 
+    @Test public void theVersionNamesTikTok() {
+        assertEquals("Version 0.79.0 for TikTok 47.5.3",
+                MorpheTikTokAboutPreference.versionSummary(context, "0.79.0", "47.5.3").toString());
+        assertEquals("Version 0.79.0",
+                MorpheTikTokAboutPreference.versionSummary(context, "0.79.0", "Unknown").toString());
+    }
+
     @Test public void anUnpatchedBuildKeepsWhatTheRowAlwaysSaid() {
         MorpheTikTokAboutPreference row = new MorpheTikTokAboutPreference(context, "", "46.2.3");
 

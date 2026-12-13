@@ -152,10 +152,12 @@ public class FollowDiagnosticsTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
         String message = ShadowToast.getTextOfLatestToast();
-        assertTrue(String.valueOf(message), message.contains("You are following too fast."));
+        // The server's reason keeps its words and drops its own stop inside the brackets.
+        assertEquals("Follow refused (You are following too fast). Maybe a hidden CAPTCHA.",
+                message);
         // A hidden CAPTCHA is the first thing to check when a follow does not land, and the
         // message calls it what the switch calls it.
-        assertTrue(String.valueOf(message), message.contains("A hidden CAPTCHA may be the cause."));
+        assertTrue(String.valueOf(message), message.contains("Maybe a hidden CAPTCHA."));
 
         int shown = ShadowToast.shownToastCount();
         FollowDiagnostics.warnAboutRefusedFollowOnce(refused);
@@ -254,7 +256,6 @@ public class FollowDiagnosticsTest {
                 "/aweme/v1/feed/",
                 "/aweme/v1/user/profile/other/",
                 "/aweme/v1/user/",
-                "/aweme/v1/commit/item/digg/",
                 "/tiktok/v1/relation/list/",
                 "/aweme/v1/following/list/"}) {
             FollowDiagnostics.logParsedResponse(
@@ -432,6 +433,50 @@ public class FollowDiagnosticsTest {
         assertEquals("a LIVE comment answer is not a follow refusal", 0, ShadowToast.shownToastCount());
     }
 
+    /** Issue #380: a LIVE like batch's answer is in the report, with the room kept out of it. */
+    @Test
+    public void aLiveLikeAnswerIsLoggedWithoutTheRoomId() {
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+
+        FollowDiagnostics.logParsedResponse(
+                new CaptchaGateRequest("/webcast/room/like/?room_id=7400000000000000001"),
+                new ParsedResponse(new ChatBody()));
+
+        String found = null;
+        for (org.robolectric.shadows.ShadowLog.LogItem log : org.robolectric.shadows.ShadowLog.getLogs()) {
+            if (log.msg.startsWith("[Morphe TikTok FollowProbe] live like response ")) found = log.msg;
+        }
+        assertTrue("no live like line", found != null);
+        assertTrue(found, found.contains("status_code=4003"));
+        assertTrue(found, found.contains("outcome=refused"));
+        assertFalse("the room id stays out of the report", found.contains("7400000000000000001"));
+        assertTrue(found, found.contains(" riskCheck=none "));
+    }
+
+    /** Issue #380: refused LIVE taps keep their hearts on screen, so the refusal is named with logging off. */
+    @Test
+    public void refusedLiveTapsAreNamedOnceWithLoggingOff() {
+        ShadowToast.reset();
+        org.robolectric.shadows.ShadowLog.clear();
+
+        FollowDiagnostics.logParsedResponse(new CaptchaGateRequest("/webcast/room/like/?room_id=7400000000000000001"),
+                new ParsedResponse(new EnterBody()));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("taken taps show nothing", 0, ShadowToast.shownToastCount());
+
+        for (int i = 0; i < 2; i++) {
+            FollowDiagnostics.logParsedResponse(new CaptchaGateRequest("/webcast/room/like/?room_id=7400000000000000001"),
+                    new ParsedResponse(new ChatBody()));
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("one notice per process", 1, ShadowToast.shownToastCount());
+        assertEquals("TikTok refused the like: Slow down", ShadowToast.getTextOfLatestToast());
+        assertEquals("logging off writes no line", 0,
+                linesStarting("[Morphe TikTok FollowProbe] live like response ").size());
+    }
+
     @Test
     public void aLiveCommentAnswerStaysQuietWithLoggingOffAndForOtherPaths() {
         org.robolectric.shadows.ShadowLog.clear();
@@ -464,12 +509,8 @@ public class FollowDiagnosticsTest {
     }
 
     @Test
-    public void aLiveCommentSaysWhetherItWentToTheRoomEnteredLast() throws Exception {
-        for (String name : new String[]{"lastEnteredRoom", "lastEnterAtMs"}) {
-            java.lang.reflect.Field field = FollowDiagnostics.class.getDeclaredField(name);
-            field.setAccessible(true);
-            if (field.getType() == int.class) field.setInt(null, 0); else field.setLong(null, 0L);
-        }
+    public void aLiveCommentSaysWhetherItWentToTheRoomEnteredLast() {
+        FollowDiagnostics.resetForTests();
         BaseSettings.DEBUG.save(true);
         org.robolectric.shadows.ShadowLog.clear();
 
@@ -500,6 +541,149 @@ public class FollowDiagnosticsTest {
         for (String comment : comments) {
             assertFalse(comment, comment.contains("740000000000000000"));
         }
+    }
+
+    private static final String REFUSED_LIKE = "{\"status_code\":2098,\"status_msg\":\"Try again later.\"}";
+
+    private static List<String> likeLines() {
+        return linesStarting("[Morphe TikTok FollowProbe] like response ");
+    }
+
+    /** #269: a like TikTok turns down keeps its heart until a restart, so the refusal is named. */
+    @Test
+    public void aRefusedLikeIsNamedOnceAndItsIdsStayOut() {
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+        ShadowToast.reset();
+
+        for (int i = 0; i < 2; i++) {
+            FollowDiagnostics.logParsedResponse(new CaptchaGateRequest(
+                    "/aweme/v1/commit/item/digg/?aweme_id=7300000000000000001&type=1&channel_id=0"),
+                    new ParsedResponse(REFUSED_LIKE));
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("one notice per process", 1, ShadowToast.shownToastCount());
+        assertEquals("TikTok refused the like: Try again later.", ShadowToast.getTextOfLatestToast());
+        List<String> lines = likeLines();
+        assertEquals(lines.toString(), 2, lines.size());
+        String line = lines.get(0);
+        assertTrue(line, line.contains("path=/aweme/v1/commit/item/digg/ "));
+        assertTrue(line, line.contains("type=1 "));
+        assertTrue(line, line.contains("status_code=2098"));
+        assertTrue(line, line.contains(" riskCheck="));
+        assertTrue(line, line.contains("outcome=refused"));
+        assertFalse("the video id stays out of the report", line.contains("7300000000000000001"));
+    }
+
+    @Test
+    public void aRefusedLikeWithoutAMessageNamesItsCodeWithLoggingOff() {
+        ShadowToast.reset();
+        org.robolectric.shadows.ShadowLog.clear();
+
+        FollowDiagnostics.logParsedResponse(
+                new CaptchaGateRequest("/aweme/v1/comment/digg/?cid=7300000000000000002&digg_type=1"),
+                new ParsedResponse("{\"status_code\":2149}"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("TikTok refused the like with code 2149", ShadowToast.getTextOfLatestToast());
+        assertEquals("logging off writes no line", 0, likeLines().size());
+    }
+
+    @Test
+    public void anAcceptedLikeARefusedUnlikeAndARefusedRepostShowNothing() {
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+        ShadowToast.reset();
+
+        FollowDiagnostics.logParsedResponse(
+                new CaptchaGateRequest("/aweme/v1/commit/item/digg/?aweme_id=7300000000000000001&type=1"),
+                new ParsedResponse("{\"status_code\":0}"));
+        FollowDiagnostics.logParsedResponse(
+                new CaptchaGateRequest("/aweme/v1/commit/item/digg/?aweme_id=7300000000000000001&type=0"),
+                new ParsedResponse(REFUSED_LIKE));
+        FollowDiagnostics.logParsedResponse(
+                new CaptchaGateRequest("/tiktok/v1/upvote/digg/?item_id=7300000000000000001"),
+                new ParsedResponse(REFUSED_LIKE));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(0, ShadowToast.shownToastCount());
+        List<String> lines = likeLines();
+        assertEquals(lines.toString(), 3, lines.size());
+        assertTrue(lines.get(0), lines.get(0).contains("outcome=server_accept"));
+        assertTrue(lines.get(1), lines.get(1).contains("type=0 "));
+        assertTrue(lines.get(1), lines.get(1).contains("outcome=refused"));
+        assertTrue(lines.get(2), lines.get(2).contains("type=none "));
+    }
+
+    /** TikTok may send the like's type in the form body; an unlike read there stays quiet too. */
+    @Test
+    public void aLikeTypeInTheFormBodyIsRead() {
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+        ShadowToast.reset();
+
+        FollowDiagnostics.logParsedResponse(new LiveRoomHashTest.ChatRequest("/aweme/v1/commit/item/digg/",
+                        new LiveRoomHashTest.FormUrlEncodedTypedOutput("aweme_id=7300000000000000001&type=0")),
+                new ParsedResponse(REFUSED_LIKE));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(0, ShadowToast.shownToastCount());
+        List<String> lines = likeLines();
+        assertEquals(lines.toString(), 1, lines.size());
+        assertTrue(lines.get(0), lines.get(0).contains("type=0 "));
+        assertFalse(lines.get(0), lines.get(0).contains("7300000000000000001"));
+    }
+
+    /** TikTok's Request keeps the query out of getPath(), so the like's type comes from getUrl() (#269). */
+    @Test
+    public void aLikeTypeOnlyInTheUrlIsRead() {
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+        ShadowToast.reset();
+
+        FollowDiagnostics.logParsedResponse(new UrlRequest(API_HOST
+                        + "/aweme/v1/commit/item/digg/?aweme_id=7300000000000000001&type=0&channel_id=0"),
+                new ParsedResponse(REFUSED_LIKE));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("a refused unlike stays quiet", 0, ShadowToast.shownToastCount());
+        List<String> lines = likeLines();
+        assertEquals(lines.toString(), 1, lines.size());
+        String line = lines.get(0);
+        assertTrue(line, line.contains("path=/aweme/v1/commit/item/digg/ "));
+        assertTrue(line, line.contains("type=0 "));
+        assertFalse("the video id stays out of the report", line.contains("7300000000000000001"));
+        assertFalse("the host stays out too", line.contains("tiktokv"));
+    }
+
+    @Test
+    public void aLiveEnterRouteOnlyInTheUrlIsRead() {
+        FollowDiagnostics.resetForTests();
+        BaseSettings.DEBUG.save(true);
+        org.robolectric.shadows.ShadowLog.clear();
+
+        FollowDiagnostics.logParsedResponse(new UrlRequest(API_HOST + "/webcast/room/enter/?room_id=7400000000000000001"
+                        + "&enter_from_merge=homepage_hot&enter_method=live_cell"),
+                new ParsedResponse(new EnterBody()));
+
+        List<String> enters = linesStarting("[Morphe TikTok FollowProbe] live room enter response ");
+        assertEquals(enters.toString(), 1, enters.size());
+        String enter = enters.get(0);
+        assertTrue(enter, enter.contains("room=noted "));
+        assertTrue(enter, enter.contains("route=enter_from_merge:homepage_hot,enter_method:live_cell "));
+        assertTrue(enter, enter.contains("queryKeys=room_id,enter_from_merge,enter_method"));
+        assertFalse("the room id stays out of the report", enter.contains("7400000000000000001"));
+    }
+
+    private static final String API_HOST = "https://api16-normal-c-useast2a.tiktokv.com";
+
+    /** Shaped like TikTok's com.bytedance.retrofit2.client.Request: getPath() is URI.getPath(). */
+    public static final class UrlRequest {
+        private final String url;
+        UrlRequest(String url) { this.url = url; }
+        public String getPath() { return java.net.URI.create(url).getPath(); }
+        public String getUrl() { return url; }
     }
 
     public static final class CaptchaGateRequest {

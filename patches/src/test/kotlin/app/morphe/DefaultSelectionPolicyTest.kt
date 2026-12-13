@@ -20,7 +20,6 @@ import org.junit.Test
 class DefaultSelectionPolicyTest {
     private val keptOut = mapOf(
         "Accent color" to "rewrites TikTok's accent color resources while patching, with no switch to take it back",
-        "AMOLED dark theme" to "rewrites TikTok's color resources while patching, with no switch to take it back",
         "Block P2P video relay" to "takes the relay's files out of the APK while patching",
         "Change app name" to "changes the name Android shows for the app",
         "Custom launcher icon" to "changes the launcher icon",
@@ -34,7 +33,7 @@ class DefaultSelectionPolicyTest {
         "Remove card scanner assets" to "takes files out of the APK while patching",
         "Remove creation tools" to "takes files out of the APK while patching",
         "Remove unused language packs" to "takes files out of the APK while patching",
-        "Run beside the store app" to "registers a cloned package under TikTok's own name",
+        "Remove voice tools" to "takes files out of the APK while patching",
         "Skip first-launch setup" to "only helps with its switch on, since setup runs before settings can be reached",
         "Trust user certificates" to "lets any user-installed certificate read TikTok's traffic, with no switch",
     )
@@ -57,25 +56,13 @@ class DefaultSelectionPolicyTest {
         )
     }
 
-    /** The development Patches section states the catalog's selection once. */
-    @Test
-    fun `the README counts simple mode's selection from the catalog`() {
-        val readme = File("../README.md").takeIf { it.isFile } ?: File("README.md")
-        assertTrue("could not find the README from ${File(".").absolutePath}", readme.isFile)
-        val counts = Regex("""Simple mode in Morphe Manager selects (\d+)""").findAll(readme.readText())
-            .map { it.groupValues[1].toInt() }.toList()
-        assertEquals("the development Patches section gives the count once", 1, counts.size)
-        val picked = shippedPatches().count { it.get("use").asBoolean }
-        assertEquals("simple mode's count in the README", listOf(picked), counts)
-    }
-
     /** The catalog is generated, so the declarations are checked too, in case it is stale. */
     @Test
     fun `the declarations agree with the catalog`() {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         assertTrue("could not find the patch sources from ${File(".").absolutePath}", root.isDirectory)
         val header = Regex(
-            """(?:bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
+            """(?<![\w.])(?:bytecodePatch|resourcePatch|patch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val declared = root.walkTopDown().filter { it.extension == "kt" }

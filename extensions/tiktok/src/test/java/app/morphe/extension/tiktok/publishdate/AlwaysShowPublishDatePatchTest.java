@@ -126,9 +126,11 @@ public class AlwaysShowPublishDatePatchTest {
     private TimeZone zone;
     private boolean publishDateEnabled;
     private boolean engagementEnabled;
+    private AlwaysShowPublishDatePatch.DateWriter dates;
 
     @Before
     public void setUp() {
+        dates = AlwaysShowPublishDatePatch.tiktokDates;
         Utils.setContext(RuntimeEnvironment.getApplication());
         locale = Locale.getDefault();
         zone = TimeZone.getDefault();
@@ -152,8 +154,14 @@ public class AlwaysShowPublishDatePatchTest {
         Settings.PUBLISH_DATE_EXACT_TIME.resetToDefault();
         Settings.PUBLISH_DATE_TIME_ZONE.resetToDefault();
         Settings.PUBLISH_DATE_SHORT_DATE.resetToDefault();
+        Settings.PUBLISH_DATE_DAY_FIRST.resetToDefault();
+        Settings.PUBLISH_DATE_MONTH_NAME.resetToDefault();
+        Settings.PUBLISH_DATE_INSTEAD_OF_AGE.resetToDefault();
         Settings.PUBLISH_DATE_ON_GRID.resetToDefault();
+        Settings.PUBLISH_DATE_GRID_LIKE_TIKTOK.resetToDefault();
+        Settings.PUBLISH_DATE_GRID_SPOT.resetToDefault();
         Settings.SHOW_ENGAGEMENT_RATE.resetToDefault();
+        AlwaysShowPublishDatePatch.tiktokDates = dates;
     }
 
     private static long utcSeconds(int year, int month, int day, int hour, int minute) {
@@ -195,6 +203,200 @@ public class AlwaysShowPublishDatePatchTest {
         assertEquals("12.3K", ProfileGridCount.text("12.3K", post));
     }
 
+    /**
+     * Issue #438: with the switch on, TikTok's month-first date by the creator's name ("09-29",
+     * or "2024-09-29" from another year) reads day first with dots, keeping the year only where
+     * TikTok wrote one. Ages like "2d ago" and dates in words stay TikTok's.
+     */
+    @Test
+    public void theRowDateReadsDayFirstOnlyWithTheSwitchOn() {
+        assertEquals(Boolean.FALSE, Settings.PUBLISH_DATE_DAY_FIRST.defaultValue);
+        Post thisYear = new Post(utcSeconds(2026, 9, 29, 14, 5), POSTED_ID);
+        Post older = new Post(utcSeconds(2024, 3, 7, 23, 30), POSTED_ID);
+        assertEquals("09-29", AlwaysShowPublishDatePatch.postTime("09-29", thisYear));
+
+        Settings.PUBLISH_DATE_DAY_FIRST.save(true);
+        assertEquals("29.09", AlwaysShowPublishDatePatch.postTime("09-29", thisYear));
+        assertEquals("29.09", AlwaysShowPublishDatePatch.postTime("9-29", thisYear));
+        assertEquals("07.03.24", AlwaysShowPublishDatePatch.postTime("2024-03-07", older));
+        assertEquals("07.03.24", AlwaysShowPublishDatePatch.postTime("2024-3-7", older));
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", thisYear));
+        assertEquals("Sep 29", AlwaysShowPublishDatePatch.postTime("Sep 29", thisYear));
+        assertEquals("9月29日", AlwaysShowPublishDatePatch.postTime("9月29日", thisYear));
+        assertEquals("2026", AlwaysShowPublishDatePatch.postTime("2026", thisYear));
+        assertEquals("09-29", AlwaysShowPublishDatePatch.postTime("09-29", new Post(0L, null)));
+
+        // The time to the second puts the day first too: the switch sits under Short date, and on
+        // the S22 (47.9.2) the short date still read 11/15/26 with it on.
+        Settings.PUBLISH_DATE_EXACT_TIME.save(true);
+        String exact = AlwaysShowPublishDatePatch.postTime("09-29", thisYear);
+        assertTrue(exact, exact.startsWith("29 Sep 2026 "));
+        assertTrue(exact, Pattern.compile("\\b2:05:00\\b").matcher(exact).find());
+        Settings.PUBLISH_DATE_SHORT_DATE.save(true);
+        String exactShort = AlwaysShowPublishDatePatch.postTime("09-29", thisYear);
+        assertTrue(exactShort, exactShort.startsWith("29.09.26 "));
+        assertFalse(exactShort, exactShort.contains("9/29"));
+        Settings.PUBLISH_DATE_DAY_FIRST.save(false);
+        assertTrue(AlwaysShowPublishDatePatch.postTime("09-29", thisYear).startsWith("9/29/26"));
+    }
+
+    /**
+     * Issue #461: the month as a word, in either order, with the year only where TikTok wrote one.
+     * Ages and a video with no readable time stay TikTok's.
+     */
+    @Test
+    public void theRowDateCanWriteTheMonthAsAWord() {
+        assertEquals(Boolean.FALSE, Settings.PUBLISH_DATE_MONTH_NAME.defaultValue);
+        Post thisYear = new Post(utcSeconds(2026, 9, 29, 14, 5), POSTED_ID);
+        Post older = new Post(utcSeconds(2024, 3, 7, 12, 30), POSTED_ID);
+
+        Settings.PUBLISH_DATE_MONTH_NAME.save(true);
+        assertEquals("Sep 29", AlwaysShowPublishDatePatch.postTime("09-29", thisYear));
+        assertEquals("Mar 7, 2024", AlwaysShowPublishDatePatch.postTime("2024-03-07", older));
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", thisYear));
+        assertEquals("09-29", AlwaysShowPublishDatePatch.postTime("09-29", new Post(0L, null)));
+
+        Settings.PUBLISH_DATE_DAY_FIRST.save(true);
+        assertEquals("29 Sep", AlwaysShowPublishDatePatch.postTime("09-29", thisYear));
+        assertEquals("7 Mar 2024", AlwaysShowPublishDatePatch.postTime("2024-03-07", older));
+    }
+
+    /**
+     * Issue #461: TikTok writes a recent video's time as an age ("2d ago", "1w ago") before the
+     * hook sees it, and the date options only rewrote all-number dates, so recent videos kept the
+     * age. Date instead of age writes the day it was posted, in the shape the two options pick:
+     * TikTok's own 10-12, day first 12.10, the month as a word Oct 12, or both 12 Oct, with the
+     * year only for a post from another year.
+     */
+    @Test
+    public void aRecentPostsAgeBecomesAFixedDateInEveryShape() {
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        long now = utcSeconds(2026, 10, 14, 12, 0) * 1000L;
+        long twoDays = utcSeconds(2026, 10, 12, 9, 30);
+        long oneWeek = utcSeconds(2026, 10, 7, 20, 15);
+        assertEquals("10-12", AlwaysShowPublishDatePatch.fixedDate(twoDays, now, false, false, Locale.US, utc));
+        assertEquals("12.10", AlwaysShowPublishDatePatch.fixedDate(twoDays, now, false, true, Locale.US, utc));
+        assertEquals("Oct 12", AlwaysShowPublishDatePatch.fixedDate(twoDays, now, true, false, Locale.US, utc));
+        assertEquals("12 Oct", AlwaysShowPublishDatePatch.fixedDate(twoDays, now, true, true, Locale.US, utc));
+        assertEquals("10-07", AlwaysShowPublishDatePatch.fixedDate(oneWeek, now, false, false, Locale.US, utc));
+        assertEquals("07.10", AlwaysShowPublishDatePatch.fixedDate(oneWeek, now, false, true, Locale.US, utc));
+        assertEquals("Oct 7", AlwaysShowPublishDatePatch.fixedDate(oneWeek, now, true, false, Locale.US, utc));
+        assertEquals("7 Oct", AlwaysShowPublishDatePatch.fixedDate(oneWeek, now, true, true, Locale.US, utc));
+
+        // A week ago across New Year is last year's date, so it carries the year as an older one does.
+        long january = utcSeconds(2027, 1, 3, 12, 0) * 1000L;
+        long december = utcSeconds(2026, 12, 27, 18, 0);
+        assertEquals("2026-12-27", AlwaysShowPublishDatePatch.fixedDate(december, january, false, false, Locale.US, utc));
+        assertEquals("27.12.26", AlwaysShowPublishDatePatch.fixedDate(december, january, false, true, Locale.US, utc));
+        assertEquals("Dec 27, 2026", AlwaysShowPublishDatePatch.fixedDate(december, january, true, false, Locale.US, utc));
+        assertEquals("27 Dec 2026", AlwaysShowPublishDatePatch.fixedDate(december, january, true, true, Locale.US, utc));
+
+        // The day is the phone's: 23:30 UTC on the 12th is already the 13th in Tokyo.
+        long late = utcSeconds(2026, 10, 12, 23, 30);
+        assertEquals("10-13", AlwaysShowPublishDatePatch.fixedDate(late, now, false, false, Locale.US,
+                TimeZone.getTimeZone("Asia/Tokyo")));
+    }
+
+    /**
+     * The same through the creator's row with today's clock: a post 2 days and one a week old
+     * read as their date with the switch on, in all four shapes, and keep TikTok's age with it
+     * off. Today, yesterday and a few minutes ago go the same way. A date TikTok already wrote
+     * (in numbers or with the month's name), a story's time, and a video with no time are left as
+     * they were.
+     */
+    @Test
+    public void dateInsteadOfAgeRewritesTheRowOnlyWithTheSwitchOn() {
+        assertEquals(Boolean.FALSE, Settings.PUBLISH_DATE_INSTEAD_OF_AGE.defaultValue);
+        long nowSeconds = System.currentTimeMillis() / 1000L;
+        Post twoDays = new Post(nowSeconds - 2 * 86_400L, POSTED_ID);
+        Post oneWeek = new Post(nowSeconds - 7 * 86_400L, POSTED_ID);
+        Post minutes = new Post(nowSeconds - 300L, POSTED_ID);
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", twoDays));
+        assertEquals("1w ago", AlwaysShowPublishDatePatch.postTime("1w ago", oneWeek));
+        Settings.PUBLISH_DATE_MONTH_NAME.save(true);
+        Settings.PUBLISH_DATE_DAY_FIRST.save(true);
+        assertEquals("the options alone keep the age", "2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", twoDays));
+        Settings.PUBLISH_DATE_MONTH_NAME.save(false);
+        Settings.PUBLISH_DATE_DAY_FIRST.save(false);
+
+        Settings.PUBLISH_DATE_INSTEAD_OF_AGE.save(true);
+        for (boolean monthName : new boolean[]{false, true}) {
+            for (boolean dayFirst : new boolean[]{false, true}) {
+                Settings.PUBLISH_DATE_MONTH_NAME.save(monthName);
+                Settings.PUBLISH_DATE_DAY_FIRST.save(dayFirst);
+                String shape = (monthName ? "word" : "number") + (dayFirst ? ", day first" : ", month first");
+                assertEquals(shape, written(twoDays.createTime, monthName, dayFirst),
+                        AlwaysShowPublishDatePatch.postTime("2d ago", twoDays));
+                assertEquals(shape, written(oneWeek.createTime, monthName, dayFirst),
+                        AlwaysShowPublishDatePatch.postTime("1w ago", oneWeek));
+            }
+        }
+        Settings.PUBLISH_DATE_MONTH_NAME.save(false);
+        Settings.PUBLISH_DATE_DAY_FIRST.save(false);
+        String today = written(minutes.createTime, false, false);
+        assertEquals(today, AlwaysShowPublishDatePatch.postTime("5m ago", minutes));
+        assertEquals(today, AlwaysShowPublishDatePatch.postTime("Today", minutes));
+        assertEquals(today, AlwaysShowPublishDatePatch.postTime("Just now", minutes));
+        assertEquals(written(twoDays.createTime, false, false),
+                AlwaysShowPublishDatePatch.postTime("Yesterday", twoDays));
+
+        Post thisYear = new Post(utcSeconds(2026, 9, 29, 14, 5), POSTED_ID);
+        assertEquals("09-29", AlwaysShowPublishDatePatch.postTime("09-29", thisYear));
+        assertEquals("Sep 29", AlwaysShowPublishDatePatch.postTime("Sep 29", thisYear));
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", new Post(0L, null)));
+        assertEquals("", AlwaysShowPublishDatePatch.postTime("", twoDays));
+        assertEquals("a story keeps its hours", "5h ago",
+                AlwaysShowPublishDatePatch.postTime("5h ago", new Story(nowSeconds - 5 * 3600L)));
+
+        Settings.PUBLISH_DATE_INSTEAD_OF_AGE.save(false);
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.postTime("2d ago", twoDays));
+    }
+
+    /** What the row should read for a post at {@code seconds}, worked out from the calendar in UTC. */
+    private static String written(long seconds, boolean monthName, boolean dayFirst) {
+        java.util.Calendar posted = java.util.Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
+        posted.setTimeInMillis(seconds * 1000L);
+        java.util.Calendar today = java.util.Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
+        boolean sameYear = posted.get(java.util.Calendar.YEAR) == today.get(java.util.Calendar.YEAR);
+        int day = posted.get(java.util.Calendar.DAY_OF_MONTH);
+        int month = posted.get(java.util.Calendar.MONTH) + 1;
+        int year = posted.get(java.util.Calendar.YEAR);
+        String name = new String[]{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
+                "Nov", "Dec"}[month - 1];
+        if (monthName) {
+            if (dayFirst) return day + " " + name + (sameYear ? "" : " " + year);
+            return name + " " + day + (sameYear ? "" : ", " + year);
+        }
+        if (dayFirst) {
+            return String.format(Locale.ROOT, "%02d.%02d", day, month)
+                    + (sameYear ? "" : String.format(Locale.ROOT, ".%02d", year % 100));
+        }
+        return sameYear ? String.format(Locale.ROOT, "%02d-%02d", month, day)
+                : String.format(Locale.ROOT, "%d-%02d-%02d", year, month, day);
+    }
+
+    @Test
+    public void dayFirstKeepsTheLanguagesClockAndZone() {
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        String full = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, utc, false, true, false, true);
+        assertTrue(full, full.startsWith("7 Oct 2025 "));
+        assertTrue(full, Pattern.compile("\\b3:04:05\\b").matcher(full).find());
+        assertTrue(full, full.contains("PM") && full.contains("UTC"));
+
+        String short24 = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, utc, true, false, true, true);
+        assertTrue(short24, short24.startsWith("07.10.25 15:04:05"));
+        assertFalse(short24, short24.contains("PM") || short24.contains("UTC"));
+
+        String padded = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.ITALY, TimeZone.getTimeZone("GMT-04:00"),
+                true, true, true, true);
+        assertTrue(padded, padded.startsWith("07.10.25 11:04:05"));
+        assertTrue(padded, padded.endsWith("GMT-4"));
+
+        // Off, it's the language's own date, as before.
+        assertEquals(AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, utc, false, true, true),
+                AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, utc, false, true, true, false));
+    }
+
     @Test
     public void theExactTimeHasTheSecondsAndTheZone() {
         String utc = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, TimeZone.getTimeZone("UTC"), false);
@@ -206,6 +408,20 @@ public class AlwaysShowPublishDatePatchTest {
         String eastern = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.US, TimeZone.getTimeZone("America/New_York"), false);
         assertTrue(eastern, eastern.contains("11:04:05"));
         assertTrue(eastern, eastern.contains("EDT"));
+    }
+
+    @Test
+    public void aPaddedZoneOffsetIsWrittenShort() {
+        // Italian on Login2 wrote "20 ott 2026 07:11:54 GMT-04:00" and the name went to "…".
+        String italian = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.ITALY, TimeZone.getTimeZone("GMT-04:00"), true);
+        assertTrue(italian, italian.endsWith("GMT-4"));
+        assertTrue(italian, italian.contains("11:04:05"));
+        assertEquals("15:04:05 GMT+5:30", AlwaysShowPublishDatePatch.compactOffset("15:04:05 GMT+05:30"));
+        assertEquals("15:04:05 UTC-10", AlwaysShowPublishDatePatch.compactOffset("15:04:05 UTC-1000"));
+        assertEquals("3:04:05 PM EDT", AlwaysShowPublishDatePatch.compactOffset("3:04:05 PM EDT"));
+        assertEquals("15:04:05 GMT", AlwaysShowPublishDatePatch.compactOffset("15:04:05 GMT"));
+        String noZone = AlwaysShowPublishDatePatch.exactTime(POSTED, Locale.ITALY, TimeZone.getTimeZone("GMT-04:00"), true, false, false);
+        assertFalse(noZone, noZone.contains("GMT"));
     }
 
     @Test
@@ -439,6 +655,81 @@ public class AlwaysShowPublishDatePatchTest {
         post.statistics = new Views();
         String date = AlwaysShowPublishDatePatch.shortDate(context(), POSTED, System.currentTimeMillis());
         assertEquals("12.3K · 4.2%\n" + date, ProfileGridCount.text("12.3K", post));
+        Settings.PUBLISH_DATE_ON_GRID.save(false);
+        assertEquals("12.3K · 4.2%", ProfileGridCount.text("12.3K", post));
+    }
+
+    /**
+     * Issue #546: the grid's date in TikTok's own words, from the writer the creator's row uses,
+     * with the date rows on it the way they're on the row. Without that writer, or with nothing
+     * from it, the short date stays.
+     */
+    @Test
+    public void theGridDateCanBeWrittenTheWayTikTokDoes() {
+        assertEquals(Boolean.FALSE, Settings.PUBLISH_DATE_GRID_LIKE_TIKTOK.defaultValue);
+        Settings.PUBLISH_DATE_ON_GRID.save(true);
+        Post post = new Post(POSTED, POSTED_ID);
+        long[] asked = new long[1];
+        AlwaysShowPublishDatePatch.tiktokDates = (millis, context) -> {
+            asked[0] = millis;
+            return " 2025-10-07 ";
+        };
+        String shortDate = AlwaysShowPublishDatePatch.shortDate(context(), POSTED, System.currentTimeMillis());
+        assertEquals("the switch off keeps the short date", shortDate, AlwaysShowPublishDatePatch.gridDate(post));
+        assertEquals(0L, asked[0]);
+
+        Settings.PUBLISH_DATE_GRID_LIKE_TIKTOK.save(true);
+        assertEquals("2025-10-07", AlwaysShowPublishDatePatch.gridDate(post));
+        assertEquals("TikTok's writer takes milliseconds", POSTED * 1000L, asked[0]);
+        assertEquals("12.3K\n2025-10-07", ProfileGridCount.text("12.3K", post));
+        Settings.PUBLISH_DATE_DAY_FIRST.save(true);
+        assertEquals("07.10.25", AlwaysShowPublishDatePatch.gridDate(post));
+        Settings.PUBLISH_DATE_MONTH_NAME.save(true);
+        assertEquals("7 Oct 2025", AlwaysShowPublishDatePatch.gridDate(post));
+        Settings.PUBLISH_DATE_DAY_FIRST.save(false);
+        assertEquals("Oct 7, 2025", AlwaysShowPublishDatePatch.gridDate(post));
+        Settings.PUBLISH_DATE_MONTH_NAME.save(false);
+
+        // A recent video's age, and the day it was posted with Date instead of age on.
+        long nowSeconds = System.currentTimeMillis() / 1000L;
+        Post twoDays = new Post(nowSeconds - 2 * 86_400L, POSTED_ID);
+        AlwaysShowPublishDatePatch.tiktokDates = (millis, context) -> "2d ago";
+        assertEquals("2d ago", AlwaysShowPublishDatePatch.gridDate(twoDays));
+        Settings.PUBLISH_DATE_INSTEAD_OF_AGE.save(true);
+        assertEquals(written(twoDays.createTime, false, false), AlwaysShowPublishDatePatch.gridDate(twoDays));
+
+        // No writer (a build the patch couldn't read) or an empty answer keeps the short date.
+        AlwaysShowPublishDatePatch.tiktokDates = (millis, context) -> null;
+        assertEquals(shortDate, AlwaysShowPublishDatePatch.gridDate(post));
+        AlwaysShowPublishDatePatch.tiktokDates = (millis, context) -> " ";
+        assertEquals(shortDate, AlwaysShowPublishDatePatch.gridDate(post));
+        assertNull("an unpatched stub has nothing to say", AlwaysShowPublishDatePatch.tiktokDate(POSTED * 1000L, context()));
+    }
+
+    /** Issue #546: the grid's date can sit after the view count, or on the line above it. */
+    @Test
+    public void theGridDateCanSitBesideOrAboveTheCount() {
+        assertEquals("under", Settings.PUBLISH_DATE_GRID_SPOT.defaultValue);
+        Settings.PUBLISH_DATE_ON_GRID.save(true);
+        Post post = new Post(POSTED, POSTED_ID);
+        String date = AlwaysShowPublishDatePatch.shortDate(context(), POSTED, System.currentTimeMillis());
+        Settings.PUBLISH_DATE_GRID_SPOT.save("beside");
+        assertEquals("12.3K · " + date, ProfileGridCount.text("12.3K", post));
+        Settings.PUBLISH_DATE_GRID_SPOT.save("above");
+        assertEquals(date + "\n12.3K", ProfileGridCount.text("12.3K", post));
+
+        // The engagement rate stays with the count, wherever the date goes.
+        SettingsStatus.engagementRateEnabled = true;
+        Settings.SHOW_ENGAGEMENT_RATE.save(true);
+        post.statistics = new Views();
+        assertEquals(date + "\n12.3K · 4.2%", ProfileGridCount.text("12.3K", post));
+        Settings.PUBLISH_DATE_GRID_SPOT.save("beside");
+        assertEquals("12.3K · 4.2% · " + date, ProfileGridCount.text("12.3K", post));
+
+        // A value this build doesn't know puts it back under the count.
+        Settings.PUBLISH_DATE_GRID_SPOT.save("sideways");
+        assertEquals("12.3K · 4.2%\n" + date, ProfileGridCount.text("12.3K", post));
+        Settings.PUBLISH_DATE_GRID_SPOT.save("above");
         Settings.PUBLISH_DATE_ON_GRID.save(false);
         assertEquals("12.3K · 4.2%", ProfileGridCount.text("12.3K", post));
     }

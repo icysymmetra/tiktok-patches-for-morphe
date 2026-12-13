@@ -4,12 +4,14 @@
  */
 package app.morphe.patches.tiktok.privacy
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.util.classesCalling
-import app.morphe.patcher.util.findMutableMethodOf
-import app.morphe.patcher.util.getReference
+import app.morphe.util.classesCallingMethods
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.getReference
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -50,7 +52,7 @@ private val INTERFACE_OPCODES = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INT
  * @param static whether the targets are static, which changes the opcodes that can reach them.
  * @param throughInterface whether the targets are interface methods, reached by invoke-interface.
  */
-internal fun BytecodePatchContext.invokeSitesOf(
+internal fun invokeSitesOf(
     targets: Set<String>,
     static: Boolean = false,
     throughInterface: Boolean = false,
@@ -61,11 +63,14 @@ internal fun BytecodePatchContext.invokeSitesOf(
         else -> VIRTUAL_OPCODES
     }
     val names = targetNames(targets)
-    val callers = classesCalling(targets.map { it.substringBefore("->") })
+    val callers = classesCallingMethods(targets)
     val sites = mutableListOf<InvokeSite>()
-    classDefForEach { owner ->
-        if (owner.type !in callers || owner.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
-        owner.methods.forEach { method ->
+    for (callerType in callers) {
+        if (callerType.startsWith("Lapp/morphe/extension/")) continue
+        val owner = classDefByOrNull(callerType) ?: continue
+        // Read only: a caller an earlier patch made mutable would otherwise have every one of its
+        // bodies built and kept to the end of the run, not just the ones with a site (#497).
+        owner.methods.map(Method::readOnly).forEach { method ->
             method.implementation?.instructions?.forEachIndexed { index, instruction ->
                 if (instruction.opcode !in opcodes) return@forEachIndexed
                 val reference = instruction.getReference<MethodReference>() ?: return@forEachIndexed
@@ -128,7 +133,7 @@ internal fun InvokeSite.interfaceCall(): String =
  * site's own call right after it. The static takes the site's place rather than being inserted
  * before it, so a branch that jumped to the call now lands on the static and runs both.
  */
-internal fun BytecodePatchContext.prefixSites(sites: List<InvokeSite>, prefix: String) {
+internal fun prefixSites(sites: List<InvokeSite>, prefix: String) {
     sites.sortedWith(compareBy({ it.owner.type }, { it.method.toString() }, { -it.index })).forEach { site ->
         val method = mutableClassDefBy(site.owner).findMutableMethodOf(site.method)
         method.replaceInstruction(site.index, site.copy(registers = listOf(site.registers.first())).staticCall(prefix))
@@ -142,7 +147,7 @@ internal fun BytecodePatchContext.prefixSites(sites: List<InvokeSite>, prefix: S
  * <p>Sites are applied in reverse order within a method so an earlier index is still right
  * after a later one has been rewritten, which matters once an insertion is mixed in.
  */
-internal fun BytecodePatchContext.replaceSites(
+internal fun replaceSites(
     sites: List<InvokeSite>,
     replacements: Map<String, String>,
 ) {

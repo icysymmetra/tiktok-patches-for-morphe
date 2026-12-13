@@ -8,7 +8,9 @@ package app.morphe.extension.tiktok.interaction;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.MotionEvent;
@@ -18,22 +20,30 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ResourceIdCache;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.download.CoverSaver;
 import app.morphe.extension.tiktok.download.OriginalSoundDownloads;
 import app.morphe.extension.tiktok.download.ExternalDownloader;
 import app.morphe.extension.tiktok.download.FrameSaver;
+import app.morphe.extension.tiktok.download.OriginalPhotos;
+import app.morphe.extension.tiktok.download.ScrollLoader;
 import app.morphe.extension.tiktok.share.ShareUrlSanitizer;
 import app.morphe.extension.tiktok.feedfilter.SoundIdentity;
+import app.morphe.extension.tiktok.notinterested.AlsoFilter;
+import app.morphe.extension.tiktok.notinterested.NotInterested;
 import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.speed.PlaybackSpeedPatch;
 import app.morphe.extension.tiktok.wellbeing.SleepTimer;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -47,6 +57,8 @@ public final class GestureActions {
         String videoId;
         /** The post bound with the id, for the long press actions that need more than its id. */
         WeakReference<Object> aweme = new WeakReference<>(null);
+        /** Where TikTok says the cell's post was opened from, for the collections popup's enter_from. */
+        String eventType;
     }
 
     private static CommentControl commentControl(Object owner) {
@@ -70,6 +82,7 @@ public final class GestureActions {
         CommentControl control = commentControl(owner);
         control.videoId = Reflect.string(aweme, "getAid", "aid");
         control.aweme = new WeakReference<>(aweme);
+        control.eventType = Reflect.string(params, "getEventType", "mEventType");
     }
 
     /**
@@ -95,8 +108,9 @@ public final class GestureActions {
      *
      * <p>A double tap lands with the finger still down, as a long press does, so the Long press
      * actions run from here unchanged: the sleep timer's picker is posted until the touch is done
-     * with, and a frame is read at the tap. The edge seek stays with the long press. Nothing here
-     * says where the tap landed.
+     * with, and a frame is read at the tap. Seek from the edges stays with the long press. Where the
+     * tap landed matters to Double tap by corner and to Seek back / forward, the double tap's own
+     * jump on the left and right thirds (#555).
      *
      * <p>Each guard hands over the tap's event. A route that reached a second guard with the same
      * tap, rather than through the panel that swallows it, gets the first guard's answer back and
@@ -106,7 +120,9 @@ public final class GestureActions {
         if (event != null && event.getDownTime() == answeredTapDown && event.getEventTime() == answeredTapAt) {
             return answeredTap;
         }
-        boolean answer = onDoubleTap();
+        boolean answer = runDoubleTap(doubleTapAction(event), event);
+        // Not swallowed, the tap goes on to TikTok's own like.
+        if (!answer) answer = heldForTheWait();
         if (event != null) {
             answeredTapDown = event.getDownTime();
             answeredTapAt = event.getEventTime();
@@ -166,7 +182,127 @@ public final class GestureActions {
 
     /** {@link #onDoubleTap(MotionEvent)} for a tap with no event to tell it apart by. */
     public static boolean onDoubleTap() {
-        return runAction(Settings.DOUBLE_TAP_ACTION.get());
+        return runDoubleTap(doubleTapAction(null), null) || heldForTheWait();
+    }
+
+    /**
+     * Whether a gesture about to like the video on screen waits out Wait between likes and
+     * follows (#619). Too soon, it's dropped with a note and nothing is sent; otherwise the wait
+     * starts again from it. A video already liked, or none to read, isn't held.
+     */
+    static boolean heldForTheWait() {
+        if (LikeFollowCount.waitMs() <= 0) return false;
+        Object aweme = onScreenAweme();
+        if (aweme == null || Boolean.TRUE.equals(Reflect.invoke(aweme, "isLike"))) return false;
+        if (LikeFollowCount.tooSoon()) return true;
+        LikeFollowCount.noteTap();
+        return false;
+    }
+
+    /** The double tap choice that jumps back or forward by which third the tap landed in (#555). */
+    public static final String SEEK = "seek";
+
+    /**
+     * Runs a double tap's choice. Seek back / forward is the double tap's own: it places the tap
+     * in a third of the window the way Seek from the edges places a long press, and moves the
+     * video on screen back on the left and forward on the right. A tap in the middle, one with
+     * no event or window to place it against, any tap on a photo post, and one on a post with
+     * nothing playing to move go on to TikTok's like.
+     */
+    private static boolean runDoubleTap(String action, MotionEvent event) {
+        if (!SEEK.equals(action)) return runAction(action);
+        long delta = doubleTapSeekDelta(event);
+        if (delta == 0) return false;
+        Object aweme = onScreenAweme();
+        Object playing = CurrentVideoAuthor.getAweme();
+        // A photo post has no timeline to move, so a side tap likes it as the middle does. Its
+        // sound's player ticks under the post's own id, so a seek would be taken on the sound:
+        // nothing on screen moves and the like is lost. Either post counts, the one on screen
+        // and the one the player named, since a slideshow may only have reached one of them.
+        String photo = isPhotoPost(aweme) ? "on screen" : isPhotoPost(playing) ? "playing" : null;
+        long length = videoLengthMs(aweme);
+        String videoId = Reflect.string(aweme, "getAid", "aid");
+        // Named, as the edge seek names it, so a post that never reported progress isn't moved.
+        // Nothing to move leaves the tap to TikTok rather than swallowing the like.
+        boolean seek = photo == null && length != 0 && FeedSeek.seekBy(videoId, delta);
+        String chosen = seek ? "seek " + delta + " ms"
+                : photo != null ? "like, the " + photo + " post is a photo post"
+                : length == 0 ? "like, the post on screen has no video length"
+                : "like, nothing is playing it";
+        String playingId = Reflect.string(playing, "getAid", "aid");
+        Logger.printDebug(() -> "Seek double tap: " + chosen + " (on screen " + videoId
+                + " photo=" + isPhotoPost(aweme) + ", playing " + playingId
+                + " photo=" + isPhotoPost(playing) + ", video length " + length + " ms)");
+        return seek;
+    }
+
+    /**
+     * Whether a post is a photo post, the three ways TikTok carries one: a story's or an older
+     * post's pictures, a feed slideshow's photo mode pictures, or a text post's slides. A feed
+     * slideshow (aweme type 150) fills only the photo mode one, so asking for pictures alone,
+     * as a story's seek bar does, took it for a video (#555).
+     */
+    static boolean isPhotoPost(Object aweme) {
+        if (aweme == null) return false;
+        if (StoryControls.isPhoto(aweme)) return true;
+        return Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") != null
+                || Reflect.property(aweme, "getPhotoModeTextInfo", "photoModeTextInfo") != null;
+    }
+
+    /**
+     * The length the post's own video says it has, in milliseconds: 0 when it says it has none,
+     * as a photo post's does, and -1 when there's no post or video to ask.
+     */
+    static long videoLengthMs(Object aweme) {
+        Object video = aweme == null ? null : Reflect.property(aweme, "getVideo", "video");
+        Object length = video == null ? null : Reflect.property(video, "getDuration", "duration");
+        if (!(length instanceof Number)) return -1;
+        return Math.max(0, ((Number) length).longValue());
+    }
+
+    /** How far a Seek back / forward double tap at this event moves the video, in milliseconds. */
+    static long doubleTapSeekDelta(MotionEvent event) {
+        return sideDelta(sideOf(event), Settings.DOUBLE_TAP_SEEK_SECONDS.get());
+    }
+
+    /**
+     * The double tap choice for a tap at this event: its corner's with Double tap by corner on,
+     * the plain choice otherwise or for a tap with no event or window to place it against (#232).
+     */
+    static String doubleTapAction(MotionEvent event) {
+        if (event == null || !Settings.DOUBLE_TAP_SPLIT_ZONES.get()) return Settings.DOUBLE_TAP_ACTION.get();
+        // The window's size and the event's own x and y, as sideOf places a long press: the
+        // listener's touch layer fills the window, and getRawX would be off in a split view.
+        Context context = Utils.getWindowContext();
+        if (context == null) return Settings.DOUBLE_TAP_ACTION.get();
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int width = metrics.widthPixels;
+        int height = metrics.heightPixels;
+        if (width <= 0 || height <= 0) return Settings.DOUBLE_TAP_ACTION.get();
+        boolean left = event.getX() < width / 2;
+        boolean top = event.getY() < height / 2;
+        if (top) return (left ? Settings.DOUBLE_TAP_TOP_LEFT_ACTION : Settings.DOUBLE_TAP_TOP_RIGHT_ACTION).get();
+        return (left ? Settings.DOUBLE_TAP_BOTTOM_LEFT_ACTION : Settings.DOUBLE_TAP_BOTTOM_RIGHT_ACTION).get();
+    }
+
+    /**
+     * The double tap window the feed's tap timer works with (#239). TikTok holds each tap on a
+     * video back for this long before it pauses or plays, in case a second tap follows, and takes
+     * a touch inside it as that second tap. With every double tap set to do nothing there is
+     * nothing to wait for, so the window is zero: a tap acts as the finger lifts, and quick taps
+     * each count as taps.
+     */
+    public static int feedDoubleTapTimeout(int timeout) {
+        return doubleTapDoesNothing() ? 0 : timeout;
+    }
+
+    /** Whether a double tap anywhere on the video does nothing, with or without Double tap by corner. */
+    static boolean doubleTapDoesNothing() {
+        if (!Settings.DOUBLE_TAP_SPLIT_ZONES.get()) return "nothing".equals(Settings.DOUBLE_TAP_ACTION.get());
+        return "nothing".equals(Settings.DOUBLE_TAP_TOP_LEFT_ACTION.get())
+                && "nothing".equals(Settings.DOUBLE_TAP_TOP_RIGHT_ACTION.get())
+                && "nothing".equals(Settings.DOUBLE_TAP_BOTTOM_LEFT_ACTION.get())
+                && "nothing".equals(Settings.DOUBLE_TAP_BOTTOM_RIGHT_ACTION.get());
     }
 
     /**
@@ -196,10 +332,13 @@ public final class GestureActions {
     /** Whether this Long press choice gives the press to an action of Hushfeed's, not TikTok's. */
     public static boolean takesLongPress(String action) {
         return "nothing".equals(action) || "comments".equals(action) || "like".equals(action)
-                || "original_sound".equals(action) || "copy_link".equals(action)
+                || "like_toggle".equals(action) || "original_sound".equals(action) || "copy_link".equals(action)
                 || "copy_sound_link".equals(action) || "youtube_music".equals(action)
-                || "sleep_timer".equals(action) || "save_frame".equals(action)
-                || "save_cover".equals(action);
+                || "identify_song".equals(action) || "sleep_timer".equals(action) || "save_frame".equals(action)
+                || "save_cover".equals(action) || "clear_display".equals(action)
+                || "open_search".equals(action)
+                || ("not_interested".equals(action) && SettingsStatus.notInterestedEnabled)
+                || ("save_video".equals(action) && SettingsStatus.advancedDownloadsEnabled);
     }
 
     /**
@@ -215,24 +354,33 @@ public final class GestureActions {
         if (!Settings.EDGE_SEEK.get()) return 0;
         int seconds = Settings.EDGE_SEEK_SECONDS.get();
         if (seconds <= 0) return 0;
-        // The dialog offers at most 60. A restored backup is never asked, and a press that
+        return sideDelta(sideOf(x), seconds);
+    }
+
+    /**
+     * The jump for a gesture in this third, shared by Seek from the edges and Seek back / forward:
+     * back on the left, forward on the right, none in the middle or with no window to place it.
+     */
+    static long sideDelta(int side, int seconds) {
+        if (seconds <= 0) return 0;
+        // The dialogs offer at most 60. A restored backup is never asked, and a gesture that
         // jumps an hour is indistinguishable from the video ending.
-        seconds = Math.min(60, seconds);
-        int side = sideOf(x);
-        if (side == SIDE_LEFT) return -seconds * 1000L;
-        if (side == SIDE_RIGHT) return seconds * 1000L;
+        long jump = Math.min(60, seconds) * 1000L;
+        if (side == SIDE_LEFT) return -jump;
+        if (side == SIDE_RIGHT) return jump;
         return 0;
     }
 
-    private static final int SIDE_LEFT = -1;
-    private static final int SIDE_MIDDLE = 0;
-    private static final int SIDE_RIGHT = 1;
+    static final int SIDE_LEFT = -1;
+    static final int SIDE_MIDDLE = 0;
+    static final int SIDE_RIGHT = 1;
     /** No window to place the press against. */
     private static final int SIDE_UNKNOWN = 2;
 
     /**
-     * Which third of the window a press at {@code x} landed in, shared by Seek from the edges and
-     * Only on the sides of the video (#136) so both draw the line in the same place.
+     * Which third of the window a press at {@code x} landed in, shared by Seek from the edges,
+     * Only on the sides of the video (#136) and Seek back / forward (#555) so all three draw the
+     * line in the same place.
      */
     private static int sideOf(float x) {
         // The window's width, not the display's: the press is placed against the window.
@@ -273,14 +421,26 @@ public final class GestureActions {
      * Hushfeed took keeps its second touch: the press is swallowed and nothing else runs.
      */
     public static boolean onLongPress(MotionEvent event) {
-        if (event == null ? isTakenDoubleTap() : isTakenDoubleTap(event.getDownTime())) return true;
-        return handleLongPress(edgeSeekDelta(event), sideOf(event));
+        boolean taken = (event == null ? isTakenDoubleTap() : isTakenDoubleTap(event.getDownTime()))
+                || handleLongPress(edgeSeekDelta(event), sideOf(event));
+        logPress("detector", event == null ? Float.NaN : event.getX(), taken);
+        return taken;
     }
 
     /** Ordinary feed cells deliver the saved local DOWN x through their native timer. */
     public static boolean onLongPress(float x) {
-        if (isTakenDoubleTap()) return true;
-        return handleLongPress(edgeSeekDelta(x), sideOf(x));
+        boolean taken = isTakenDoubleTap() || handleLongPress(edgeSeekDelta(x), sideOf(x));
+        logPress("timer", x, taken);
+        return taken;
+    }
+
+    /**
+     * One debug line per long press naming the path it came by, so a menu that opens twice for
+     * one press (#330) shows in a report whether both paths handed that press to TikTok.
+     */
+    private static void logPress(String path, float x, boolean taken) {
+        Logger.printDebug(() -> "Long press by the " + path + " at x " + x
+                + (taken ? ", taken by Metra" : ", left to TikTok"));
     }
 
     private static boolean handleLongPress(long delta, int side) {
@@ -306,7 +466,11 @@ public final class GestureActions {
     static boolean runAction(String action) {
         if ("nothing".equals(action)) return true;
         if ("like".equals(action)) {
-            likeOnScreenVideo();
+            if (!heldForTheWait()) likeOnScreenVideo();
+            return true;
+        }
+        if ("like_toggle".equals(action)) {
+            if (!heldForTheWait()) toggleOnScreenLike();
             return true;
         }
         if ("copy_link".equals(action)) {
@@ -339,6 +503,11 @@ public final class GestureActions {
                     context != null ? context : Utils.getContext());
             return true;
         }
+        if ("identify_song".equals(action)) {
+            // Only the fingerprint goes out, and only now, on the gesture (SongRecognition).
+            SongLookup.start(onScreenAweme(), Utils.getActivity());
+            return true;
+        }
         if ("sleep_timer".equals(action)) {
             // Posted, so the picker opens after the press is done with the touch.
             Utils.runOnMainThread(() -> SleepTimer.choose(Utils.getVisibleActivity()));
@@ -356,6 +525,31 @@ public final class GestureActions {
             CoverSaver.save(Utils.getActivity(), onScreenAweme());
             return true;
         }
+        if ("save_video".equals(action)) {
+            // The save button's save, with the download settings, a drama episode included (#463).
+            // Advanced downloads does the saving, so a bundle without it leaves the gesture to TikTok.
+            if (!SettingsStatus.advancedDownloadsEnabled) return false;
+            Context context = Utils.getActivity();
+            OriginalPhotos.startFromButton(onScreenAweme(), context != null ? context : Utils.getContext());
+            return true;
+        }
+        if ("clear_display".equals(action)) {
+            // TikTok's own Clear display, turned on and off the way its long press menu does (#136).
+            if (!RememberClearDisplayPatch.toggleFromGesture()) {
+                Utils.showToastShort(L10n.t("Clear display isn't available for this video"));
+            }
+            return true;
+        }
+        if ("not_interested".equals(action)) {
+            // The Not interested patch makes the call, so a choice restored into a bundle
+            // without it leaves the gesture to TikTok. It goes to the video the gesture was
+            // made on, which right after a swipe isn't the one still playing (#452).
+            if (!SettingsStatus.notInterestedEnabled) return false;
+            Object video = onScreenAweme();
+            NotInterested.submit(video);
+            Utils.runOnMainThread(() -> AlsoFilter.offer(Utils.getVisibleActivity(), video));
+            return true;
+        }
         if ("speed_toggle".equals(action)) {
             // This video's speed alone, through the player on screen, so the next one plays as usual (#136).
             float speed = PlaybackSpeedPatch.toggleBoost();
@@ -363,9 +557,39 @@ public final class GestureActions {
                     : L10n.f("Playing at %1$sx", PlaybackSpeedPatch.speedLabel(speed)));
             return true;
         }
+        if ("open_search".equals(action)) {
+            // Posted, like the sleep timer, so the page opens after the gesture is done with the touch.
+            Utils.runOnMainThread(() -> openSearchPage(Utils.getVisibleActivity()));
+            return true;
+        }
         if (!"comments".equals(action)) return false;
         openOnScreenComments();
         return true;
+    }
+
+    /**
+     * TikTok's own link for its home screen Search shortcut, which opens the empty search page
+     * with the keyboard up. It goes through TikTok's router like any of its links, so it still
+     * works with Hide feed search button on, where there is no button left to press (#251).
+     */
+    static final String SEARCH_PAGE_URI = "snssdk1233://search?enter_from=home_screen_icon&enter_method=enter"
+            + "&enter_blank_page=1&enter_from_sub=app_outside&set_hint_by_sug_word=1";
+
+    /** Also the Home tab's tap under Search instead of Home (#338). */
+    public static boolean openSearchPage(Context context) {
+        if (context == null) context = Utils.getContext();
+        if (context == null) return false;
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(SEARCH_PAGE_URI))
+                .setPackage(context.getPackageName());
+        if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Could not open the search page", failure);
+            Utils.showToastShort(L10n.t("Search didn't open. Restart TikTok and try again."));
+            return false;
+        }
     }
 
     /** The page for the post's sound, or null when the post carries only its own audio. */
@@ -495,14 +719,44 @@ public final class GestureActions {
      * the comments.
      */
     static boolean likeVisibleVideo(String playingId) {
+        Object heart = heartOnScreen(playingId);
+        return heart != null && pressLike(heart);
+    }
+
+    private static Object heartOnScreen(String playingId) {
         OnScreen screen = onScreen(playingId);
         View button = screen.view;
         if (button == null && !screen.feedInFront) {
             Map.Entry<Object, CommentControl> bound = boundButton(playingId, true);
             if (bound != null) button = bound.getValue().view.get();
         }
-        Object heart = button == null ? null : heartBeside(button);
-        return heart != null && pressLike(heart);
+        return button == null ? null : heartBeside(button);
+    }
+
+    /**
+     * Like or unlike, a Double tap choice only (#248). The same video and heart as
+     * {@link #likeOnScreenVideo}, pressed through the heart's click instead, so a liked video
+     * loses its like. TikTok's own double tap stays like-only, and so does the Like choice.
+     */
+    static void toggleOnScreenLike() {
+        String playing = Reflect.string(CurrentVideoAuthor.getAweme(), "getAid", "aid");
+        if (!toggleVisibleLike(playing)) {
+            Utils.showToastShort(L10n.t("Likes aren't available for this video"));
+        }
+    }
+
+    static boolean toggleVisibleLike(String playingId) {
+        Object heart = heartOnScreen(playingId);
+        if (heart == null) return false;
+        Method click = heartClick(heart);
+        if (click == null) return false;
+        try {
+            click.invoke(heart, (Object) null);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            Logger.printException(() -> "Could not press the heart from the feed gesture", exception);
+            return false;
+        }
     }
 
     /**
@@ -576,7 +830,7 @@ public final class GestureActions {
      * ad). Anywhere else, or with no button registered in front at all, which a build that
      * moved the button would look like, it's the playing post as before.
      */
-    static Object onScreenAweme() {
+    public static Object onScreenAweme() {
         Object playing = CurrentVideoAuthor.getAweme();
         String playingId = Reflect.string(playing, "getAid", "aid");
         OnScreen screen = onScreen(playingId);
@@ -738,14 +992,27 @@ public final class GestureActions {
         return abilityPress(owner, LIKE_ABILITY, LIKE_FAMILY);
     }
 
-    private static Method abilityPress(Object owner, String abilityName, String family) {
+    /** The Hook status family the heart's click reports under. */
+    static final String HEART_CLICK_FAMILY = "heart click";
+
+    /**
+     * The heart's click on the same ability: its one method that takes a String and returns
+     * nothing (Rt0 on 47.5.3). TikTok's own tap on the heart runs it, and a null String is the
+     * tap's "click_like", so it likes a video that isn't liked and takes the like off one that is,
+     * through the handler Confirm likes guards.
+     */
+    static Method heartClick(Object owner) {
+        return abilityPress(owner, LIKE_ABILITY, HEART_CLICK_FAMILY, String.class);
+    }
+
+    private static Method abilityPress(Object owner, String abilityName, String family, Class<?>... parameters) {
         if (owner == null) return null;
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
             for (Class<?> ability : type.getInterfaces()) {
                 if (!abilityName.equals(ability.getName())) continue;
                 Method found = null;
                 for (Method candidate : ability.getDeclaredMethods()) {
-                    if (candidate.getParameterTypes().length != 0
+                    if (!Arrays.equals(candidate.getParameterTypes(), parameters)
                             || candidate.getReturnType() != void.class) {
                         continue;
                     }
@@ -817,6 +1084,14 @@ public final class GestureActions {
     private static boolean swipeHeld;
     private static boolean swipeTracking;
     private static boolean swipeFired;
+    /** What this gesture opens once it counts, picked at its touch down. */
+    private static Runnable swipeOpener;
+    /**
+     * The view this gesture started on that drags sideways itself, picked at its touch down: the
+     * stories tray on Following, or a photo carousel short of its last photo. The drag stays that
+     * view's to its end, even once the view runs out of room, so it opens nothing (#445).
+     */
+    private static WeakReference<View> swipeChild;
 
     /** Each event, at the start of the pager's dispatch: before anything in it asks whether it may page. */
     public static void onMainPagerDispatch(Object pager, MotionEvent event) {
@@ -827,8 +1102,116 @@ public final class GestureActions {
         swipeDownY = event.getY();
         swipePagingOn = false;
         swipeHeld = false;
-        swipeTracking = "comments".equals(Settings.SWIPE_LEFT_ACTION.get()) && onFeedPage(pager);
+        swipeOpener = swipeOpener(Settings.SWIPE_LEFT_ACTION.get());
+        swipeTracking = swipeOpener != null && onFeedPage(pager);
         swipeFired = false;
+        swipeChild = null;
+        if (swipeTracking && pager instanceof ViewGroup) {
+            View taker = dragTakerUnder((View) pager, (int) swipeDownX, (int) swipeDownY,
+                    towardProfile(pager, -1) > 0 ? -1 : 1, false, false);
+            if (taker != null && !FEED_PAGER.equals(taker.getClass().getName())) swipeChild = new WeakReference<>(taker);
+        }
+        if (swipeTracking && swipeOpener == swipeCollectionOpener) noteFavoritesPlace();
+    }
+
+    /**
+     * The view under a touch down that takes a sideways drag toward the profile itself, walked the
+     * way {@link #scrollsUnder} walks: anything that can still scroll against {@code dx}, and
+     * outside the feed pager a list laid out sideways wherever it has scrolled to (the stories
+     * tray on Following, which hands the drag on once it reaches its end). A view holding the feed
+     * pager, Home's top tabs, isn't asked, and inside the feed only what can still scroll counts,
+     * so a photo carousel on its last photo leaves the swipe to the pager. Null when nothing takes
+     * it, or the feed pager itself when the feed is under the finger and nothing in it does.
+     */
+    static View dragTakerUnder(View view, int x, int y, int dx, boolean self, boolean inFeed) {
+        boolean feed = FEED_PAGER.equals(view.getClass().getName());
+        View found = feed ? view : null;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int inX = x + view.getScrollX();
+            int inY = y + view.getScrollY();
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || inX < child.getLeft() || inX >= child.getRight()
+                        || inY < child.getTop() || inY >= child.getBottom()) {
+                    continue;
+                }
+                View under = dragTakerUnder(child, inX - child.getLeft(), inY - child.getTop(), dx, true, inFeed || feed);
+                if (under == null) continue;
+                if (!FEED_PAGER.equals(under.getClass().getName())) return under;
+                found = under;
+            }
+        }
+        if (self && found == null && (view.canScrollHorizontally(-dx)
+                || !inFeed && (view.canScrollHorizontally(dx) || sidewaysList(view)))) {
+            return view;
+        }
+        return found;
+    }
+
+    /** A RecyclerView whose layout manager lays it out sideways, scrolled or not. */
+    static boolean sidewaysList(View view) {
+        return ScrollLoader.isList(view) && Boolean.TRUE.equals(
+                Reflect.invoke(Reflect.invoke(view, "getLayoutManager"), "canScrollHorizontally"));
+    }
+
+    /**
+     * TikTok's answer to whether something under the finger scrolls the swipe's way (static
+     * LJJJJ on the pager's base on 48.1.3), which the intercept asks before it takes a held swipe,
+     * and the answer it gets. On Following, Home's top tabs can still slide toward For You, so
+     * TikTok's yes handed the swipe to the tabs and a swipe set to comments or a collection
+     * switched to For You instead (#445). The tabs only hold the feed: a view holding the feed
+     * pager under the finger doesn't count here, while a photo carousel in the video, or anything
+     * beside the feed, still does. With no feed under the finger TikTok's answer stands. A drag
+     * that started on a view that drags sideways itself gets that view's own answer, so the stories
+     * tray keeps it while it scrolls and, at its end, neither the tabs nor anything else takes it.
+     */
+    public static boolean mainPagerChildScrolls(Object pager, int original, int dx, MotionEvent event) {
+        boolean scrolls = original != 0;
+        if (!scrolls || !swipeHeld || !swipeTracking || swipeFired || swipeOpener == null
+                || !(pager instanceof ViewGroup) || event == null || towardProfile(pager, dx) <= 0) {
+            return scrolls;
+        }
+        View child = swipeChild == null ? null : swipeChild.get();
+        if (child != null) return child.canScrollHorizontally(-dx);
+        int found = scrollsUnder((View) pager, (int) event.getX(), (int) event.getY(), dx, false);
+        return (found & HOLDS_FEED) == 0 ? scrolls : (found & SCROLLS) != 0;
+    }
+
+    private static final int SCROLLS = 1;
+    private static final int HOLDS_FEED = 2;
+
+    /**
+     * The views under a point, walked the way TikTok's check walks them: the last drawn child
+     * first, visible ones only, each asked after what it holds. SCROLLS once one can scroll
+     * against {@code dx}, HOLDS_FEED when the feed pager is among them. A view holding the feed
+     * pager isn't asked itself.
+     */
+    static int scrollsUnder(View view, int x, int y, int dx, boolean self) {
+        int found = FEED_PAGER.equals(view.getClass().getName()) ? HOLDS_FEED : 0;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int inX = x + view.getScrollX();
+            int inY = y + view.getScrollY();
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || inX < child.getLeft() || inX >= child.getRight()
+                        || inY < child.getTop() || inY >= child.getBottom()) {
+                    continue;
+                }
+                found |= scrollsUnder(child, inX - child.getLeft(), inY - child.getTop(), dx, true);
+                if ((found & SCROLLS) != 0) return found;
+            }
+        }
+        if (self && found == 0 && view.canScrollHorizontally(-dx)) found |= SCROLLS;
+        return found;
+    }
+
+    /** What a left swipe set to this choice opens, or null for one that opens nothing. */
+    static Runnable swipeOpener(String action) {
+        if ("comments".equals(action)) return swipeCommentsOpener;
+        if ("collection".equals(action)) return swipeCollectionOpener;
+        return null;
     }
 
     /**
@@ -859,7 +1242,7 @@ public final class GestureActions {
     /**
      * How far a horizontal movement goes toward the profile page: to the left in a left-to-right
      * layout, to the right in a right-to-left one, where TikTok's pager runs the other way. Decided
-     * the way TikTok decides it (X.05QH.LIZJ): the layout direction of the configuration.
+     * the way TikTok decides it (X.09jC.LIZJ): the layout direction of the configuration.
      */
     static float towardProfile(Object pager, float dx) {
         boolean rtl = pager instanceof View
@@ -873,17 +1256,19 @@ public final class GestureActions {
      * Each event the pager's intercept or its own touch handling sees: from the intercept until it
      * takes the gesture, from onTouchEvent after. A child that takes the gesture for itself, a
      * photo carousel for one, keeps the rest from both, so only a swipe nothing else wanted gets
-     * this far. With Swipe left set to comments, a clearly sideways move toward the profile from
-     * the feed page opens the video's comments, once a swipe, where TikTok itself would page.
+     * this far. With Swipe left set to comments or to a collection, a clearly sideways move toward
+     * the profile from the feed page opens the video's comments or TikTok's collections popup, once
+     * a swipe, where TikTok itself would page. A drag that started on a view that drags sideways
+     * itself (the stories tray on Following) opens nothing, even past that view's end (#445).
      */
     public static void onMainPagerTouch(Object pager, MotionEvent event) {
         if (event == null || event.getActionMasked() != MotionEvent.ACTION_MOVE) return;
-        if (!swipeTracking || swipeFired || !swipePagingOn) return;
+        if (!swipeTracking || swipeFired || !swipePagingOn || swipeOpener == null || swipeChild != null) return;
         float dx = event.getX() - swipeDownX;
         float dy = event.getY() - swipeDownY;
         if (towardProfile(pager, dx) < swipeDistance() || Math.abs(dx) < 2 * Math.abs(dy)) return;
         swipeFired = true;
-        swipeCommentsOpener.run();
+        swipeOpener.run();
     }
 
     /**
@@ -909,6 +1294,195 @@ public final class GestureActions {
 
     /** What a left swipe set to comments does; a test stands in its own. */
     static Runnable swipeCommentsOpener = GestureActions::openOnScreenComments;
+
+    /** What a left swipe set to a collection does; a test stands in its own. */
+    static Runnable swipeCollectionOpener = GestureActions::openOnScreenCollections;
+
+    /** The Hook status family the collections popup reports under. */
+    static final String COLLECTION_FAMILY = "swipe left collections";
+    static final String SERVICE_MANAGER = "com.ss.android.ugc.aweme.framework.services.ServiceManager";
+    static final String FAVORITE_SERVICE = "com.ss.android.ugc.aweme.favorites.service.IFavoriteService";
+    static final String ACCOUNT_SERVICE = "com.ss.android.ugc.aweme.IAccountUserService";
+    /** The view TikTok's own long press on Favorites places its popup beside (i_0 on 47.9.3). */
+    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.1.3:iea"};
+    /** The Favorites button itself, for a cell where that view isn't laid out. */
+    static final String[] FAVORITE_BUTTON_IDS = {"48.1.3:ife"};
+    static final ResourceIdCache ANCHOR_IDS = new ResourceIdCache();
+    /** What TikTok's feed calls itself when it opens the popup with no cell to ask. */
+    static final String FEED_ENTER_FROM = "homepage_hot";
+
+    /**
+     * Opens TikTok's save to a collection popup for the video on screen, the one a long press on
+     * its Favorites button opens, or says it can't (#445).
+     */
+    static void openOnScreenCollections() {
+        if (!openVisibleCollections()) {
+            Utils.showToastShort(L10n.t("Collections aren't available for this video"));
+        }
+    }
+
+    /**
+     * TikTok's long press on Favorites (VideoFavoriteAssem on 47.9.3) hands the button's place on
+     * screen to the cell's dialog controller, which asks IFavoriteService for its quick favorite
+     * popup: the one method there taking a context, the post, where it was opened from and that
+     * place as left, top, right and bottom. The popup lists the account's collections beside that
+     * place and saves the post to the one picked. The post is the one a swipe set to comments
+     * opens, so a LIVE or an ad on screen gets nothing, and a signed out account gets nothing, as
+     * TikTok's own long press does.
+     */
+    static boolean openVisibleCollections() {
+        Object aweme = onScreenAweme();
+        Activity activity = Utils.getVisibleActivity();
+        if (aweme == null || activity == null) return false;
+        Class<?> manager = Reflect.requiredClass(SERVICE_MANAGER, COLLECTION_FAMILY);
+        Class<?> favorites = Reflect.requiredClass(FAVORITE_SERVICE, COLLECTION_FAMILY);
+        Class<?> accounts = Reflect.requiredClass(ACCOUNT_SERVICE, COLLECTION_FAMILY);
+        Method open = quickFavorite(favorites, aweme.getClass());
+        if (manager == null || open == null || accounts == null) return false;
+        Object account = service(manager, accounts);
+        Method isLogin = Reflect.requiredMethod(accounts, "isLogin", COLLECTION_FAMILY);
+        if (!Boolean.TRUE.equals(Reflect.invokeRequired(isLogin, account, COLLECTION_FAMILY))) return false;
+        Object service = service(manager, favorites);
+        if (service == null) return false;
+        OnScreen screen = onScreen(Reflect.string(CurrentVideoAuthor.getAweme(), "getAid", "aid"));
+        String from = screen.control == null ? null : screen.control.eventType;
+        if (from == null || from.isEmpty()) from = FEED_ENTER_FROM;
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        int[] place = anchorOf(screen.view, metrics.widthPixels, metrics.heightPixels);
+        try {
+            open.invoke(service, activity, aweme, from, place);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            Logger.printException(() -> "Could not open the collections popup from the swipe", exception);
+            return false;
+        }
+    }
+
+    /** TikTok's service of this type, or null. */
+    private static Object service(Class<?> manager, Class<?> type) {
+        Method get = Reflect.requiredMethod(manager, "get", COLLECTION_FAMILY);
+        Object services = Reflect.invokeRequired(get, null, COLLECTION_FAMILY);
+        if (services == null) return null;
+        Method getService = Reflect.requiredMethod(manager, "getService", COLLECTION_FAMILY, Class.class);
+        return Reflect.invokeRequired(getService, services, COLLECTION_FAMILY, type);
+    }
+
+    /**
+     * The quick favorite popup on IFavoriteService: its one method taking a context, a post, a
+     * String and an int array and returning nothing (LJIILJJIL on 47.9.3), found by that shape.
+     * Null, and Hook status says why, without one or with more than one.
+     */
+    static Method quickFavorite(Class<?> service, Class<?> post) {
+        if (service == null) return null;
+        Method found = null;
+        for (Method candidate : service.getMethods()) {
+            Class<?>[] types = candidate.getParameterTypes();
+            if (types.length != 4 || candidate.getReturnType() != void.class
+                    || types[0] != Context.class || !types[1].isAssignableFrom(post)
+                    || types[1] == Object.class || types[2] != String.class || types[3] != int[].class) {
+                continue;
+            }
+            if (found != null) {
+                HookStatus.missingMember(COLLECTION_FAMILY, "one quick favorite method on", service.getName(), "popup");
+                return null;
+            }
+            found = candidate;
+        }
+        if (found == null) {
+            HookStatus.missingMember(COLLECTION_FAMILY, "method", service.getName(), "quick favorite popup");
+            return null;
+        }
+        found.setAccessible(true);
+        HookStatus.bound(COLLECTION_FAMILY, service.getName() + "#" + found.getName());
+        return found;
+    }
+
+    /** Where Favorites sat in its cell the last time it showed, and the screen size then (#445). */
+    private static int[] shownInCell;
+    private static int shownOnWidth;
+    private static int shownOnHeight;
+
+    /**
+     * Where the popup goes, as TikTok's own long press measures it: left, top, right and bottom of
+     * the Favorites button in the comment button's cell, by its place in the window. The comment
+     * button, right above it on the rail, stands in for a build that moved it.
+     *
+     * <p>Clear display fades the rail out and then hides it, so its place goes stale: the popup
+     * sat lower than a swipe without Clear display put it (#445), and a cell laid out with the
+     * rail already hidden had no place at all. With the rail hidden, the popup goes where
+     * Favorites last showed in its cell on a screen this size, and failing that, the old
+     * measurement, then the right edge halfway down the screen.
+     */
+    static int[] anchorOf(View button, int width, int height) {
+        View cell = button == null ? null : cellOf(button);
+        View favorites = cell == null ? null : laidOut(cell, FAVORITE_POPUP_ANCHOR_IDS);
+        if (favorites == null && cell != null) favorites = laidOut(cell, FAVORITE_BUTTON_IDS);
+        if (favorites != null && showing(favorites, cell)) {
+            int[] place = placeOf(favorites);
+            int[] at = placeOf(cell);
+            shownInCell = new int[]{place[0] - at[0], place[1] - at[1], place[2] - at[0], place[3] - at[1]};
+            shownOnWidth = width;
+            shownOnHeight = height;
+            return place;
+        }
+        boolean buttonLaidOut = button != null && button.getWidth() > 0 && button.getHeight() > 0;
+        if (favorites == null && buttonLaidOut && showing(button, cell)) return placeOf(button);
+        int[] last = shownInCell;
+        if (cell != null && last != null && shownOnWidth == width && shownOnHeight == height) {
+            int[] at = placeOf(cell);
+            return new int[]{at[0] + last[0], at[1] + last[1], at[0] + last[2], at[1] + last[3]};
+        }
+        if (favorites != null) return placeOf(favorites);
+        if (buttonLaidOut) return placeOf(button);
+        int side = Math.max(1, width / 8);
+        return new int[]{width - side, height / 2 - side / 2, width, height / 2 + side / 2};
+    }
+
+    /**
+     * At the touch down of a swipe set to a collection: where Favorites shows now, if it does, so
+     * the first swipe made in Clear display already knows where it goes.
+     */
+    static void noteFavoritesPlace() {
+        Activity activity = Utils.getVisibleActivity();
+        if (activity == null) return;
+        OnScreen screen = onScreen(Reflect.string(CurrentVideoAuthor.getAweme(), "getAid", "aid"));
+        if (screen.view == null) return;
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        anchorOf(screen.view, metrics.widthPixels, metrics.heightPixels);
+    }
+
+    /** Forgets where Favorites last showed; a test starts from nothing. */
+    static void forgetFavoritesPlaceForTests() {
+        shownInCell = null;
+    }
+
+    /** Left, top, right and bottom of a view by its place in the window. */
+    private static int[] placeOf(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return new int[]{at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight()};
+    }
+
+    /** Whether the view and everything up to its cell is visible and not faded all the way out. */
+    private static boolean showing(View view, View cell) {
+        for (View at = view; ; ) {
+            if (at.getVisibility() != View.VISIBLE || at.getAlpha() <= 0f) return false;
+            if (at == cell) return true;
+            ViewParent parent = at.getParent();
+            if (!(parent instanceof View)) return true;
+            at = (View) parent;
+        }
+    }
+
+    /** The first of these views the cell holds with a size, or null. */
+    private static View laidOut(View cell, String[] names) {
+        for (String name : names) {
+            int id = ANCHOR_IDS.resolve(cell.getResources(), cell.getContext().getPackageName(), name, false);
+            View found = id == 0 ? null : cell.findViewById(id);
+            if (found != null && found.getWidth() > 0 && found.getHeight() > 0) return found;
+        }
+        return null;
+    }
 
     private static Method currentItem;
     private static Class<?> currentItemOwner;

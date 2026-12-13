@@ -55,6 +55,8 @@ public class ShareSaveCoverTest {
 
     public static final class Post extends Aweme {
         public final Video video = new Video();
+        /** Shaped like TikTok's: interactPermission.allowCreateSticker.status, 0 when stickers are allowed. */
+        public Object interactPermission;
         private final String id;
 
         Post(String id, boolean withCover) {
@@ -188,6 +190,15 @@ public class ShareSaveCoverTest {
         assertFalse("TikTok's own Report keeps its click", OwnedShareActions.click(new Action("report"), activity, sheet));
         assertTrue("another sheet's tap is taken but saves nothing", OwnedShareActions.click(button, activity, sheet("9")));
         assertEquals(1, saved.size());
+    }
+
+    @Test public void aPackageFirstTapIsTheSameTap() {
+        AwemeSharePackage sheet = sheet("8");
+        Object button = ShareSaveCover.actions(sheet, row()).get(2);
+        assertTrue(OwnedShareActions.clickPackageFirst(button, sheet, activity));
+        assertEquals(List.of(sheet.aweme), saved);
+        assertFalse("TikTok's own Report keeps its click",
+                OwnedShareActions.clickPackageFirst(new Action("report"), sheet, activity));
     }
 
     @Test public void theIconIsDrawnOnlyOnTheButton() {

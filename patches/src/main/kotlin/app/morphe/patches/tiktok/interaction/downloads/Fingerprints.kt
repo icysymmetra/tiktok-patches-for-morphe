@@ -5,33 +5,34 @@
 package app.morphe.patches.tiktok.interaction.downloads
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal object AclCommonShareFingerprint : Fingerprint(
-    definingClass = "/ACLCommonShare;",
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/ACLCommonShare;",
     name = "getCode",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "I",
 )
 
 internal object AclCommonShare2Fingerprint : Fingerprint(
-    definingClass = "/ACLCommonShare;",
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/ACLCommonShare;",
     name = "getShowType",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "I",
 )
 
 internal object AclCommonShare3Fingerprint : Fingerprint(
-    definingClass = "/ACLCommonShare;",
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/ACLCommonShare;",
     name = "getTranscode",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "I",
@@ -59,17 +60,36 @@ internal object VideoDownloadUriFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/net/Uri;",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-    strings = listOf("/", "/Camera", "/Camera/", "video/mp4").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("/", "/Camera", "/Camera/", "video/mp4"),
 )
 
+/**
+ * The step of TikTok's photo post video (Download as video) that copies the finished video to the
+ * gallery and then looks for the copy in DCIM/Camera (#605). The download path redirect puts it
+ * in the video folder instead, so the look found nothing and TikTok reported a failure.
+ */
+internal object PhotoVideoGalleryCopyFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("copyToMediaGallery path=", "copyToMediaGallery empty or canceled path="),
+    custom = { method, classDef -> method.isGalleryCopyBody(classDef.type) },
+)
+
+/**
+ * The copy's own body: the callable's call(), or on 48.1.3, where R8 merged callables into one class
+ * whose call() switches on a tag, the static call$N it switches to, which takes the callable.
+ */
+internal fun Method.isGalleryCopyBody(owner: String): Boolean {
+    val parameters = parameterTypes.map(CharSequence::toString)
+    return name == "call" && parameters.isEmpty() ||
+        name.startsWith("call$") && AccessFlags.STATIC.isSet(accessFlags) && parameters == listOf(owner)
+}
+
 internal object AwemeGetVideoFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;",
+    name = "getVideo",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "Lcom/ss/android/ugc/aweme/feed/model/Video;",
-    custom = { method, classDef ->
-        classDef.endsWith("/Aweme;") &&
-            method.name == "getVideo" &&
-            method.parameterTypes.isEmpty()
-    },
+    parameters = emptyList(),
 )
 
 internal fun Method.drawsCommentImageWatermark(): Boolean =
@@ -87,7 +107,7 @@ internal fun Method.drawsCommentImageWatermark(): Boolean =
     } == true
 
 internal object CommentImageWatermarkFingerprint : Fingerprint(
-    strings = listOf("[tiktok_logo]").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("[tiktok_logo]"),
     parameters = listOf("Landroid/graphics/Bitmap;"),
     returnType = "V",
     custom = { method, _ -> method.drawsCommentImageWatermark() },
@@ -102,7 +122,7 @@ internal object PhotoDownloadUriFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/net/Uri;",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
-    strings = listOf("/", "/Camera", "/Camera/").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("/", "/Camera", "/Camera/"),
     custom = { method, _ ->
         method.implementation?.instructions?.none { instruction ->
             val string = instruction.getReference<StringReference>()?.string ?: return@none false
@@ -115,14 +135,14 @@ internal object VideoLookupUriFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/net/Uri;",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-    strings = listOf("/Camera/", "video/*", "(relative_path=? OR relative_path=?) AND _display_name=?").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("/Camera/", "video/*", "(relative_path=? OR relative_path=?) AND _display_name=?"),
 )
 
 internal object PhotoLookupUriFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Landroid/net/Uri;",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
-    strings = listOf("/Camera/", "image/*", "(relative_path=? OR relative_path=?) AND _display_name=?").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("/Camera/", "image/*", "(relative_path=? OR relative_path=?) AND _display_name=?"),
 )
 
 internal object VideoMediaStoreInsertFingerprint : Fingerprint(
@@ -135,19 +155,8 @@ internal object VideoMediaStoreInsertFingerprint : Fingerprint(
         "Ljava/lang/String;",
     ),
     filters = listOf(
-        methodCall(
-            definingClass = "Landroid/provider/MediaStore\$Video\$Media;",
-            name = "getContentUri",
-        ),
+        methodCall(definingClass = "Landroid/provider/MediaStore\$Video\$Media;", name = "getContentUri"),
     ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == "Landroid/provider/MediaStore\$Video\$Media;" &&
-                    reference.name == "getContentUri"
-            } == true
-        } == true
-    },
 )
 
 internal object PhotoMediaStoreInsertFingerprint : Fingerprint(
@@ -160,25 +169,14 @@ internal object PhotoMediaStoreInsertFingerprint : Fingerprint(
         "Ljava/lang/String;",
     ),
     filters = listOf(
-        methodCall(
-            definingClass = "Landroid/provider/MediaStore\$Images\$Media;",
-            name = "getContentUri",
-        ),
+        methodCall(definingClass = "Landroid/provider/MediaStore\$Images\$Media;", name = "getContentUri"),
     ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == "Landroid/provider/MediaStore\$Images\$Media;" &&
-                    reference.name == "getContentUri"
-            } == true
-        } == true
-    },
 )
 
 /**
  * The copy that puts a saved image or video into the gallery.
  *
- * <p>It was `LX/0L4G;` and it delegated to `LX/0L4Q;`, both written here. They are `LX/0LEA;` and
+ * <p>It was `LX/0NvD;` and it delegated to `LX/1Qje;`, both written here. They are `LX/0NEU;` and
  * `LX/0LEM;` on 46.8.3. The six-parameter signature and the three media types together name one
  * method on all three builds without either, and what is left of the delegation check is that the
  * two MediaStore inserts it calls are on one class, whatever that class is called.
@@ -194,7 +192,7 @@ internal object ImagePostMediaCopyFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "I",
     ),
-    strings = listOf("/Camera/", "video/mp4", "image/jpeg").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("/Camera/", "video/mp4", "image/jpeg"),
     custom = { method, _ ->
         val inserts = method.implementation?.instructions
             ?.mapNotNull { it.getReference<MethodReference>() }
@@ -222,44 +220,82 @@ internal object ImagePostMediaCopyFingerprint : Fingerprint(
 internal object CommentPhotoSaveFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
-    strings = listOf("bpea-comment_photo_save_request_storage").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("bpea-comment_photo_save_request_storage"),
 )
 
+private const val PREVIEW_STICKER_ITEM = "Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;"
+private const val PREVIEW_COMMENT_STICKER = "Lcom/ss/android/ugc/aweme/comment/model/CommentStickerStruct;"
+
+/**
+ * Where the tapped comment sticker's StickerItem comes from in the preview coroutine: the
+ * coroutine's own CommentStickerStruct field, read right into the static converter that builds
+ * the item (0hUa.LLJJIJIIJIL and 0Hgs.LIZ on TikTok 47.9.3). The converter only reads the
+ * struct, so calling it again before each bind hands the extension the same sticker.
+ */
+internal data class StickerPreviewSource(val struct: FieldReference, val convert: MethodReference)
+
+internal fun Method.stickerPreviewSource(): StickerPreviewSource? {
+    val instructions = implementation?.instructions?.toList() ?: return null
+    return instructions.indices.mapNotNull { index ->
+        val call = instructions[index].takeIf { it.opcode == Opcode.INVOKE_STATIC } as? FiveRegisterInstruction
+            ?: return@mapNotNull null
+        val convert = call.getReference<MethodReference>()?.takeIf {
+            it.returnType == PREVIEW_STICKER_ITEM && it.parameterTypes.map(CharSequence::toString) == listOf(PREVIEW_COMMENT_STICKER)
+        } ?: return@mapNotNull null
+        val read = instructions.getOrNull(index - 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction
+            ?: return@mapNotNull null
+        val struct = read.getReference<FieldReference>()?.takeIf {
+            it.definingClass == definingClass && it.type == PREVIEW_COMMENT_STICKER && read.registerA == call.registerC
+        } ?: return@mapNotNull null
+        StickerPreviewSource(struct, convert)
+    }.distinct().singleOrNull()
+}
+
 internal object StickerPreviewSourceFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;",
-        "Landroid/view/View;",
-        "Z",
-        "Ljava/lang/String;",
-        "Ljava/util/Map;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-        "Lkotlin/jvm/functions/Function0;",
-    ),
-    // The parameter list names StickerItem, which TikTok does not rename, and no other method
-    // in any of the three builds shares it. The class was `LX/0UL9;` on 46.2.3 and is `LX/0WU6;`
-    // and `LX/0m0M;` on the two builds since, its own name `LJ` throughout, so what is left is
-    // that it calls the preview bind, by that bind's shape rather than by its name.
+    name = "invokeSuspend",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    // TikTok 47.8.3 inlined the sticker preview (`LX/0MG8;->LJI(String, StickerItem, View, ...)`
+    // on 47.7.3) into the comment sticker tap's coroutine, CommentImageComponent's
+    // bindListStickerOnClick (`LX/0s2Z;` there). The StickerItem is no longer a parameter: the
+    // coroutine builds it from its CommentStickerStruct (see [stickerPreviewSource]). What holds
+    // is that it calls the preview bind, by that bind's shape rather than by its name.
     //
-    // Instance, because the source hook reads the StickerItem out of p2 and a static method of
-    // the same declared parameter list would have the View there.
+    // Instance, because the source hook reads the struct out of p0.
+    //
+    // It reads the item's StickerBase for the sticker type, and the patcher can look that read
+    // up, so it reads only the classes that make it rather than every class of TikTok.
+    filters = listOf(fieldAccess(definingClass = PREVIEW_STICKER_ITEM, name = "stickerBase")),
     custom = { method, _ ->
         AccessFlags.STATIC.value and method.accessFlags == 0 &&
             method.implementation?.instructions?.any { instruction ->
                 instruction.getReference<MethodReference>()?.isStickerPreviewBind() == true
-            } == true
+            } == true &&
+            method.stickerPreviewSource() != null
     },
 )
 
 internal object DownloadSuccessCoroutineFingerprint : Fingerprint(
+    name = "invokeSuspend",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
     strings = listOf(
         "DownloadAction@71a5.startDownload\$globalListener\$1\$onSuccess\$1",
         "filePath",
         "fileExist",
-    ).map { string(it, StringComparisonType.CONTAINS) },
-    custom = { method, _ -> method.name == "invokeSuspend" },
+    ),
+)
+
+/**
+ * The Share to sheet TikTok opens a few seconds after its own downloader saves a video. The
+ * fragment's show method builds the sheet, logs this event name and hands it to the fragment
+ * manager; it is the only method of the fragment holding the string on 47.5.3
+ * (PostDownloadShareSheetAnchorsTest). Its two parameters are obfuscated types, so the
+ * class, the string and the void return are what it is known by.
+ */
+internal object PostDownloadShareSheetFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/internalshare/impl/fragment/DownloadAndShareFragment;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    strings = listOf("after_video_saved_share_to_nscreen"),
 )

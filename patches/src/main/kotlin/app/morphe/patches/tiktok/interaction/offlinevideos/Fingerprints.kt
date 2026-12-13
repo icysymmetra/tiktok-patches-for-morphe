@@ -5,14 +5,13 @@
 package app.morphe.patches.tiktok.interaction.offlinevideos
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 
 internal object OfflineModeSheetOptionsFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/offlinemode/ui/sheet/OfflineModeSheetPageAssem;",
+    name = "<clinit>",
     returnType = "V",
-    custom = { method, classDef ->
-        classDef.endsWith("/OfflineModeSheetPageAssem;") &&
-            method.name == "<clinit>" &&
-            method.parameterTypes.isEmpty()
-    },
+    parameters = emptyList(),
 )
 
 /**
@@ -29,7 +28,7 @@ internal object OfflineModeDetailViewCreatedFingerprint : Fingerprint(
 )
 
 /**
- * The download limit choices, which are an enum. Its class was written here as `LX/0mE9;` and is
+ * The download limit choices, which are an enum. Its class was written here as `LX/1Fn6;` and is
  * `LX/14Jp;` on 46.7.3 and `LX/189v;` on 46.8.3; the constants it declares are the same eight on
  * all three and no other enum in the app declares them.
  */
@@ -45,7 +44,10 @@ private val OFFLINE_OPTION_CONSTANTS = listOf(
 )
 
 internal object OfflineModeOptionEnumFingerprint : Fingerprint(
+    name = "<clinit>",
     returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(fieldAccess(name = "DOWNLOAD_50_VIDEOS")),
     custom = { method, classDef ->
         method.name == "<clinit>" &&
             method.parameterTypes.isEmpty() &&

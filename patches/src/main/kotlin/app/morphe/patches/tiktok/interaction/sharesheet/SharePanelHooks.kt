@@ -6,7 +6,8 @@
  */
 package app.morphe.patches.tiktok.interaction.sharesheet
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstruction
@@ -31,8 +32,8 @@ private const val VIEW = "Landroid/view/View;"
 private const val RECYCLER = "Landroidx/recyclerview/widget/RecyclerView;"
 private const val TOOLS = "Lapp/morphe/extension/tiktok/share/ShareSheetTools;"
 
-// ACTIONS_LIST_IDS in ShareSheetTools: 47.1.4 a5u.
-internal val SHARE_ACTION_IDS = setOf(0x7f0a013a)
+// ACTIONS_LIST_IDS in ShareSheetTools: 47.9.3 a6q (id/a6q, 0x7f0a0138, the panel's actions list).
+internal val SHARE_ACTION_IDS = setOf(0x7f0a0138)
 
 internal data class SharePanelRow(val castIndex: Int, val register: Int)
 
@@ -154,8 +155,7 @@ internal fun MutableMethod.notifyPanelBound() {
     }
 }
 
-context(patchContext: BytecodePatchContext)
 internal fun hookSharePanel() {
-    val method = resolveSharePanel(patchContext.classDefByStrings(PANEL_MARKER))
-    patchContext.mutableClassDefBy(method.definingClass).findMutableMethodOf(method).notifyPanelBound()
+    val method = resolveSharePanel(classDefByStrings(PANEL_MARKER))
+    mutableClassDefBy(method.definingClass).findMutableMethodOf(method).notifyPanelBound()
 }

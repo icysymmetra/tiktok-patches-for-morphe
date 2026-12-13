@@ -4,7 +4,8 @@
  */
 package app.morphe.patches.tiktok.profile
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -24,6 +25,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val LOCAL_COUNTS = "Lapp/morphe/extension/tiktok/profile/LocalProfileCounts;"
+internal const val PROFILE_CHANGES = "Lapp/morphe/extension/tiktok/profile/ProfileChanges;"
+internal const val PRIVATE_LISTS = "Lapp/morphe/extension/tiktok/profile/PrivateLists;"
 internal const val RELATION_COMPONENT = "Lcom/ss/android/ugc/profile/platform/business/header/business/info/business/relationinfo/base/RelationInfoBaseUIComponent;"
 internal const val RELATION_DATA = "Lcom/ss/android/ugc/profile/platform/business/header/business/info/business/relationinfo/data/RelationData;"
 internal const val PROFILE_PROTOCOL = "Lcom/ss/android/ugc/profile/platform/standard/protocol/ProfilePlatformProtocol;"
@@ -65,8 +68,10 @@ internal fun Method.profileCountFormats(): List<ProfileCountFormatSite> {
         val setter = code[at + 2] as? FiveRegisterInstruction ?: return@mapNotNull null
         if (!ref.isCountFormatter() || call.registerCount != 3 || code[at + 2].opcode != Opcode.INVOKE_VIRTUAL ||
             code[at + 2].getReference<MethodReference>()?.isTextSetter() != true || setter.registerCount != 2 ||
-            setter.registerD != result.registerA) return@mapNotNull null
-        ProfileCountFormatSite(at, ref, listOf(call.registerC, call.registerD, call.registerE))
+            setter.registerD != result.registerA || setter.registerC == result.registerA) return@mapNotNull null
+        // The view the setter writes to goes along too, so a saved edit can bind it again (#600).
+        // Only the result register is written before the setter, and it isn't the view.
+        ProfileCountFormatSite(at, ref, listOf(call.registerC, call.registerD, call.registerE, setter.registerC))
     }
 }
 
@@ -117,7 +122,7 @@ private fun uidRead(getter: Method) = """
 internal fun profileCountBridge(owner: String, getter: Method, formatter: MethodReference,
     metric: ProfileCountMetric? = null, identity: LegacyCountIdentity? = null): MutableMethod {
     val legacy = metric == null
-    val parameters = if (legacy) listOf(TEXT_VIEW, TEXT) else listOf("I", NUMBER, STRING)
+    val parameters = if (legacy) listOf(TEXT_VIEW, TEXT) else listOf("I", NUMBER, STRING, TEXT_VIEW)
     val bridge = MutableMethod(ImmutableMethod(owner, BRIDGE,
         parameters.map { ImmutableMethodParameter(it, null, null) }, if (legacy) "V" else TEXT,
         AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value, null, null,
@@ -147,14 +152,45 @@ internal fun profileCountBridge(owner: String, getter: Method, formatter: Method
         invoke-static { p1, v2, p3 }, ${formatter.descriptor()}
         move-result-object v1
     """
-    val finish = if (legacy) "invoke-virtual { p1, v0 }, $TEXT_VIEW->setText($TEXT)V\nreturn-void" else "return-object v0"
-    bridge.addInstructionsWithLabels(0, """
-        $original
+    // Every path, native or local, ends here with the text in v0: Yellow counts for private lists
+    // colors it when the count's own RelationData says its list is private (#549).
+    val tint = """
+        invoke-static { p0, v0 }, $PRIVATE_LISTS->tint(Ljava/lang/Object;$TEXT)$TEXT
+        move-result-object v0
+    """
+    // Each bind is remembered with what it was bound from, so Save in the profile editor can run
+    // the counts on screen through this bridge again and show the edit at once (#600).
+    val finish = tint + if (legacy) """
+        invoke-virtual { p1, v0 }, $TEXT_VIEW->setText($TEXT)V
+        invoke-static { p0, p1, p2 }, $LOCAL_COUNTS->boundOlderCount(Ljava/lang/Object;$TEXT_VIEW$TEXT)V
+        return-void
+    """ else """
+        invoke-static { p0, p1, p2, p3, p4 }, $LOCAL_COUNTS->boundCount(Ljava/lang/Object;I$NUMBER$STRING$TEXT_VIEW)V
+        return-object v0
+    """
+    // The newer layout hands over the real number, so Show what changed since your last visit
+    // keeps it first; only Local profile counts goes on to swap the text.
+    val gate = if (legacy) """
         invoke-static {}, $LOCAL_COUNTS->enabled()Z
         move-result v1
         if-eqz v1, :native_count
         ${uidRead(getter)}
         $component
+    """ else """
+        invoke-static {}, $LOCAL_COUNTS->enabled()Z
+        move-result v1
+        invoke-static {}, $PROFILE_CHANGES->enabled()Z
+        move-result v2
+        or-int/2addr v2, v1
+        if-eqz v2, :native_count
+        ${uidRead(getter)}
+        $component
+        invoke-static { v3, v4, p2 }, $PROFILE_CHANGES->count($STRING$STRING$NUMBER)V
+        if-eqz v1, :native_count
+    """
+    bridge.addInstructionsWithLabels(0, """
+        $original
+        $gate
         invoke-static { v3, v4 }, $LOCAL_COUNTS->override($STRING$STRING)$NUMBER
         move-result-object v2
         if-eqz v2, :native_count
@@ -172,11 +208,11 @@ internal fun MutableMethod.replaceProfileCount(index: Int, registers: List<Int>,
     if (receiver > 15 || registers.any { it !in 0..15 } || AccessFlags.STATIC.isSet(accessFlags)) {
         throw PatchException("$COUNTS: $definingClass->$name cannot encode its owned count arguments")
     }
-    val args = if (legacy) "$TEXT_VIEW$TEXT" else "I$NUMBER$STRING"
+    val args = if (legacy) "$TEXT_VIEW$TEXT" else "I$NUMBER$STRING$TEXT_VIEW"
     replaceInstruction(index, "invoke-direct { p0, ${registers.joinToString(", ") { "v$it" }} }, $definingClass->$BRIDGE($args)${if (legacy) "V" else TEXT}")
 }
 
-internal fun BytecodePatchContext.hookLocalProfileCounts() {
+internal fun hookLocalProfileCounts() {
     val protocols = ProfileCountMetric.entries.associateWith { classDefBy(it.protocol) }
     val sites = protocols.mapValues { (metric, owner) -> owner.methods.flatMap { method ->
         method.profileCountFormats().map { method to it }

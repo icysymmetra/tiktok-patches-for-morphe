@@ -1,7 +1,6 @@
 package app.morphe.patches.tiktok.misc.diagnostics
 
 import app.morphe.patcher.PackageMetadata
-import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -9,6 +8,7 @@ import app.morphe.patches.tiktok.misc.branding.changeAppNamePatch
 import app.morphe.patches.tiktok.misc.branding.customLauncherIconPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.optimizer.*
+import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.theme.accentColorPatch
 import app.morphe.patches.tiktok.misc.theme.amoledThemePatch
 import app.morphe.patches.tiktok.misc.update.hidePlayStoreUpdatePatch
@@ -27,7 +27,7 @@ import org.junit.rules.TemporaryFolder
 
 class BuildDetailsPatchTest {
     @get:Rule val temporary = TemporaryFolder()
-    private val target = packageMetadata("com.zhiliaoapp.musically", "47.4.3", "2024704030")
+    private val target = packageMetadata("com.zhiliaoapp.musically", "48.1.3", "2024801030")
     private val fingerprint = "A1234567890123456789B" + "c".repeat(43)
 
     @Test fun `bundle manifest paths preserve plus spaces percent and unicode and release the jar`() {
@@ -157,7 +157,7 @@ class BuildDetailsPatchTest {
     }
 
     @Test fun `target facts match all declared builds and never capture unreviewed package names`() {
-        AppCompatibilities.tiktokAndPineDrama().forEach { compatibility ->
+        AppCompatibilities.tiktokAndLite().forEach { compatibility ->
             compatibility.targets.forEach { app ->
                 assertFalse(app.versionCodes.isNullOrEmpty())
                 app.versionCodes.orEmpty().values.distinct().forEach { code ->
@@ -181,7 +181,7 @@ class BuildDetailsPatchTest {
 
     /** The extension validates targets from its own copy. This fixture ties that copy to the catalog. */
     @Test fun `runtime target fixture is exactly the declared builds`() {
-        val declared = AppCompatibilities.tiktokAndPineDrama().flatMap { compatibility ->
+        val declared = AppCompatibilities.tiktokAndLite().flatMap { compatibility ->
             compatibility.targets.flatMap { app ->
                 app.versionCodes.orEmpty().values.distinct().map { "${compatibility.packageName}/${app.version}=$it" }
             }
@@ -232,38 +232,84 @@ class BuildDetailsPatchTest {
         listOf(BuildChoice.P2P, BuildChoice.CORE, BuildChoice.CREATION, BuildChoice.LIVE)
             .forEach { BuildDetails.stripped(output, it, StripSummary(1, 1, true)) }
         BuildDetails.raisedVersionCode(output)
-        listOf("accentColor", "changeAppName", "customLauncherIcon", "trustUserCertificates").forEach { BuildDetails.applied(output, it) }
+        listOf("accentColor", "changeAppName", "customLauncherIcon", "trustUserCertificates", "voiceToolsDebloat")
+            .forEach { BuildDetails.applied(output, it) }
         assertTrue("the record is ${output.length()} bytes", output.length() <= 4096)
     }
 
     @Test fun `resource choices add only raw metadata dependencies and live retains its existing bytecode`() {
-        listOf(accentColorPatch, p2pRelayBlockerPatch, coreAssetDebloatPatch, languagePackPurgerPatch,
-            studioCreationDebloatPatch, hidePlayStoreUpdatePatch, changeAppNamePatch, customLauncherIconPatch,
+        listOf(p2pRelayBlockerPatch, languagePackPurgerPatch,
+            studioCreationDebloatPatch, changeAppNamePatch,
             trustUserCertificatesPatch).forEach { patch ->
-            val closure = dependencies(patch)
-            assertTrue("${patch.name} has no metadata dependency", buildDetailsPatch in closure)
-            assertTrue("${patch.name} unexpectedly injects runtime hooks", closure.none { it is BytecodePatch })
+            assertTrue("${patch.name} has no metadata dependency", buildDetailsPatch in dependencies(patch))
+            assertEquals("${patch.name} brings more than the build record", emptySet<Patch>(), beyondBuildRecord(patch))
         }
-        // AMOLED repaints one Compose palette builder in place (#152). That is bytecode, but it
-        // calls nothing of Hushfeed's, so the extension stays out of a build that only wants AMOLED.
+        // Accent color stopped being resources only with #163: text on Lynx pages carries its own
+        // colors, so each stored color asks the extension's LynxAccent first.
+        val accent = dependencies(accentColorPatch)
+        assertTrue("Accent color has no metadata dependency", buildDetailsPatch in accent)
+        assertTrue("Accent color lost the Lynx text hooks", sharedExtensionPatch in accent)
+        // AMOLED repaints one Compose palette builder in place (#152), and since #171 it also paints
+        // the see-through comment bar under an opened post, which goes through the extension. Since
+        // #263 it also hands its color to the activity center's web pages. Since #372 its switch in
+        // Hushfeed settings puts TikTok's grays back, through theme hooks of its own and settings.
         val amoled = dependencies(amoledThemePatch)
         assertTrue("AMOLED has no metadata dependency", buildDetailsPatch in amoled)
-        val amoledBytecode = amoled.filterIsInstance<BytecodePatch>()
-        assertEquals("AMOLED's bytecode is the palette repaint alone", 1, amoledBytecode.size)
-        assertEquals(null, amoledBytecode.single().name)
-        assertTrue("AMOLED unexpectedly injects runtime hooks", sharedExtensionPatch !in amoled)
-        assertEquals(setOf(liveGiftEffectOptimizerPatch),
-            dependencies(liveStreamSuiteOptimizerPatch).filterIsInstance<BytecodePatch>().toSet())
+        assertTrue("AMOLED lost the comment bar hook", sharedExtensionPatch in amoled)
+        val shared = dependencies(sharedExtensionPatch) + dependencies(settingsPatch)
+        // Hide Play Store update offer stopped being resources only with #506: TikTok's own reads
+        // of its package take the stock code back through the extension, and nothing else comes.
+        val playStore = dependencies(hidePlayStoreUpdatePatch)
+        assertTrue("Hide Play Store update offer has no metadata dependency", buildDetailsPatch in playStore)
+        assertTrue("Hide Play Store update offer lost the stock version code", sharedExtensionPatch in playStore)
+        assertEquals("Hide Play Store update offer brings more than the extension", emptySet<Patch>(),
+            beyondBuildRecord(hidePlayStoreUpdatePatch) - dependencies(sharedExtensionPatch))
+        val amoledOwn = beyondBuildRecord(amoledThemePatch).filter { it !in shared && sharedExtensionPatch in it.dependencies }
+        assertEquals("AMOLED's own hooks are the palette repaint, the comment bar, the web pages and the switch",
+            4, amoledOwn.size)
+        assertTrue(amoledOwn.all { it.name == null })
+        // Since Discussion #114 the launcher icon can also be picked in Hushfeed's settings. The
+        // picker's one hook runs only with its option on, but a dependency can't follow an option,
+        // so the patch brings settings and the extension either way, and nothing past them.
+        val picker = customLauncherIconPatch.dependencies.single { settingsPatch in it.dependencies }
+        assertTrue("Custom launcher icon has no metadata dependency",
+            buildDetailsPatch in dependencies(customLauncherIconPatch))
+        assertTrue("the icon picker lost the extension", sharedExtensionPatch in picker.dependencies)
+        assertEquals("Custom launcher icon brings more than its picker", emptySet<Patch>(),
+            beyondBuildRecord(customLauncherIconPatch) - picker - shared)
+        // The core asset strip returns out of the content credential service's start before it
+        // loads the emptied library (#211). Bytecode too, and just as free of Hushfeed's own code.
+        val core = dependencies(coreAssetDebloatPatch)
+        assertTrue("the asset strip has no metadata dependency", buildDetailsPatch in core)
+        assertEquals("the asset strip's bytecode is the C2PA guard alone",
+            setOf(c2paInitGuardPatch), beyondBuildRecord(coreAssetDebloatPatch))
+        assertTrue("the asset strip unexpectedly injects runtime hooks", sharedExtensionPatch !in core)
+        // The voice strip leaves TikTok's speech engine without its libraries (#213), same idea.
+        val voice = dependencies(voiceToolsDebloatPatch)
+        assertTrue("the voice strip has no metadata dependency", buildDetailsPatch in voice)
+        assertEquals("the voice strip's bytecode is the speech engine guard alone",
+            setOf(speechEngineGuardPatch), beyondBuildRecord(voiceToolsDebloatPatch))
+        assertTrue("the voice strip unexpectedly injects runtime hooks", sharedExtensionPatch !in voice)
+        assertEquals(setOf(liveGiftEffectOptimizerPatch), beyondBuildRecord(liveStreamSuiteOptimizerPatch))
         assertTrue(buildDetailsPatch in dependencies(sharedExtensionPatch))
         assertEquals(null, buildDetailsPatch.name)
         assertEquals(null, liveStreamSuiteOptimizerPatch.dependencies.first().name)
         assertTrue(buildDetailsPatch in dependencies(liveStreamSuiteOptimizerPatch.dependencies.first()))
     }
 
-    private fun dependencies(patch: Patch<*>): Set<Patch<*>> = linkedSetOf<Patch<*>>().apply {
-        fun visit(current: Patch<*>) { if (add(current)) current.dependencies.forEach(::visit) }
+    private fun dependencies(patch: Patch): Set<Patch> = linkedSetOf<Patch>().apply {
+        fun visit(current: Patch) { if (add(current)) current.dependencies.forEach(::visit) }
         visit(patch)
     }
+
+    /**
+     * What a patch pulls in besides itself and the build record (buildDetailsPatch and the choice
+     * patches that only fill in its fields). Patcher 2.3 gives every patch the same type, so the
+     * record is told apart by identity and shape.
+     */
+    private fun beyondBuildRecord(patch: Patch): Set<Patch> = dependencies(patch).filterNot {
+        it === patch || it === buildDetailsPatch || it.name == null && it.dependencies == setOf(buildDetailsPatch)
+    }.toSet()
 
     private fun record(name: String, context: PackageMetadata = target, facts: Attributes = manifest(), engine: String? = "1.14.2") =
         temporary.newFolder(name).resolve(BUILD_DETAILS_ASSET).apply { BuildDetails.begin(this, context, facts, engine) }
@@ -276,8 +322,10 @@ class BuildDetailsPatchTest {
 
     private fun File.facts() = readLines().associate { it.substringBefore('=') to it.substringAfter('=') }
 
-    // Patcher metadata is public at the JVM boundary but its constructor is Kotlin-internal.
+    // Patcher metadata is public at the JVM boundary but its constructor is Kotlin-internal. Patcher
+    // 2.4.0 hands it the bundle's OBB files after the signature block; a context with no APK has none.
+    // 2.7.0 adds whether the app runs its DEX from the APK and the manifest's minSdk (null: none read).
     private fun packageMetadata(name: String, version: String, code: String) =
-        PackageMetadata::class.java.constructors.single { it.parameterCount == 4 }
-            .newInstance(name, version, code, null) as PackageMetadata
+        PackageMetadata::class.java.constructors.single { it.parameterCount == 7 }
+            .newInstance(name, version, code, null, emptyMap<String, File>(), false, null) as PackageMetadata
 }

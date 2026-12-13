@@ -5,13 +5,12 @@
 package app.morphe.patches.tiktok.misc.commenttools
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.getFreeRegisterProvider
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import app.morphe.util.writeRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -70,15 +69,17 @@ internal object CommentMenuListFingerprint : Fingerprint(
 )
 
 /**
- * The coroutine that builds the comment menu's rows. Its log names the panel's
- * `loadLongPressItems`, and the Report row it builds carries the icon the block row matches.
- * One string, not two: the log is a single literal ("CommentLongPressFragment@922.loadLongPressItems$2"
- * on 47.1.4), and the patcher lets one string load answer one wanted string only.
+ * The method that builds the comment menu's rows, a Report row ("report") among them carrying the
+ * icon the block row matches. Through 47.4.3 a coroutine's `invokeSuspend` built them after asking
+ * CommentLongPressRepository; 47.5.3 moved the same body into a static List method on the
+ * repository itself, so neither the name nor the return type is pinned: the literal, a call into
+ * the repository (its own helpers count) and a Report row with one icon constant say which.
+ * The whole literal, not the log's `loadLongPressItems` piece: the string index finds whole
+ * literals fast, and patcher 2.0 holds a `strings` entry to the whole literal.
  */
 internal object CommentMenuItemsFingerprint : Fingerprint(
-    name = "invokeSuspend",
-    returnType = "Ljava/lang/Object;",
-    strings = listOf(".loadLongPressItems").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("report"),
+    filters = listOf(methodCall(definingClass = "Lcom/ss/android/ugc/aweme/comment/longpresspanel/repo/CommentLongPressRepository;")),
     custom = { method, _ -> method.reportRowIcon() != null },
 )
 
@@ -88,7 +89,7 @@ internal fun isShareActionKey(method: Method, key: String): Boolean {
         return false
     }
     val instructions = method.implementation?.instructions?.toList() ?: return false
-    return instructions.size == 2 && instructions[0].opcode == Opcode.CONST_STRING &&
+    return instructions.size == 2 && (instructions[0].opcode == Opcode.CONST_STRING || instructions[0].opcode == Opcode.CONST_STRING_JUMBO) &&
         instructions[0].getReference<StringReference>()?.string == key &&
         instructions[1].opcode == Opcode.RETURN_OBJECT
 }
@@ -98,7 +99,7 @@ internal object ProfileBlockActionKeyFingerprint : Fingerprint(
     name = "key",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    strings = listOf("block_user").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("block_user"),
     custom = { method, _ -> isShareActionKey(method, "block_user") },
 )
 
@@ -111,7 +112,7 @@ internal object AdReportActionKeyFingerprint : Fingerprint(
     name = "key",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    strings = listOf("ad_report").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("ad_report"),
     custom = { method, _ -> isShareActionKey(method, "ad_report") },
 )
 
@@ -133,13 +134,17 @@ private fun Method.literals(): Set<Int> =
 /**
  * The icon the comment menu's Report row is built with: the constant boxed by the
  * `Integer.valueOf` right after each `"report"` key. Null unless every Report row agrees.
+ * Only constant loads may sit between the key and the box: 47.9.3 loads one Report row's icon
+ * there (`const-string/jumbo v39 "report"`, `const v3 0x7f0107fb`, `Integer.valueOf(v3)`).
  */
 internal fun Method.reportRowIcon(): Int? {
     val instructions = implementation?.instructions?.toList() ?: return null
     val icons = instructions.withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.CONST_STRING && instruction.getReference<StringReference>()?.string == "report"
+        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) && instruction.getReference<StringReference>()?.string == "report"
     }.map { (index, _) ->
-        val box = instructions.getOrNull(index + 1) ?: return null
+        var boxAt = index + 1
+        while (instructions.getOrNull(boxAt)?.literal() != null) boxAt++
+        val box = instructions.getOrNull(boxAt) ?: return null
         val call = box.getReference<MethodReference>()
         if (call?.definingClass != "Ljava/lang/Integer;" || call.name != "valueOf") return null
         val register = when (box) {
@@ -147,7 +152,7 @@ internal fun Method.reportRowIcon(): Int? {
             is FiveRegisterInstruction -> box.registerC
             else -> return null
         }
-        val writer = (index downTo 0).firstOrNull { instructions[it].writeRegister == register } ?: return null
+        val writer = (boxAt - 1 downTo 0).firstOrNull { instructions[it].writeRegister == register } ?: return null
         instructions[writer].literal() ?: return null
     }.toSet()
     return icons.singleOrNull()?.takeIf { it ushr 24 == 0x7f }

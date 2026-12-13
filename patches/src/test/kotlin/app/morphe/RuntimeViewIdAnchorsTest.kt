@@ -195,12 +195,12 @@ class RuntimeViewIdAnchorsTest {
     /** Each group handed another group's id on each declared build, by that build's name for it. */
     @Test
     fun `semantic owners reject an unrelated id for every group that needs one`() {
-        val actions = "share/ShareSheetTools.java|ACTIONS_LIST_IDS|47.4.3:a5x"
-        val dislike = "comment/CommentTools.java|DISLIKE_BUTTON_IDS|47.4.3:k11"
-        val dislikeIcon = "comment/CommentTools.java|DISLIKE_ICON_IDS|47.4.3:mne"
-        val captionText = "captions/CaptionStyle.java|TEXT_IDS|47.4.3:dm5"
+        val actions = "share/ShareSheetTools.java|ACTIONS_LIST_IDS|48.1.3:ae1"
+        val dislike = "comment/CommentTools.java|DISLIKE_BUTTON_IDS|48.1.3:k79"
+        val dislikeIcon = "comment/CommentTools.java|DISLIKE_ICON_IDS|48.1.3:mp1"
+        val captionText = "captions/CaptionStyle.java|TEXT_IDS|48.1.3:dvb"
         val wrongNames = mapOf(
-            "47.4.3" to mapOf(actions to "k11", dislike to "a5x", dislikeIcon to "a5x", captionText to "k11"),
+            "48.1.3" to mapOf(actions to "k2g", dislike to "a6b", dislikeIcon to "a6b", captionText to "k2g"),
         )
         assertEquals(Fixtures.declaredVersions().toSet(), wrongNames.keys)
         for ((version, wrong) in wrongNames) {
@@ -283,8 +283,15 @@ class RuntimeViewIdAnchorsTest {
          */
         data class LayoutMethodString(val value: String) : Owner
 
-        /** A class that declares this real method name loads the id somewhere in that class. */
+        /** A class that declares these real method names, joined by +, loads the id somewhere in that class. */
         data class ClassMethod(val name: String) : Owner
+
+        /**
+         * A class whose code names this semantic string, as its own log tag, loads the id somewhere
+         * in that class: for an obfuscated class with no real method names that sets the id in a
+         * method other than the one naming the string, as LIVE's guest seat container does.
+         */
+        data class ClassString(val value: String) : Owner
     }
 
     /**
@@ -359,6 +366,7 @@ class RuntimeViewIdAnchorsTest {
             anchors.mapNotNull { (it.owner as? Owner.ClassMethod)?.name }.toSet(),
             layouts.keys,
             anchors.mapNotNull { (it.owner as? Owner.LayoutMethodString)?.value }.toSet(),
+            anchors.mapNotNull { (it.owner as? Owner.ClassString)?.value }.toSet(),
         )
         val elements = mutableMapOf<String, List<IdUse>>()
         ZipFile(apk).use { zip ->
@@ -377,6 +385,9 @@ class RuntimeViewIdAnchorsTest {
     }
 
     /** The layouts a layout owner inflates, in the order of their ids, each path once. */
+    /** Whether a class declaring [declared] declares every name of a `setDarkMode+setPreviousPage` owner. */
+    private fun declaresAll(declared: Set<String>, names: String) = names.split('+').all { it in declared }
+
     private fun layoutPaths(loaded: Map<String, Set<Int>>, layouts: Map<Int, List<String>>, owner: Owner.LayoutClass): List<String> =
         loaded[descriptor(owner.className)].orEmpty().sorted().flatMap { layouts[it].orEmpty() }.distinct()
 
@@ -410,13 +421,63 @@ class RuntimeViewIdAnchorsTest {
                 candidates.size > 1 -> Coverage(anchor, State.BROKEN,
                     "$packageName gives $used ${candidates.size} ids, ${candidates.joinToString { hex(it) }}")
                 owner == null -> Coverage(anchor, State.UNOWNED, "resolves as $used")
-                else -> owned(facts, anchor, owner, used, candidates.single(), names)
+                else -> owned(facts, anchor, owner, used, candidates.single(), names, ids)
             }
         }
     }
 
-    /** The owner's verdict on one id: does it load the id, and does the tell pick that id alone. */
-    private fun owned(facts: Facts, anchor: Anchor, owner: Owner, used: String, wanted: Int, names: List<String>): Coverage {
+    /**
+     * The owner's verdict on one id: does it load the id, and does the tell pick that id alone. A
+     * broken line also says which id, by name, its owner and tell pick on this build, which after
+     * a retarget is the view's new name (or the place to start reading when the owner moved).
+     */
+    private fun owned(
+        facts: Facts, anchor: Anchor, owner: Owner, used: String, wanted: Int, names: List<String>,
+        ids: Map<String, List<Int>>,
+    ): Coverage {
+        val verdict = ownedVerdict(facts, anchor, owner, used, wanted, names)
+        if (verdict.state != State.BROKEN) return verdict
+        val picked = pick(anchor.tell, ownerUses(facts, owner)) ?: return verdict
+        if (picked == wanted) return verdict
+        val pickedNames = ids.filterValues { picked in it }.keys.sorted()
+        return Coverage(anchor, verdict.state, verdict.detail + "; its owner and tell pick ${hex(picked)}, " +
+            pickedNames.ifEmpty { listOf("a name this table lacks") }.joinToString("/") + ", on this build",
+            verdict.candidates)
+    }
+
+    /** Every id use {@code owner} makes on this build, as [ownedVerdict] reads them. */
+    private fun ownerUses(facts: Facts, owner: Owner): List<IdUse> = when (owner) {
+        is Owner.LayoutClass -> layoutPaths(facts.loaded, facts.layouts, owner).flatMap { facts.elements[it].orEmpty() }
+        is Owner.ClassLiteral -> facts.classUses[descriptor(owner.className)].orEmpty()
+        is Owner.LayoutMethodString -> layoutPaths(facts.semantic, facts.layouts, owner).flatMap { facts.elements[it].orEmpty() }
+        is Owner.MethodString -> facts.semantic.methodStringUses[owner.value].orEmpty()
+        is Owner.ClassMethod -> facts.semantic.classMethodUses[owner.name].orEmpty()
+        is Owner.ClassString -> facts.semantic.classStringUses[owner.value].orEmpty()
+    }
+
+    /** The id {@code tell} picks out of {@code uses}, or the one id they load when there's no tell. */
+    private fun pick(tell: Tell?, uses: List<IdUse>): Int? {
+        if (tell == null) return uses.map { it.id }.distinct().singleOrNull()
+        val matching = matching(tell, uses)
+        val ordinal = ordinal(tell)
+        return if (ordinal != null) matching.getOrNull(ordinal - 1) else matching.singleOrNull()
+    }
+
+    private fun matching(tell: Tell, uses: List<IdUse>): List<Int> = when (tell) {
+        is Tell.On -> uses.filter { it.type != null && typeMatches(it.type, tell.type) }.map { it.id }.distinct()
+        is Tell.Tag -> uses.filter { it.tag != null && typeMatches(it.tag, tell.tag) }.map { it.id }.distinct()
+        is Tell.To -> uses.filter { it.to != null && typeMatches(it.to, tell.className) }.map { it.id }.distinct()
+        is Tell.At -> uses.map { it.id }.distinct()
+    }
+
+    private fun ordinal(tell: Tell): Int? = when (tell) {
+        is Tell.On -> tell.ordinal
+        is Tell.Tag -> tell.ordinal
+        is Tell.At -> tell.ordinal
+        is Tell.To -> null
+    }
+
+    private fun ownedVerdict(facts: Facts, anchor: Anchor, owner: Owner, used: String, wanted: Int, names: List<String>): Coverage {
         val uses: List<IdUse>
         val loads: String
         when (owner) {
@@ -476,6 +537,14 @@ class RuntimeViewIdAnchorsTest {
                 }
                 loads = "a class that declares ${owner.name} loads $used"
             }
+            is Owner.ClassString -> {
+                uses = facts.semantic.classStringUses[owner.value].orEmpty()
+                if (wanted !in facts.semantic.classStrings[owner.value].orEmpty()) {
+                    return Coverage(anchor, State.BROKEN,
+                        "no class whose code names ${owner.value} loads ${hex(wanted)}, the id of $used", uses.map { it.id }.toSet())
+                }
+                loads = "a class whose code names ${owner.value} loads $used"
+            }
         }
         val candidates = uses.map { it.id }.toSet()
         // A table id the owner loads with no use this can read comes through an array payload,
@@ -501,18 +570,8 @@ class RuntimeViewIdAnchorsTest {
                     },
                 candidates)
         }
-        val matching = when (tell) {
-            is Tell.On -> uses.filter { it.type != null && typeMatches(it.type, tell.type) }.map { it.id }.distinct()
-            is Tell.Tag -> uses.filter { it.tag != null && typeMatches(it.tag, tell.tag) }.map { it.id }.distinct()
-            is Tell.To -> uses.filter { it.to != null && typeMatches(it.to, tell.className) }.map { it.id }.distinct()
-            is Tell.At -> uses.map { it.id }.distinct()
-        }
-        val ordinal = when (tell) {
-            is Tell.On -> tell.ordinal
-            is Tell.Tag -> tell.ordinal
-            is Tell.At -> tell.ordinal
-            is Tell.To -> null
-        }
+        val matching = matching(tell, uses)
+        val ordinal = ordinal(tell)
         val picked = when {
             ordinal != null -> matching.getOrNull(ordinal - 1)
             matching.size == 1 -> matching.single()
@@ -523,7 +582,9 @@ class RuntimeViewIdAnchorsTest {
         return if (picked == wanted) Coverage(anchor, State.OWNED, "$loads, told by $tell", candidates)
         else Coverage(anchor, State.BROKEN,
             "$loads, but its tell $tell picks ${picked?.let { hex(it) } ?: "nothing"} (of ${matching.size} matching), " +
-                "not ${hex(wanted)}, the id of $used; the id's own uses: ${describe(uses.filter { it.id == wanted })}",
+                "not ${hex(wanted)}, the id of $used, " +
+                (matching.indexOf(wanted).takeIf { it >= 0 }?.let { "which is #${it + 1}" } ?: "which the tell doesn't match") +
+                "; the id's own uses: ${describe(uses.filter { it.id == wanted })}",
             candidates)
     }
 
@@ -659,6 +720,9 @@ class RuntimeViewIdAnchorsTest {
         val classMethodUses: Map<String, List<IdUse>>,
         /** Layout ids loaded by the methods naming each layout owner's string. */
         val methodStringLayouts: Map<String, Set<Int>> = emptyMap(),
+        /** Ids loaded anywhere in the classes whose code names each class string owner's string. */
+        val classStrings: Map<String, Set<Int>>,
+        val classStringUses: Map<String, List<IdUse>>,
     )
 
     /**
@@ -675,14 +739,17 @@ class RuntimeViewIdAnchorsTest {
         classMethods: Set<String>,
         layoutIds: Set<Int> = emptySet(),
         layoutStrings: Set<String> = emptySet(),
+        classStrings: Set<String> = emptySet(),
     ): SemanticLiterals {
         val byString = methodStrings.associateWith { mutableSetOf<Int>() }.toMutableMap()
         val byMethod = classMethods.associateWith { mutableSetOf<Int>() }.toMutableMap()
         val usesByString = methodStrings.associateWith { mutableListOf<IdUse>() }.toMutableMap()
         val usesByMethod = classMethods.associateWith { mutableListOf<IdUse>() }.toMutableMap()
         val layoutsByString = layoutStrings.associateWith { mutableSetOf<Int>() }.toMutableMap()
-        if (methodStrings.isEmpty() && classMethods.isEmpty() && layoutStrings.isEmpty()) {
-            return SemanticLiterals(byString, byMethod, usesByString, usesByMethod, layoutsByString)
+        val byClassString = classStrings.associateWith { mutableSetOf<Int>() }.toMutableMap()
+        val usesByClassString = classStrings.associateWith { mutableListOf<IdUse>() }.toMutableMap()
+        if (methodStrings.isEmpty() && classMethods.isEmpty() && layoutStrings.isEmpty() && classStrings.isEmpty()) {
+            return SemanticLiterals(byString, byMethod, usesByString, usesByMethod, layoutsByString, byClassString, usesByClassString)
         }
 
         fun scan(dexFile: DexFile) {
@@ -691,7 +758,16 @@ class RuntimeViewIdAnchorsTest {
                 val declared = methods.map { it.name }.toSet()
                 val classHits = mutableSetOf<Int>()
                 val classUses = mutableListOf<IdUse>()
-                val declaresWanted = classMethods.any { it in declared }
+                // The class string owners this class's code names, read before its ids so their
+                // uses come out in the class's code order like a class-method owner's.
+                val namedByClass = if (classStrings.isEmpty()) emptyList() else {
+                    val named = methods.flatMap { method ->
+                        method.implementation?.instructions?.filterIsInstance<ReferenceInstruction>()
+                            ?.mapNotNull { (it.reference as? StringReference)?.string } ?: emptyList()
+                    }.toSet()
+                    classStrings.filter { it in named }
+                }
+                val declaresWanted = classMethods.any { declaresAll(declared, it) } || namedByClass.isNotEmpty()
                 for (method in methods) {
                     val instructions = method.implementation?.instructions?.toList() ?: continue
                     val literals = instructions.filterIsInstance<NarrowLiteralInstruction>().map { it.narrowLiteral }
@@ -718,10 +794,14 @@ class RuntimeViewIdAnchorsTest {
                     if (declaresWanted) classUses += uses
                 }
                 for (name in classMethods) {
-                    if (name in declared) {
+                    if (declaresAll(declared, name)) {
                         byMethod.getValue(name) += classHits
                         usesByMethod.getValue(name) += classUses
                     }
+                }
+                for (value in namedByClass) {
+                    byClassString.getValue(value) += classHits
+                    usesByClassString.getValue(value) += classUses
                 }
             }
         }
@@ -737,7 +817,7 @@ class RuntimeViewIdAnchorsTest {
                 }
             }
         }
-        return SemanticLiterals(byString, byMethod, usesByString, usesByMethod, layoutsByString)
+        return SemanticLiterals(byString, byMethod, usesByString, usesByMethod, layoutsByString, byClassString, usesByClassString)
     }
 
     /**
@@ -813,8 +893,13 @@ class RuntimeViewIdAnchorsTest {
                 }
                 ownerField.startsWith(CLASS_METHOD_OWNER) -> {
                     val name = ownerField.removePrefix(CLASS_METHOD_OWNER)
-                    assertTrue("bad class method owner in: $line", name.matches(METHOD_NAME))
+                    assertTrue("bad class method owner in: $line", name.split('+').all { it.matches(METHOD_NAME) })
                     Owner.ClassMethod(name)
+                }
+                ownerField.startsWith(CLASS_STRING_OWNER) -> {
+                    val value = ownerField.removePrefix(CLASS_STRING_OWNER)
+                    assertTrue("empty class string owner in: $line", value.isNotBlank())
+                    Owner.ClassString(value)
                 }
                 else -> {
                     assertTrue("bad owner in: $line", ownerField.matches(CLASS_NAME))
@@ -893,8 +978,9 @@ class RuntimeViewIdAnchorsTest {
 
     /**
      * The five panels of the platform's own alert dialog, looked up under `android` to make them
-     * transparent. They belong to Android, not to TikTok's build, so they have no owner to hold
-     * and no table line; the rule is that nothing else is looked up under that package.
+     * transparent, and its title, looked up to wear the shimmer. They belong to Android, not to
+     * TikTok's build, so they have no owner to hold and no table line; the rule is that nothing
+     * else is looked up under that package.
      */
     @Test
     fun `only the dialog panels are looked up under the platform's own package`() {
@@ -976,8 +1062,13 @@ class RuntimeViewIdAnchorsTest {
 
     private companion object {
         const val EXTENSION = "extensions/tiktok/src/main/java/app/morphe/extension/tiktok"
-        /** The platform dialog panels SettingsUi makes transparent: Android's, not TikTok's. */
-        val FRAMEWORK_IDS = sortedSetOf("buttonPanel", "contentPanel", "customPanel", "parentPanel", "topPanel")
+        /**
+         * The platform dialog panels SettingsUi makes transparent, and the title it gives the
+         * shimmer: Android's, not TikTok's.
+         */
+        val FRAMEWORK_IDS = sortedSetOf(
+            "alertTitle", "buttonPanel", "contentPanel", "customPanel", "parentPanel", "topPanel",
+        )
         const val SPARSE = 0x01
         const val OFFSET16 = 0x02
 
@@ -985,7 +1076,7 @@ class RuntimeViewIdAnchorsTest {
         val METHOD_NAME = Regex("""[A-Za-z_$][A-Za-z0-9_$]*""")
         /** A type in a tell: a dotted class name, or a bare framework tag such as LinearLayout. */
         val TYPE_NAME = Regex("""[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*""")
-        /** R8's names, new on every build: `X.05y1`. A tell that carries one is a tell that dies with the build. */
+        /** R8's names, new on every build: `X.05fq`. A tell that carries one is a tell that dies with the build. */
         val OBFUSCATED = Regex("""(?:.*\.)?X\.[0-9A-Za-z_$]{3,6}""")
 
         /** An owner written `layout:<class>`: the class loads a layout that sets the id. */
@@ -994,8 +1085,10 @@ class RuntimeViewIdAnchorsTest {
         const val METHOD_STRING_OWNER = "method-string:"
         /** An owner written `layout-method-string:<text>`: a method naming the text loads a layout that sets the id. */
         const val LAYOUT_METHOD_STRING_OWNER = "layout-method-string:"
-        /** An owner written `class-method:<name>`: a class declaring the method loads the id. */
+        /** An owner written `class-method:<name>[+<name>...]`: a class declaring every one of the methods loads the id. */
         const val CLASS_METHOD_OWNER = "class-method:"
+        /** An owner written `class-string:<text>`: a class whose code names the text loads the id. */
+        const val CLASS_STRING_OWNER = "class-string:"
         const val ANDROID_ID = 0x010100d0
 
         /** A dynamic feature module's code: `lib/arm64-v8a/libdex_df_search_biz.so`. */

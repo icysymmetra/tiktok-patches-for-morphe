@@ -21,7 +21,7 @@ class NativePlaybackFixturesTest {
     fun `the hold's current video, pause and resume resolve on every fixture`() {
         val expected = mapOf(
             // version to (current-video getter, player manager, pause, resume)
-            "47.4.3" to listOf("LLJJIJI", "LX/037y;", "LIZIZ", "LJIILLIIL"),
+            "48.1.3" to listOf("LLJJ", "LX/091i;", "LIZIZ", "LJIJ"),
         )
         assertEquals("a row for each declared build", Fixtures.declaredVersions().toSet(), expected.keys)
         Fixtures.forEachDeclared { apk ->
@@ -47,7 +47,7 @@ class NativePlaybackFixturesTest {
             // #83: the guard on TikTok's own resume sits in the implementation's resume, so that
             // class has to be the manager TikTok's interface calls land on, and its resume needs a
             // local for the hold's answer.
-            assertEquals("${apk.name}: the manager implementation", "LX/037z;", members.implementation)
+            assertEquals("${apk.name}: the manager implementation", "LX/091l;", members.implementation)
             val implementation = classes.getValue(members.implementation)
             assertTrue("${apk.name}: ${members.implementation} implements ${members.manager}",
                 members.manager in implementation.interfaces)

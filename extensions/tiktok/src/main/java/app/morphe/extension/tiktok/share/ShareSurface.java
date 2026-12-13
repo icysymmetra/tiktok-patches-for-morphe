@@ -14,6 +14,9 @@ import java.util.Locale;
  * service, and {@code "live"} only by the two LIVE builders. Everything else, videos
  * ({@code "aweme"}), photo posts and the two dozen smaller kinds, stays on the video list, so a
  * kind nobody has looked at behaves exactly as it did before the lists were split.
+ *
+ * <p>The post sheet's builder (48.0.4 {@code LX/0Isb.LIZJ}) names a post {@code "aweme"}, a photo
+ * post {@code "aweme_photo"} and a story highlight {@code "story_highlight"}.
  */
 public enum ShareSurface {
     VIDEO('v'),
@@ -37,6 +40,11 @@ public enum ShareSurface {
             default:
                 return VIDEO;
         }
+    }
+
+    /** Whether a post sheet's itemType is a post of its own, a video or a photo post (#562). */
+    static boolean isPost(String itemType) {
+        return "aweme".equals(itemType) || "aweme_photo".equals(itemType);
     }
 
     static ShareSurface ofFlag(char flag) {

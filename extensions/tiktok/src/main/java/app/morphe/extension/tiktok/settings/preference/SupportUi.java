@@ -41,10 +41,10 @@ final class SupportUi {
                 SettingsUi.dp(context, 13),
                 0
         );
-        pill.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_PILL,
+        pill.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_ROUND_ENDS,
                 new android.graphics.drawable.LayerDrawable(new Drawable[]{
                         new SupportBackgroundDrawable(context, 0, 7, 17),
-                        SettingsUi.focusRing(context, SettingsUi.RADIUS_PILL)})));
+                        SettingsUi.focusRing(context, SettingsUi.RADIUS_ROUND_ENDS)})));
         SettingsUi.markAsButton(pill);
         pill.setFocusable(true);
         pill.setContentDescription(app.morphe.extension.tiktok.settings.L10n.t(context, "Support Metra patches"));

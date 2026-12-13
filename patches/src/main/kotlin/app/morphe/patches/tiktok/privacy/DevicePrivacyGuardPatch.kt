@@ -4,16 +4,17 @@
  */
 package app.morphe.patches.tiktok.privacy
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.util.findMutableMethodOf
-import app.morphe.patcher.util.getReference
+import app.morphe.util.findMutableMethodOf
+import app.morphe.util.getReference
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.HostApplicationAttachBaseContextFingerprint
@@ -154,7 +155,7 @@ private fun constantBefore(instructions: List<Instruction>, index: Int, register
 }
 
 /** The types of the classes holding an instruction [filter] matches, read off the patcher's index. */
-private fun BytecodePatchContext.classesWith(filter: InstructionFilter): Set<String> =
+private fun classesWith(filter: InstructionFilter): Set<String> =
     Fingerprint(filters = listOf(filter)).matchAllOrNull().orEmpty().mapTo(HashSet()) { it.originalClassDef.type }
 
 /**
@@ -163,13 +164,14 @@ private fun BytecodePatchContext.classesWith(filter: InstructionFilter): Set<Str
  * same register, so no other register is touched. A range call takes any register number, which
  * an iget's destination may be. Sites go in from the last, so an earlier index still holds.
  */
-private fun BytecodePatchContext.answerReads(
+private fun answerReads(
     types: Set<String>,
     sitesOf: (Method) -> List<AdIdReadSite>,
 ): List<AdIdReadSite> {
     val methods = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { owner ->
-        if (owner.type !in types || owner.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
+    for (type in types) {
+        if (type.startsWith("Lapp/morphe/extension/")) continue
+        val owner = classDefByOrNull(type) ?: continue
         owner.methods.forEach { method -> if (sitesOf(method).isNotEmpty()) methods += owner to method }
     }
     val answered = mutableListOf<AdIdReadSite>()
@@ -197,11 +199,12 @@ val devicePrivacyGuardPatch = bytecodePatch(
     description = "Stops TikTok reading what you copied and gives it a blank advertising ID. " +
         "Can also hide a VPN connection and root status with details about root tools, " +
         "and give TikTok a new device identity. " +
-        "Each switch starts off in Metra settings > App behavior. Changing Hide root needs a restart.",
+        "Each switch starts off in Metra settings > Privacy. Changing Hide root needs a restart. " +
+        "TikTok can see a new device identity.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, sharedExtensionPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -265,7 +268,7 @@ val devicePrivacyGuardPatch = bytecodePatch(
         // A new device identity. Its wipe runs before anything else in the application's
         // attachBaseContext, ahead of TikTok's first read of a device id, and its Android ID
         // answers TikTok's Settings.Secure reads, which every part of TikTok makes through one
-        // privacy wrapper (one call site on 47.4.3 and on PineDrama 47.1.4). Settings.System is
+        // privacy wrapper (one call site on 47.4.3). Settings.System is
         // where old Android versions answered it too; TikTok reads it there through the same
         // wrapper, so it's answered when found and not required. The range form reaches p1 at any
         // register count, which the four-bit form only does while p1 is v15 or lower.

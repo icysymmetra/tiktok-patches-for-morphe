@@ -57,17 +57,31 @@ public final class TapConfirmation {
         String id = Reflect.string(video, "getAid", "aid");
         // The same native control can turn into a message button after following. With no
         // video in hand there is nothing for a second tap to match, and the follow went dead.
-        boolean enabled = Settings.CONFIRM_FOLLOW.get() && id != null
-                && (!(status instanceof Number) || ((Number) status).intValue() == 0);
-        return allow(view, "follow", id, enabled);
+        boolean following = id != null && (!(status instanceof Number) || ((Number) status).intValue() == 0);
+        return answer(view, "follow", id, Settings.CONFIRM_FOLLOW.get() && following, following);
     }
 
     public static boolean like(View view) {
         Object video = CurrentVideoAuthor.getAweme();
         String id = Reflect.string(video, "getAid", "aid");
-        boolean enabled = Settings.CONFIRM_LIKE.get() && id != null
-                && !Boolean.TRUE.equals(Reflect.invoke(video, "isLike"));
-        return allow(view, "like", id, enabled);
+        boolean liking = id != null && !Boolean.TRUE.equals(Reflect.invoke(video, "isLike"));
+        return answer(view, "like", id, Settings.CONFIRM_LIKE.get() && liking, liking);
+    }
+
+    /**
+     * A feed heart or Follow tap. One that would like or follow waits out Wait between likes and
+     * follows first (#619): too soon, it's dropped with nothing armed, so the heart doesn't flip
+     * and TikTok sends nothing. The wait starts again only from a tap that goes through.
+     */
+    private static boolean answer(View view, String action, String id, boolean confirm, boolean adds) {
+        // Asked before the confirmation, so a dropped tap doesn't arm the ring either.
+        if (adds && LikeFollowCount.tooSoon()) {
+            clear();
+            return false;
+        }
+        boolean allowed = allow(view, action, id, confirm);
+        if (allowed && adds) LikeFollowCount.noteTap();
+        return allowed;
     }
 
     /**

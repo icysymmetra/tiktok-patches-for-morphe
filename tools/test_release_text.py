@@ -31,13 +31,13 @@ CHANGELOG = """# Changelog
 """
 README = """[![v](https://img.shields.io/badge/version-0.1.0-blue)](x)
 
-Hushfeed v0.1.0 contains 1 patches for TikTok 1.0.0. New in this one: things. It needs Morphe Manager 1.34.0 or newer.
+Metra v0.1.0 contains 1 patches for TikTok 1.0.0. New in this one: things. It needs Morphe Manager 1.34.0 or newer.
 
 Use Morphe Manager 1.34.0 or newer.
 
 The main branch contains 2 patches, one more than v0.1.0.
 
-Manager shows all 1 Hushfeed patches in ten categories.
+Manager shows all 1 Metra patches in ten categories.
 """
 GUIDE = """# Map
 
@@ -61,7 +61,7 @@ NEW_APK = "https://www.apkmirror.com/apk/t/tiktok-1-1-0-release/"
 INSTALL = f"""
 <a href="m"><img alt="TikTok 1.0.0" src="https://img.shields.io/badge/TikTok-1.0.0-ff0050.svg" /></a>
 
-> Hushfeed targets the global TikTok package, `com.zhiliaoapp.musically`, version [1.0.0]({OLD_APK}). Use that APK.
+> Metra targets the global TikTok package, `com.zhiliaoapp.musically`, version [1.0.0]({OLD_APK}). Use that APK.
 
 1. Get the TikTok 1.0.0 APK from APKMirror: [1.0.0]({OLD_APK}).
 
@@ -78,7 +78,7 @@ APKMirror also offers some TikTok releases as bundles, so patch the plain 1.0.0 
 FOLDED = f"""
 <a href="m"><img alt="TikTok 1.1.0" src="https://img.shields.io/badge/TikTok-1.1.0-ff0050.svg" /></a>
 
-> Hushfeed targets the global TikTok package, `com.zhiliaoapp.musically`, version [1.1.0]({NEW_APK}). Use that APK.
+> Metra targets the global TikTok package, `com.zhiliaoapp.musically`, version [1.1.0]({NEW_APK}). Use that APK.
 
 1. Get the TikTok 1.1.0 APK from APKMirror: [1.1.0]({NEW_APK}).
 
@@ -257,9 +257,9 @@ class ReleaseTextTest(unittest.TestCase):
         self.assertIn("applied to all two supported APKs", bundle["description"])
         self.assertNotIn("9.9.9", bundle["description"])
         readme = self.read("README.md")
-        self.assertIn("Hushfeed v0.2.0 contains 2 patches for TikTok 1.0.0 and 1.1.0. New in this one: a fade.", readme)
+        self.assertIn("Metra v0.2.0 contains 2 patches for TikTok 1.0.0 and 1.1.0. New in this one: a fade.", readme)
         self.assertIn("The main branch contains 2 patches, the same set as v0.2.0.", readme)
-        self.assertIn("shows all 2 Hushfeed patches", readme)
+        self.assertIn("shows all 2 Metra patches", readme)
         self.assertIn("placeholder: Version 0.2.0 for TikTok", self.read(".github/ISSUE_TEMPLATE/bug_report.yml"))
         guide = self.read("concepts/patch-development.md")
         self.assertIn("\nPublished bundle: version 0.2.0, 2 patches. Those come from", guide)
@@ -376,7 +376,7 @@ class ReleaseTextTest(unittest.TestCase):
         description = json.loads(self.read("patches-bundle.json"))["description"]
         self.assertIn("2 patches for global TikTok 1.1.0 (com.zhiliaoapp.musically)", description)
         self.assertIn("applied to the supported APK", description)
-        self.assertIn("Hushfeed v0.2.0 contains 2 patches for TikTok 1.1.0. New in this one", self.read("README.md"))
+        self.assertIn("Metra v0.2.0 contains 2 patches for TikTok 1.1.0. New in this one", self.read("README.md"))
 
     def test_index_refuses_a_catalog_with_no_package_every_patch_declares(self):
         self.cut_grouped_release()
@@ -421,7 +421,7 @@ class ReleaseTextTest(unittest.TestCase):
     def test_index_moves_the_install_steps_onto_the_build_it_describes(self):
         self.index_with_install_steps(INSTALL)
         self.assertTrue(self.read("README.md").endswith(FOLDED), self.read("README.md"))
-        self.assertIn("Hushfeed v0.2.0 contains 2 patches for TikTok 1.1.0. New in this one", self.read("README.md"))
+        self.assertIn("Metra v0.2.0 contains 2 patches for TikTok 1.1.0. New in this one", self.read("README.md"))
         self.assertIn("2 patches for global TikTok 1.1.0 (com.zhiliaoapp.musically)",
                       json.loads(self.read("patches-bundle.json"))["description"])
         self.assertEqual("      placeholder: Version 0.2.0 for TikTok 1.1.0\n", self.read(".github/ISSUE_TEMPLATE/bug_report.yml"))

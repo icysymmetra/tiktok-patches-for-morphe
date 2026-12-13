@@ -15,6 +15,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +29,7 @@ import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.tiktok.seen.SeenVideoHistory;
 import app.morphe.extension.tiktok.settings.Settings;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
@@ -68,6 +72,10 @@ public class DeepFeedFilterBoundaryTest {
         private long createTime;
         public List<?> anchors;
         public String commercialVideoInfo;
+        /** Aweme's is_sub_only_video field on 47.4.3, read by its own name. */
+        public boolean isSubOnlyVideo;
+        /** The aweme type LiveFilter reads by name; 101 is a LIVE. */
+        public int awemeType;
 
         Video(String id, boolean ad, long durationMs, String caption) {
             this(id, ad, durationMs, caption, null);
@@ -86,6 +94,9 @@ public class DeepFeedFilterBoundaryTest {
         @Override public boolean isSoftAd() { return false; }
         @Override public AwemeRawAd getAwemeRawAd() { return rawAd; }
         @Override public boolean isWithPromotionalMusic() { return false; }
+        @Override public long getLiveId() { return 0; }
+        @Override public boolean isLiveReplay() { return false; }
+        @Override public String getLiveType() { return null; }
         public String getAnchorsExtras() { return anchorsExtras; }
         public Object getContentModel() { return contentModel; }
         public List<?> getAnchors() { return anchors; }
@@ -102,6 +113,11 @@ public class DeepFeedFilterBoundaryTest {
 
         Video withRawAd() {
             rawAd = new AwemeRawAd();
+            return this;
+        }
+
+        Video asLive() {
+            awemeType = 101;
             return this;
         }
 
@@ -174,6 +190,7 @@ public class DeepFeedFilterBoundaryTest {
         save(Settings.HIDE_VERIFIED);
         save(Settings.HIDE_SERIES);
         save(Settings.HIDE_PLAYLIST_VIDEOS);
+        save(Settings.HIDE_SUBSCRIBER_ONLY);
         save(Settings.HIDE_INSERTED_CARDS);
         save(Settings.HIDE_SEEN_VIDEOS);
         save(Settings.HIDE_PROMOTIONAL_MUSIC);
@@ -242,6 +259,7 @@ public class DeepFeedFilterBoundaryTest {
         Settings.HIDE_VERIFIED.save(false);
         Settings.HIDE_SERIES.save(false);
         Settings.HIDE_PLAYLIST_VIDEOS.save(false);
+        Settings.HIDE_SUBSCRIBER_ONLY.save(false);
         Settings.HIDE_INSERTED_CARDS.save(false);
         Settings.HIDE_SEEN_VIDEOS.save(false);
         Settings.HIDE_PROMOTIONAL_MUSIC.save(false);
@@ -283,6 +301,52 @@ public class DeepFeedFilterBoundaryTest {
         assertNotNull(summary);
         assertTrue(summary, summary.contains("cacheHits=1"));
         assertTrue(summary, summary.contains("scans=1"));
+    }
+
+    /**
+     * Two threads reading one fresh list each used to filter it and rewrite it in place, and the
+     * second rewrite could land while FeedItemList.clone walked the list, which throws
+     * ConcurrentModificationException in TikTok (#400). The second read now waits, finds the list
+     * filtered and leaves it alone.
+     */
+    @Test
+    public void twoReadsOfOneFreshListRewriteItOnce() throws Exception {
+        Settings.REMOVE_ADS.save(true);
+        Video advert = new Video("advert", true, 500, "");
+        Video ordinary = new Video("ordinary", false, 500, "");
+        CountDownLatch firstWriteStarted = new CountDownLatch(1);
+        CountDownLatch finishFirstWrite = new CountDownLatch(1);
+        AtomicInteger writes = new AtomicInteger();
+        List<Object> published = new ArrayList<Object>(Arrays.asList(advert, ordinary)) {
+            @Override public void clear() {
+                if (writes.incrementAndGet() == 1) {
+                    firstWriteStarted.countDown();
+                    try {
+                        finishFirstWrite.await(5, TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                super.clear();
+            }
+        };
+        FeedItemList page = new FeedItemList();
+        page.items = published;
+
+        Thread first = new Thread(() -> FeedItemsFilter.filterOnRead(page));
+        first.start();
+        assertTrue("the first read reached its write", firstWriteStarted.await(5, TimeUnit.SECONDS));
+        Thread second = new Thread(() -> FeedItemsFilter.filterOnRead(page));
+        second.start();
+        // Unheld, the second read gets through its own filter and write in this time.
+        second.join(500);
+        finishFirstWrite.countDown();
+        first.join(5_000);
+        second.join(5_000);
+
+        assertEquals("the list was rewritten once", 1, writes.get());
+        assertSame(published, page.items);
+        assertEquals(List.of(ordinary), page.items);
     }
 
     @Test
@@ -329,6 +393,37 @@ public class DeepFeedFilterBoundaryTest {
         FriendsResponse friends = new FriendsResponse(new FriendEntry(tagged), ordinaryFriend);
         FeedItemsFilter.filterFriendsFeed(friends);
         assertEquals(List.of(ordinaryFriend), friends.friendFeedData);
+    }
+
+    @Test
+    public void subscriberOnlyPostsLeaveTheFeedAndProfileGridsOnlyWithTheirSwitch() {
+        Video locked = new Video("subs-only", false, 500, "");
+        locked.isSubOnlyVideo = true;
+        Video open = new Video("public", false, 500, "");
+
+        FeedItemList page = new FeedItemList();
+        page.items = new ArrayList<>(List.of(locked, open));
+        FeedItemsFilter.filterOnRead(page);
+        assertEquals("off keeps them", List.of(locked, open), page.items);
+        assertEquals(List.of(locked, open), FeedItemsFilter.filterProfileAds(List.of(locked, open)));
+
+        Settings.HIDE_SUBSCRIBER_ONLY.save(true);
+        Video lockedNext = new Video("subs-only-next", false, 500, "");
+        lockedNext.isSubOnlyVideo = true;
+        Video openNext = new Video("public-next", false, 500, "");
+        FeedItemList next = new FeedItemList();
+        next.items = new ArrayList<>(List.of(lockedNext, openNext));
+        FeedItemsFilter.filterOnRead(next);
+        assertEquals(List.of(openNext), next.items);
+        // A creator's grid is where these sit, so the profile grid runs this rule beside ads.
+        assertEquals(List.of(open), FeedItemsFilter.filterProfileAds(List.of(locked, open)));
+        // The pager the reader tapped into keeps it, so it still starts on the tapped video (#135).
+        assertEquals(List.of(locked, open), FeedItemsFilter.filterProfileDetailAds(List.of(locked, open)));
+        // The feed's other preferences still stay off profile grids (#35).
+        Settings.FILTER_LOCATION_VIDEOS.save(true);
+        Video tagged = new Video("place", false, 500, "");
+        tagged.anchors = List.of(new LocationBadgeFilterTest.Anchor("anchor_poi"));
+        assertEquals(List.of(tagged, open), FeedItemsFilter.filterProfileAds(List.of(tagged, locked, open)));
     }
 
     @Test
@@ -648,6 +743,38 @@ public class DeepFeedFilterBoundaryTest {
         page.items = new ArrayList<>(Arrays.asList(fresh, offline, cached));
         FeedItemsFilter.filter(page);
         assertEquals(Arrays.asList(fresh, cached), page.items);
+    }
+
+    /**
+     * A LIVE that TikTok slots into a For You page already on screen meets Hide LIVE videos
+     * (#277). Every other rule still leaves a fresh insert alone, Hide seen videos included (#117).
+     */
+    @Test
+    public void aFreshlyInsertedLiveLeavesForYouWhileOtherFreshInsertsStay() {
+        Settings.HIDE_LIVE.save(true);
+        Settings.REMOVE_ADS.save(true);
+        Settings.HIDE_SEEN_VIDEOS.save(true);
+        Video live = new Video("fresh-live", false, 500, "").asLive();
+        Video ad = new Video("fresh-ad", false, 500, "").withRawAd();
+        Video ordinary = new Video("fresh-ordinary", false, 500, "");
+        List<Aweme> inserted = Arrays.asList(live, ad, ordinary);
+        // No cache source: TikTok made these for this page, it didn't replay them.
+        for (Video video : List.of(live, ad, ordinary)) video.cacheSourceType = -1;
+        // Watched to the threshold, so Hide seen videos would take it anywhere it runs.
+        SeenVideoHistory.onPlayProgressChange("fresh-ordinary", 9_000, 10_000);
+        try {
+            assertTrue(SeenVideoHistory.shouldHide("fresh-ordinary"));
+            assertEquals(List.of(ad, ordinary), FeedItemsFilter.filterInsertedFeedItems(
+                    new ForYouPanel(), 3, "realtime_insert", inserted));
+            assertTrue("counted on its route: " + FeedFilterCounters.report(), FeedFilterCounters.report().contains(
+                    FeedItemsFilter.FINAL_INSERT_SOURCE + "realtime_insert: 1 lists, 3 items, 1 removed. Last reason: LiveFilter"));
+
+            Settings.HIDE_LIVE.save(false);
+            assertSame(inserted, FeedItemsFilter.filterInsertedFeedItems(
+                    new ForYouPanel(), 3, "realtime_insert", inserted));
+        } finally {
+            SeenVideoHistory.clear();
+        }
     }
 
     @Test

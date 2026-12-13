@@ -23,6 +23,7 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLStreamHandler;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Hashtable;
 import java.util.LinkedHashMap;
@@ -105,6 +106,22 @@ public class MediaTransportSecurityTest {
         assertFalse(MediaTransport.hasAllowedShape(null));
     }
 
+    /** The remembered verdicts answer the same as a fresh parse, before and after they roll over. */
+    @Test public void aRememberedShapeAnswersLikeAFreshOne() {
+        String allowed = "https://v16-webapp-prime.tiktokcdn.com/video/tos/a.mp4?x=1";
+        String refused = "http://v16-webapp-prime.tiktokcdn.com/video/tos/a.mp4?x=1";
+        for (int pass = 0; pass < 3; pass++) {
+            assertTrue(MediaTransport.hasAllowedShape(allowed));
+            assertFalse(MediaTransport.hasAllowedShape(refused));
+        }
+        for (int i = 0; i < 200; i++) {
+            assertTrue(MediaTransport.hasAllowedShape("https://cdn" + i + ".tiktokcdn.com/v.mp4"));
+            assertFalse(MediaTransport.hasAllowedShape("https://u" + i + "@cdn.tiktokcdn.com/v.mp4"));
+        }
+        assertTrue(MediaTransport.hasAllowedShape(allowed));
+        assertFalse(MediaTransport.hasAllowedShape(refused));
+    }
+
     @Test public void localPrivateWildcardAndMulticastAddressesAreNotMediaDestinations()
             throws Exception {
         for (String address : new String[]{
@@ -160,6 +177,104 @@ public class MediaTransportSecurityTest {
         MediaTransport.Client client = new MediaTransport.Client(host -> new InetAddress[]{
                 InetAddress.getByAddress(host, new byte[]{8, 8, 8, 8}),
                 InetAddress.getByAddress(host, new byte[]{(byte) 198, 18, 0, 1})
+        }, (url, address) -> {
+            opened.incrementAndGet();
+            return new FakeConnection(url, HTTP_OK, null, PNG);
+        });
+
+        assertThrows(IOException.class, () -> client.open(
+                "https://v16.tiktokcdn.com/media", MediaBudget.deadline(),
+                1000, 1000, null, false));
+        assertEquals(0, opened.get());
+    }
+
+    /** Proxy apps in fake-IP mode answer TikTok's CDN hosts from 198.18.0.0/15 and fc00::/18 (#145). */
+    @Test public void aFakeIpProxyAnswerStillDownloads() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        MediaTransport.Client client = new MediaTransport.Client(host -> new InetAddress[]{
+                InetAddress.getByName("198.18.0.7"), InetAddress.getByName("fc00::7")
+        }, (url, address) -> {
+            opened.incrementAndGet();
+            assertEquals("198.18.0.7", address.getHostAddress());
+            assertEquals("v16-webapp-prime.tiktokcdn.com", url.getHost());
+            return new FakeConnection(url, HTTP_OK, null, PNG);
+        });
+        File target = File.createTempFile("fake-ip-media", ".tmp");
+        try {
+            assertEquals("png", RemoteMedia.fetch(
+                    List.of("https://v16-webapp-prime.tiktokcdn.com/media"), target,
+                    RemoteMedia.Kind.IMAGE, client));
+            assertArrayEquals(PNG, Files.readAllBytes(target.toPath()));
+            assertEquals(1, opened.get());
+        } finally {
+            target.delete();
+        }
+    }
+
+    /**
+     * mihomo has no default fake-ip-range6, and its documented example is fdfe:dcba:9876::1/64, so
+     * with IPv6 on a CDN host comes back as 198.18.x.x beside a unique-local address (#387).
+     */
+    @Test public void aFakeIpProxyWithAUniqueLocalPoolStillDownloads() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        MediaTransport.Client client = new MediaTransport.Client(host -> new InetAddress[]{
+                InetAddress.getByName("fdfe:dcba:9876::7"), InetAddress.getByName("198.18.0.7")
+        }, (url, address) -> {
+            opened.incrementAndGet();
+            assertEquals("v16-webapp-prime.tiktokcdn.com", url.getHost());
+            return new FakeConnection(url, HTTP_OK, null, PNG);
+        });
+        File target = File.createTempFile("ula-fake-ip-media", ".tmp");
+        try {
+            assertEquals("png", RemoteMedia.fetch(
+                    List.of("https://v16-webapp-prime.tiktokcdn.com/media"), target,
+                    RemoteMedia.Kind.IMAGE, client));
+            assertArrayEquals(PNG, Files.readAllBytes(target.toPath()));
+            assertEquals(1, opened.get());
+        } finally {
+            target.delete();
+        }
+    }
+
+    @Test public void aRefusedAnswerNamesItsBlockAndNotTheAddress() throws Exception {
+        String[][] cases = {
+                {"192.168.1.2", "192.168.0.0/16"},
+                {"10.20.30.40", "10.0.0.0/8"},
+                {"100.64.9.9", "100.64.0.0/10"},
+                {"fe80::1", "fe80::/10"},
+        };
+        for (String[] each : cases) {
+            MediaTransport.Client client = new MediaTransport.Client(host -> new InetAddress[]{
+                    InetAddress.getByAddress(host, new byte[]{8, 8, 8, 8}),
+                    InetAddress.getByName(each[0])
+            }, (url, address) -> new FakeConnection(url, HTTP_OK, null, PNG));
+            IOException error = assertThrows(IOException.class, () -> client.open(
+                    "https://v16.tiktokcdn.com/media", MediaBudget.deadline(),
+                    1000, 1000, null, false));
+            assertTrue(error.getMessage(), error.getMessage().contains(each[1]));
+            assertFalse(error.getMessage(), error.getMessage().contains(each[0]));
+        }
+    }
+
+    @Test public void fakeIpPoolsStopAtTheirEdges() throws Exception {
+        for (String address : new String[]{
+                "198.18.0.1", "198.19.255.255", "fc00::1", "fc00:3fff:ffff::1", "fc00:4000::1",
+                "fd00::1", "fdfe:dcba:9876::1", "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+        }) {
+            assertTrue(address, MediaTransport.isProxyMappedAddress(InetAddress.getByName(address)));
+        }
+        for (String address : new String[]{
+                "198.17.255.255", "198.20.0.1", "fbff:ffff::1", "fe00::1", "fe80::1",
+                "10.0.0.1", "127.0.0.1", "192.168.1.2", "8.8.8.8", "2606:4700:4700::1111"
+        }) {
+            assertFalse(address, MediaTransport.isProxyMappedAddress(InetAddress.getByName(address)));
+        }
+    }
+
+    @Test public void aFakeIpAnswerBesideAPrivateOneRefusesTheHostname() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        MediaTransport.Client client = new MediaTransport.Client(host -> new InetAddress[]{
+                InetAddress.getByName("198.18.0.1"), InetAddress.getByName("192.168.1.2")
         }, (url, address) -> {
             opened.incrementAndGet();
             return new FakeConnection(url, HTTP_OK, null, PNG);
@@ -310,7 +425,7 @@ public class MediaTransportSecurityTest {
             connection.setHostnameVerifier((host, session) -> "cdn.example".equals(host));
             return connection;
         }, () -> {
-            for (String address : new String[]{"8.8.8.8", "2606:4700:4700::1111"}) {
+            for (String address : new String[]{"8.8.8.8", "2606:4700:4700::1111", "198.18.0.7"}) {
                 URL original = new URL("https://cdn.example:8443/a%2Fb.jpg?signature=x%2By&n=2");
                 HttpsURLConnection connection = PinnedMediaConnection.open(
                         original, InetAddress.getByName(address));
@@ -322,6 +437,8 @@ public class MediaTransportSecurityTest {
                 assertTrue(connection.getHostnameVerifier().verify(address, null));
                 assertTrue(connection.getSSLSocketFactory() instanceof PinnedMediaConnection.PinnedFactory);
             }
+            assertThrows(IOException.class, () -> PinnedMediaConnection.open(
+                    new URL("https://cdn.example/a.jpg"), InetAddress.getByName("192.168.1.2")));
         });
     }
 
@@ -536,6 +653,59 @@ public class MediaTransportSecurityTest {
 
     private interface CheckedRunnable {
         void run() throws Exception;
+    }
+
+    /**
+     * #613: a short link's one hop. Where it points is read off the redirect and never followed,
+     * and the request carries no cookie and no user agent of TikTok's.
+     */
+    @Test public void aShortLinksLocationIsReadOnceAndNeverFollowed() throws Exception {
+        String full = "https://www.tiktok.com/@some.user/video/7301234567890123456?_t=ZT-8abc&u_code=x";
+        List<FakeConnection> opened = new ArrayList<>();
+        MediaTransport.Client client = publicClient(url -> {
+            FakeConnection connection = new FakeConnection(url, HTTP_MOVED_TEMP, full, new byte[0]);
+            opened.add(connection);
+            return connection;
+        });
+
+        assertEquals(full, client.location("https://vm.tiktok.com/ZMh1a2b3c/", 3000));
+        assertEquals("one request, and the redirect isn't followed", 1, opened.size());
+        FakeConnection hop = opened.get(0);
+        assertEquals("vm.tiktok.com", hop.getURL().getHost());
+        assertFalse(hop.getInstanceFollowRedirects());
+        assertNull("no cookie", hop.getRequestProperty("Cookie"));
+        assertNull("no user agent of TikTok's", hop.getRequestProperty("User-Agent"));
+        assertTrue(hop.getConnectTimeout() > 0 && hop.getConnectTimeout() <= 3000);
+        assertTrue(hop.getReadTimeout() > 0 && hop.getReadTimeout() <= 3000);
+        assertTrue("the hop was released", hop.disconnected);
+
+        // A relative destination is read against the short link's own address.
+        MediaTransport.Client relative = publicClient(url ->
+                new FakeConnection(url, HTTP_MOVED_TEMP, "/@some.user", new byte[0]));
+        assertEquals("https://vm.tiktok.com/@some.user",
+                relative.location("https://vm.tiktok.com/ZMh1a2b3c/", 3000));
+    }
+
+    @Test public void aShortLinkThatLeadsNowhereUsableIsAFailureAfterOneRequest() throws Exception {
+        AtomicInteger opened = new AtomicInteger();
+        MediaTransport.Client answered = publicClient(url -> {
+            opened.incrementAndGet();
+            return new FakeConnection(url, HTTP_OK, null, PNG);
+        });
+        assertThrows(IOException.class, () -> answered.location("https://vm.tiktok.com/ZMh1a2b3c/", 3000));
+        MediaTransport.Client nowhere = publicClient(url -> {
+            opened.incrementAndGet();
+            return new FakeConnection(url, HTTP_MOVED_TEMP, " ", new byte[0]);
+        });
+        assertThrows(IOException.class, () -> nowhere.location("https://vm.tiktok.com/ZMh1a2b3c/", 3000));
+        MediaTransport.Client cleartext = publicClient(url -> {
+            opened.incrementAndGet();
+            return new FakeConnection(url, HTTP_MOVED_TEMP, "http://www.tiktok.com/@some.user", new byte[0]);
+        });
+        assertThrows(IOException.class, () -> cleartext.location("https://vm.tiktok.com/ZMh1a2b3c/", 3000));
+        assertEquals("one request each", 3, opened.get());
+        assertThrows(IOException.class, () -> answered.location("http://vm.tiktok.com/ZMh1a2b3c/", 3000));
+        assertEquals("a cleartext short link isn't opened at all", 3, opened.get());
     }
 
     private static MediaTransport.Client publicClient(ConnectionFactory opener) {

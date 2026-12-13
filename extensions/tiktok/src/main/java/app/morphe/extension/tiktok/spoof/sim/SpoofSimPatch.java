@@ -13,6 +13,8 @@ import app.morphe.extension.tiktok.settings.Settings;
 public class SpoofSimPatch {
     private static boolean isContextNotSet(String fieldSpoofed) {
         if (Utils.getContext() != null) {
+            // With several presets ticked, this start's turn comes before the first read.
+            SimRotation.ensure();
             return false;
         }
 
@@ -53,6 +55,26 @@ public class SpoofSimPatch {
         }
 
         return value;
+    }
+
+    /** TelephonyManager.SIM_STATE_READY. */
+    private static final int SIM_STATE_READY = 5;
+
+    /**
+     * The SIM state TikTok's region request sees (#607). It reads the SIM country and carrier,
+     * which the getters above spoof, only once the phone says a SIM is ready, so on a phone with
+     * no SIM card the preset never reached it. With a usable preset on, the SIM reads as ready
+     * there. Only the region request's own checks come here: TTNet, the security SDK and the
+     * on-device features keep the phone's answer.
+     */
+    public static int getSimState(int value) {
+        if (isContextNotSet("simState")) return value;
+
+        int answer = value != SIM_STATE_READY && Settings.SIM_SPOOF.get()
+                && app.morphe.extension.tiktok.spoof.region.RegionSpoof.validCountry(Settings.SIM_SPOOF_ISO.get())
+                ? SIM_STATE_READY : value;
+        Logger.printDebug(() -> "Region request SIM state read: " + value + ", answered: " + answer);
+        return answer;
     }
 
     public static String getOperator(String value) {

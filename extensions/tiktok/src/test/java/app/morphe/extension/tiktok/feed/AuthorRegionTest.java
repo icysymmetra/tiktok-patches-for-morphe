@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.blockauthor.CurrentVideoAuthor;
+import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
@@ -304,6 +305,121 @@ public class AuthorRegionTest {
             assertEquals("GB", AuthorRegion.shown("GB"));
         } finally {
             Settings.REGION_AS_FLAG.resetToDefault();
+        }
+    }
+
+    /** #547: the flag and its two letters together, so a small country's flag still says where it is. */
+    @Test
+    public void theFlagCanKeepItsTwoLetters() {
+        Settings.SHOW_AUTHOR_REGION.save(true);
+        Settings.REGION_AS_FLAG.save(true);
+        Settings.REGION_FLAG_WITH_CODE.save(true);
+        try {
+            assertArrayEquals(new String[]{null, "🇹🇷 TR"},
+                    AuthorRegion.decoration(playing("both", "ayse", "Ayşe", "tr")));
+            assertEquals("🇪🇪 EE", AuthorRegion.shown("EE"));
+            assertEquals("a code that isn't two letters stays as it is", "419", AuthorRegion.shown("419"));
+            assertEquals("X1", AuthorRegion.shown("X1"));
+            assertNull(AuthorRegion.shown(null));
+
+            // The letters only ever come after a flag: with the flag off it's the code alone, once.
+            Settings.REGION_AS_FLAG.save(false);
+            assertEquals("TR", AuthorRegion.shown("TR"));
+
+            Settings.REGION_AS_FLAG.save(true);
+            Settings.REGION_FLAG_WITH_CODE.save(false);
+            assertEquals("🇹🇷", AuthorRegion.shown("TR"));
+        } finally {
+            Settings.REGION_FLAG_WITH_CODE.resetToDefault();
+            Settings.REGION_AS_FLAG.resetToDefault();
+            Settings.SHOW_AUTHOR_REGION.resetToDefault();
+        }
+    }
+
+    /** #592: Three letters shows the code ISO 3166 gives the same country, wherever the code shows. */
+    @Test
+    public void theCodeCanShowWithThreeLetters() {
+        Settings.SHOW_AUTHOR_REGION.save(true);
+        try {
+            assertEquals("two letters until three are picked", "PG", AuthorRegion.shown("PG"));
+
+            Settings.REGION_CODE_LETTERS.save(AuthorRegion.LETTERS_THREE);
+            assertArrayEquals(new String[]{null, "PNG"},
+                    AuthorRegion.decoration(playing("three", "kila", "Kila", "pg")));
+            assertEquals("USA", AuthorRegion.shown("US"));
+            assertEquals("AUS", AuthorRegion.shown("AU"));
+            assertEquals("NZL", AuthorRegion.shown("NZ"));
+            assertEquals("a code ISO 3166 has no country for stays as it is", "AA", AuthorRegion.shown("AA"));
+            assertEquals("ZZ", AuthorRegion.shown("ZZ"));
+            assertEquals("419", AuthorRegion.shown("419"));
+            assertNull(AuthorRegion.shown(null));
+
+            // The flag alone has no letters to change; with the letters kept after it, they're three.
+            Settings.REGION_AS_FLAG.save(true);
+            assertEquals("🇺🇸", AuthorRegion.shown("US"));
+            Settings.REGION_FLAG_WITH_CODE.save(true);
+            assertEquals("🇺🇸 USA", AuthorRegion.shown("US"));
+
+            Settings.REGION_CODE_LETTERS.save(AuthorRegion.LETTERS_TWO);
+            assertEquals("🇺🇸 US", AuthorRegion.shown("US"));
+        } finally {
+            Settings.REGION_FLAG_WITH_CODE.resetToDefault();
+            Settings.REGION_AS_FLAG.resetToDefault();
+            Settings.REGION_CODE_LETTERS.resetToDefault();
+            Settings.SHOW_AUTHOR_REGION.resetToDefault();
+        }
+    }
+
+    /** #592: a country on Keep two letters for keeps them, written with either code. */
+    @Test
+    public void aCountryOnTheKeepListStaysAtTwoLetters() {
+        Settings.REGION_CODE_LETTERS.save(AuthorRegion.LETTERS_THREE);
+        try {
+            Settings.REGION_CODE_KEEP_TWO.save("fj, PNG");
+            assertEquals("FJ", AuthorRegion.shown("FJ"));
+            assertEquals("PG", AuthorRegion.shown("PG"));
+            assertEquals("AUS", AuthorRegion.shown("AU"));
+
+            // A new list is read again, and spaces separate as well as commas.
+            Settings.REGION_CODE_KEEP_TWO.save("AU NZL");
+            assertEquals("FJI", AuthorRegion.shown("FJ"));
+            assertEquals("AU", AuthorRegion.shown("AU"));
+            assertEquals("NZ", AuthorRegion.shown("NZ"));
+
+            // The list does nothing while two letters are picked.
+            Settings.REGION_CODE_LETTERS.save(AuthorRegion.LETTERS_TWO);
+            assertEquals("FJ", AuthorRegion.shown("FJ"));
+        } finally {
+            Settings.REGION_CODE_KEEP_TWO.resetToDefault();
+            Settings.REGION_CODE_LETTERS.resetToDefault();
+        }
+    }
+
+    /** #592: the keep list's field refuses what isn't a country's two or three letters, and names it. */
+    @Test
+    public void theKeepListRefusesWhatIsntACountryCode() {
+        assertNull(AuthorRegion.keepTwoProblem(""));
+        assertNull(AuthorRegion.keepTwoProblem("FJ, png;\nnz"));
+        assertEquals("F1 isn't a country code. Use two or three letters, like FJ or FJI.",
+                AuthorRegion.keepTwoProblem("FJ, F1"));
+        assertEquals("ZZ isn't a country code. Use two or three letters, like FJ or FJI.",
+                AuthorRegion.keepTwoProblem("ZZ"));
+        assertEquals("Fiji isn't a country code. Use two or three letters, like FJ or FJI.",
+                AuthorRegion.keepTwoProblem("Fiji"));
+    }
+
+    /** #410: an ad's made up region never shows as a country or teaches the comment caches. */
+    @Test
+    public void anAdsFakeRegionShowsNoCountry() {
+        Settings.SHOW_AUTHOR_HANDLE.save(false);
+        Settings.SHOW_AUTHOR_REGION.save(true);
+        try {
+            assertNull(AuthorRegion.decoration(playing("ad", "brand", "Brand", "FAKE-AD")));
+            assertNull(AuthorRegion.seenRegion("brand"));
+            assertNull(AuthorRegion.countryCode("419"));
+            assertEquals("BD", AuthorRegion.countryCode(" bd "));
+        } finally {
+            Settings.SHOW_AUTHOR_REGION.resetToDefault();
         }
     }
 
@@ -1068,6 +1184,88 @@ public class AuthorRegionTest {
             SettingsStatus.authorRegionEnabled = enabled;
             Settings.SHOW_AUTHOR_HANDLE.resetToDefault();
             Settings.SHOW_AUTHOR_REGION.resetToDefault();
+            reset.invoke(null);
+        }
+    }
+
+    /** Stands in for TikTok's creator row component, which hands out the view it fills. */
+    public static final class RowComponent {
+        private final View containerView;
+
+        RowComponent(View containerView) {
+            this.containerView = containerView;
+        }
+
+        public View getContainerView() {
+            return containerView;
+        }
+    }
+
+    /**
+     * #572: TikTok's story viewer shows the feed's creator row over the story, bound to the story
+     * it's on. The player never names a photo story, so the country comes from the row's own bind:
+     * here nothing plays at all, and the row still gets each story's country as it's bound to it.
+     */
+    @Test
+    public void aStoryGetsTheCountryOfTheStoryItsRowIsBoundTo() throws Exception {
+        Method reset = CurrentVideoAuthor.class.getDeclaredMethod("resetForTests");
+        reset.setAccessible(true);
+        reset.invoke(null);
+        Settings.SHOW_AUTHOR_HANDLE.save(true);
+        Settings.SHOW_AUTHOR_REGION.save(true);
+        Settings.REGION_AS_FLAG.save(true);
+        String packageName = null;
+        try (ActivityController<MainActivity> feed = Robolectric.buildActivity(MainActivity.class).setup().visible()) {
+            MainActivity activity = feed.get();
+            packageName = activity.getPackageName();
+            FrameLayout root = new FrameLayout(activity);
+            // The viewer hides the main content, the Home tab with it.
+            View homeTab = new View(activity);
+            homeTab.setId(0x7f0a4b89);
+            homeTab.setSelected(true);
+            homeTab.setVisibility(View.GONE);
+            root.addView(homeTab, new FrameLayout.LayoutParams(60, 40));
+            FrameLayout storyPager = new FrameLayout(activity);
+            storyPager.setId(0x7f0a7001);
+            FrameLayout container = new FrameLayout(activity);
+            LinearLayout row = feedRow("Sam");
+            container.addView(row);
+            storyPager.addView(container);
+            root.addView(storyPager, new FrameLayout.LayoutParams(400, 800));
+            activity.setContentView(root);
+            FeedVisibility.resolveForTests(packageName, "48.1.3:osc", homeTab.getId());
+            FeedVisibility.resolveForTests(packageName, "vp_story_collection", storyPager.getId());
+            Utils.setContext(activity);
+            AuthorRegion.install(activity);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            TextView name = (TextView) row.getChildAt(0);
+            RowComponent component = new RowComponent(container);
+
+            AuthorRegion.onRowBound(component, new Params(new Clip("story1", "samsmith", "Sam", "gb")));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            layOut(root);
+            root.getViewTreeObserver().dispatchOnGlobalLayout();
+            assertEquals("Sam" + AuthorRegion.SEPARATOR + AuthorRegion.flag("GB"), name.getText().toString());
+
+            // The next story is bound to the same row, and TikTok writes the name over it again.
+            name.setText("Sam");
+            AuthorRegion.onRowBound(component, new Params(new Clip("story2", "samsmith", "Sam", "us")));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("Sam" + AuthorRegion.SEPARATOR + AuthorRegion.flag("US"), name.getText().toString());
+
+            // A story with no country leaves the name as TikTok wrote it.
+            AuthorRegion.onRowBound(component, new Params(new Clip("story3", "samsmith", "Sam", null)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("Sam", name.getText().toString());
+        } finally {
+            AuthorRegion.restore();
+            if (packageName != null) {
+                FeedVisibility.resolveForTests(packageName, "48.1.3:osc", 0);
+                FeedVisibility.resolveForTests(packageName, "vp_story_collection", 0);
+            }
+            Settings.SHOW_AUTHOR_HANDLE.resetToDefault();
+            Settings.SHOW_AUTHOR_REGION.resetToDefault();
+            Settings.REGION_AS_FLAG.resetToDefault();
             reset.invoke(null);
         }
     }

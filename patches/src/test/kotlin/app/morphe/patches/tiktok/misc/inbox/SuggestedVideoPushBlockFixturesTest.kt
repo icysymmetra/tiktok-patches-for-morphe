@@ -2,7 +2,7 @@ package app.morphe.patches.tiktok.misc.inbox
 
 import app.morphe.Fixtures
 import app.morphe.takes
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.util.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -29,8 +29,8 @@ private const val PUSH_SERVICE = "Lcom/ss/android/ugc/awemepushlib/interaction/P
 /** Every notification TikTok posts goes through the suggested video filter, on every declared host. */
 class SuggestedVideoPushBlockFixturesTest {
     @Test
-    fun `each declared host posts its 22 notifications through the filter, the push handler among them`() {
-        val expected = mapOf("47.4.3" to 22)
+    fun `each declared host posts its 23 notifications through the filter, the push handler among them`() {
+        val expected = mapOf("48.1.3" to 23)
         assertEquals(Fixtures.declaredVersions().toSet(), expected.keys)
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)

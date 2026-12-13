@@ -9,6 +9,7 @@ import android.preference.PreferenceActivity;
 import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.SettingsContextRule;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -35,6 +36,7 @@ public class LengthLimitsTest {
     }
 
     @After public void tearDown() {
+        PausedProcess.set(false);
         Settings.LIFT_LENGTH_LIMITS.save(false);
         SettingsStatus.lengthLimitsEnabled = false;
     }
@@ -49,6 +51,21 @@ public class LengthLimitsTest {
         assertEquals(LengthLimits.LIFTED, LengthLimits.limit(160));
         assertEquals(LengthLimits.LIFTED, LengthLimits.limit(2200));
         assertEquals("a larger limit than ours stays", 20_000, LengthLimits.limit(20_000));
+    }
+
+    /** #593: TikTok caps a caption at 5 hashtags on some accounts, from a server setting. */
+    @Test public void theHashtagCapLiftsWithTheSwitchAndStaysTikToksOffOrPaused() {
+        assertEquals("off keeps TikTok's cap", 5, LengthLimits.hashtagLimit(5));
+        assertEquals("off keeps TikTok's default", 0, LengthLimits.hashtagLimit(0));
+
+        Settings.LIFT_LENGTH_LIMITS.save(true);
+        assertEquals(LengthLimits.LIFTED, LengthLimits.hashtagLimit(5));
+        assertEquals("the upload failure banner still names TikTok's cap",
+                5, LengthLimits.tiktokHashtagLimit(LengthLimits.LIFTED));
+
+        PausedProcess.set(true);
+        assertEquals("Pause Metra keeps TikTok's cap", 5, LengthLimits.hashtagLimit(5));
+        assertEquals(5, LengthLimits.tiktokHashtagLimit(5));
     }
 
     @Test public void theSwitchIsOnTheCommentsPageOnlyWhenPatched() {

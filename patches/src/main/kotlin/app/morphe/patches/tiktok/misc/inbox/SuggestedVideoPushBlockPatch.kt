@@ -4,10 +4,12 @@
  */
 package app.morphe.patches.tiktok.misc.inbox
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -101,8 +103,7 @@ internal val notificationFilterPatch = bytecodePatch {
         // Only the classes the patcher's type index says call NotificationManager are read. On
         // 47.1.4 a full walk is about 40 million instructions for 22 calls in 66 classes (#54).
         val callers = classesCalling(listOf(NOTIFICATION_MANAGER))
-        val found = mutableListOf<ClassDef>()
-        classDefForEach { if (it.type in callers) found += it }
+        val found = callers.mapNotNull(::classDefByOrNull)
         val targets = notifyingMethods(found)
         if (targets.none { (classDef, _) -> classDef.type == PUSH_HANDLER }) {
             throw PatchException("Notification filter: TikTok's push handler no longer posts a notification.")
@@ -127,7 +128,7 @@ val suggestedVideoPushBlockPatch = bytecodePatch(
 ) {
     category("Inbox")
     dependsOn(settingsPatch, sharedExtensionPatch, notificationFilterPatch)
-    compatibleWith(*AppCompatibilities.tiktokAndPineDrama())
+    compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
         SettingsStatusLoadFingerprint.method.addInstruction(

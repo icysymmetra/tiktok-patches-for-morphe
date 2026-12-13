@@ -37,6 +37,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.tiktok.SignedInUser;
+import app.morphe.extension.tiktok.spoof.region.RegionSpoof;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 
@@ -277,7 +278,7 @@ public final class AutoStreak {
 
     /** The day {@code millis} falls on, in the phone's time zone. */
     static String day(long millis) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = Calendar.getInstance(RegionSpoof.phoneTimeZone());
         calendar.setTimeInMillis(millis);
         return String.format(Locale.US, "%04d-%02d-%02d", calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH));
@@ -285,7 +286,7 @@ public final class AutoStreak {
 
     /** {@code minute} after midnight on the day {@code now} falls on, {@code days} later. */
     static long at(long now, int minute, int days) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = Calendar.getInstance(RegionSpoof.phoneTimeZone());
         calendar.setTimeInMillis(now);
         calendar.add(Calendar.DAY_OF_YEAR, days);
         calendar.set(Calendar.HOUR_OF_DAY, minute / 60);
@@ -295,9 +296,73 @@ public final class AutoStreak {
         return calendar.getTimeInMillis();
     }
 
+    private static final int MINUTES_A_DAY = 24 * 60;
+
+    /** The minute after midnight each day's message is set for, by the day it goes on. */
+    interface Times {
+        int minuteOn(String day);
+    }
+
+    static Times fixed(int minute) {
+        return day -> minute;
+    }
+
+    /**
+     * The times the settings ask for: When to send every day or, with Random time each day on,
+     * a minute from it to Latest time worked out from the day itself, so it stays put all day
+     * and moves the next (#507).
+     */
+    static Times times() {
+        int earliest = Settings.AUTO_STREAK_MINUTE.get();
+        if (!Settings.AUTO_STREAK_RANDOM.get()) return fixed(earliest);
+        int latest = Settings.AUTO_STREAK_LATEST_MINUTE.get();
+        long seed = installSeed();
+        return day -> randomMinute(day, earliest, latest, seed);
+    }
+
+    /**
+     * A minute from {@code earliest} to {@code latest}, both included, always the same for one
+     * day and seed. A {@code latest} before {@code earliest} runs past midnight, so 23:00 to
+     * 02:00 gives that day's late evening or its early morning, one time per calendar day
+     * (rimixyz, PR #510). A window that ends where it starts is just {@code earliest}.
+     */
+    static int randomMinute(String day, int earliest, int latest, long seed) {
+        if (latest == earliest) return earliest;
+        int length = Math.floorMod(latest - earliest, MINUTES_A_DAY) + 1;
+        // SplitMix64's finalizer, so neighboring days don't step through the window evenly.
+        long z = seed + 0x9E3779B97F4A7C15L * day.hashCode();
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        z ^= z >>> 31;
+        return (earliest + (int) Math.floorMod(z, (long) length)) % MINUTES_A_DAY;
+    }
+
+    /**
+     * When TikTok was installed on this phone, so two phones with the same window don't share
+     * each day's time. Zero when it can't be read, which still varies by day.
+     */
+    private static long installSeed() {
+        Context context = Utils.getContext();
+        if (context == null) return 0;
+        try {
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).firstInstallTime;
+        } catch (PackageManager.NameNotFoundException ex) {
+            return 0;
+        }
+    }
+
+    /** The time {@code times} sets for the day {@code now} falls on, {@code days} later. */
+    static long at(long now, Times times, int days) {
+        return at(now, times.minuteOn(day(at(now, 0, days))), days);
+    }
+
     /** Whether today's message still has to go and its time has come. */
     static boolean isDue(State state, long now, int minute) {
-        long today = at(now, minute, 0);
+        return isDue(state, now, fixed(minute));
+    }
+
+    static boolean isDue(State state, long now, Times times) {
+        long today = at(now, times, 0);
         return now >= today - EARLY_MILLIS && counts(state, now, today);
     }
 
@@ -336,7 +401,11 @@ public final class AutoStreak {
      * message is late and tries are left, and otherwise tomorrow's time.
      */
     static long nextAlarm(State state, long now, int minute) {
-        long today = at(now, minute, 0);
+        return nextAlarm(state, now, fixed(minute));
+    }
+
+    static long nextAlarm(State state, long now, Times times) {
+        long today = at(now, times, 0);
         if (counts(state, now, today)) {
             if (now < today - EARLY_MILLIS) return today;
             List<String> handles = recipients();
@@ -344,7 +413,7 @@ public final class AutoStreak {
             if (handles.isEmpty() && runs < TRIES_PER_DAY) return now + RETRY_MILLIS;
             // A run that runs out of time before its first recipient counts no recipient's try,
             // so the day's runs are capped too. That cap still leaves each recipient its own tries.
-            if (runs >= TRIES_PER_DAY * handles.size()) return at(now, minute, 1);
+            if (runs >= TRIES_PER_DAY * handles.size()) return at(now, times, 1);
             for (String handle : handles) {
                 RecipientState record = state.recipient(handle);
                 if (!wasDispatched(state, day(now), handle) && (record == null
@@ -352,7 +421,7 @@ public final class AutoStreak {
                         && record.triesOn(day(now)) < TRIES_PER_DAY))) return now + RETRY_MILLIS;
             }
         }
-        return at(now, minute, 1);
+        return at(now, times, 1);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -370,7 +439,7 @@ public final class AutoStreak {
             try {
                 reconcile(context);
                 if (Settings.AUTO_STREAK.get()
-                        && isDue(state(), now(), Settings.AUTO_STREAK_MINUTE.get())) {
+                        && isDue(state(), now(), times())) {
                     run(context, OPEN_BUDGET_MILLIS, false);
                 }
             } catch (Exception ex) {
@@ -389,7 +458,7 @@ public final class AutoStreak {
                     reconcile(app);
                     return;
                 }
-                if (isDue(state(), now(), Settings.AUTO_STREAK_MINUTE.get())) {
+                if (isDue(state(), now(), times())) {
                     run(app, ALARM_BUDGET_MILLIS, true);
                 } else {
                     reconcile(app);
@@ -512,7 +581,7 @@ public final class AutoStreak {
                 save(state);
             }
         }
-        long next = nextAlarm(state, now(), Settings.AUTO_STREAK_MINUTE.get());
+        long next = nextAlarm(state, now(), times());
         schedule(alarms, context, next);
         Logger.printInfo(() -> "Auto streak: next alarm " + new Date(next));
     }
@@ -596,15 +665,15 @@ public final class AutoStreak {
                 State latest = state();
                 RecipientState record = latest.record(self, handle);
                 if (wasDispatched(latest, today, handle) || today.equals(record.dispatchDay)
-                        || (!manual && at(now(), Settings.AUTO_STREAK_MINUTE.get(), 0)
+                        || (!manual && at(now(), times(), 0)
                         < Math.max(latest.activeSince, record.activeSince))
                         || (fromAlarm && record.triesOn(today) >= TRIES_PER_DAY)) continue;
                 if (SystemClock.elapsedRealtime() + StreakMessenger.settleMillis >= deadline) {
                     failure = Result.NOT_READY;
                     break; // Unvisited recipients keep their own retry allowance.
                 }
-                StreakMessenger.Contact peer = StreakMessenger.findContact(context, self, handle);
-                if (peer == null) {
+                StreakMessenger.Target target = StreakMessenger.resolve(context, self, handle);
+                if (target == null) {
                     recordResult(self, handle, Result.NOT_FOUND, count);
                     if (failure == Result.NONE) failure = Result.NOT_FOUND;
                     continue;
@@ -626,7 +695,7 @@ public final class AutoStreak {
                     SystemClock.sleep(Math.max(0, wait));
                     ready = true;
                 }
-                String conversation = StreakMessenger.conversationId(self, peer.uid);
+                String conversation = target.conversationId;
                 try {
                     long left = deadline - SystemClock.elapsedRealtime() - StreakMessenger.settleMillis;
                     StreakMessenger.deliver(context, conversation, message(),
@@ -634,7 +703,7 @@ public final class AutoStreak {
                             Math.min(StreakMessenger.handOffMillis, left));
                     recordResult(self, handle, Result.DISPATCHED, false);
                     handed = true;
-                    Logger.printInfo(() -> "Auto streak: handed to TikTok for @" + handle);
+                    Logger.printInfo(() -> "Auto streak: handed to TikTok for " + StreakMessenger.labelOf(handle));
                 } catch (Cancelled cancelled) {
                     if (cancelled.result != Result.NONE) {
                         recordResult(self, handle, cancelled.result, count && !cancelled.counted);
@@ -685,7 +754,7 @@ public final class AutoStreak {
         if (!self.equals(current) || !self.equals(state.owner)) throw new Cancelled(Result.OTHER_ACCOUNT);
         if (SystemClock.elapsedRealtime() >= deadline) throw new Cancelled(Result.NOT_READY);
         RecipientState record = state.record(handle);
-        if (!today.equals(day(now())) || (!manual && at(now(), Settings.AUTO_STREAK_MINUTE.get(), 0)
+        if (!today.equals(day(now())) || (!manual && at(now(), times(), 0)
                 < Math.max(state.activeSince, record.activeSince))) throw new Cancelled(Result.NONE);
         RecipientState previous = state.dispatched(today, conversation);
         if (previous != null) {
@@ -807,6 +876,13 @@ public final class AutoStreak {
                     : self == null ? "signed out" : state.owner.equals(self) ? "the one it was set up on"
                     : "a different one"));
             lines.add(String.format(Locale.US, "Time: %02d:%02d", minute / 60, minute % 60));
+            Times times = times();
+            if (Settings.AUTO_STREAK_RANDOM.get()) {
+                int latest = Settings.AUTO_STREAK_LATEST_MINUTE.get();
+                int today = times.minuteOn(day(now));
+                lines.add(String.format(Locale.US, "Random until: %02d:%02d, today's time %02d:%02d",
+                        latest / 60, latest % 60, today / 60, today % 60));
+            }
             lines.add("Last dispatch reserved: " + (state.sentDay.isEmpty() ? "never" : state.sentDay));
             lines.add("Last try: " + state.result.name()
                     + (state.resultAt == 0 ? "" : " at " + stamp(state.resultAt)));
@@ -819,7 +895,7 @@ public final class AutoStreak {
                         + ", dispatch reserved today=" + day(now).equals(record.dispatchDay)));
             }
             lines.add("Delivery: not confirmed by the quick-reply dispatch");
-            if (on) lines.add("Next alarm: " + stamp(nextAlarm(state, now, minute)));
+            if (on) lines.add("Next alarm: " + stamp(nextAlarm(state, now, times)));
             AlarmManager alarms = (AlarmManager) Utils.getContext().getSystemService(Context.ALARM_SERVICE);
             if (alarms != null) {
                 lines.add("Exact alarms: " + (exactAllowed(alarms) ? "allowed" : "refused, so an alarm can come late"));
@@ -836,7 +912,7 @@ public final class AutoStreak {
     // What the rows say.
 
     static String time(Context context, long millis) {
-        return DateFormat.getTimeFormat(context).format(new Date(millis));
+        return RegionSpoof.phoneClock(DateFormat.getTimeFormat(context)).format(new Date(millis));
     }
 
     private static String attemptLine(Context context, Result result) {
@@ -877,8 +953,7 @@ public final class AutoStreak {
         }
         State state = state();
         long now = now();
-        int minute = Settings.AUTO_STREAK_MINUTE.get();
-        long next = nextAlarm(state, now, minute);
+        long next = nextAlarm(state, now, times());
         String today = day(now);
         boolean triedToday = today.equals(day(state.resultAt)) && state.resultAt > 0;
         String summary = dispatchSummary(context, state, today);
@@ -900,7 +975,7 @@ public final class AutoStreak {
         Set<String> uncertain = new HashSet<>();
         for (String handle : recipients()) {
             RecipientState record = state.recipient(handle);
-            String identity = record == null || record.conversation.isEmpty() ? "@" + handle : record.conversation;
+            String identity = record == null || record.conversation.isEmpty() ? StreakMessenger.labelOf(handle) : record.conversation;
             boolean reserved = wasDispatched(state, today, handle)
                     || (record != null && today.equals(record.dispatchDay));
             chats.put(identity, reserved || Boolean.TRUE.equals(chats.get(identity)));
@@ -912,7 +987,16 @@ public final class AutoStreak {
     }
 
     private static String problem(Context context, Result result) {
-        return problem(context, result, nextAlarm(state(), now(), Settings.AUTO_STREAK_MINUTE.get()));
+        return problem(context, result, nextAlarm(state(), now(), times()));
+    }
+
+    private static String notFound(Context context, String key) {
+        if (StreakMessenger.isGroupKey(key)) {
+            return L10n.f(context, "No group chat named %1$s turned up on this account. "
+                    + "Open your Inbox once so TikTok loads it, then try again.", StreakMessenger.labelOf(key));
+        }
+        return L10n.f(context, "No chat with @%1$s turned up on this account. "
+                + "Open your chat with them once, then try again.", key);
     }
 
     static String problem(Context context, Result result, long next) {
@@ -929,8 +1013,7 @@ public final class AutoStreak {
             case NO_RECIPIENT:
                 return L10n.t(context, "Enter who to message below to start.");
             case NOT_FOUND:
-                return L10n.f(context, "No chat with @%1$s turned up on this account. "
-                        + "Open your chat with them once, then try again.", handle);
+                return notFound(context, handle);
             case SIGNED_OUT:
                 return L10n.f(context, "Nobody was signed in to TikTok. Sign in, and it tries again at %1$s.",
                         time(context, next));
@@ -953,7 +1036,7 @@ public final class AutoStreak {
      * found. The row is drawn again on every scroll, and the lookup opens a database.
      */
     private static String noteKey;
-    private static List<StreakMessenger.Contact> notePeers;
+    private static List<StreakMessenger.Target> notePeers;
     private static boolean noteMiss;
     private static long noteAt;
     /** How long a lookup that found nobody is kept, so a chat opened since turns up. */
@@ -971,7 +1054,7 @@ public final class AutoStreak {
             notePeers = new ArrayList<>();
             noteMiss = false;
             for (String handle : handles) {
-                StreakMessenger.Contact peer = StreakMessenger.findContact(context, self, handle);
+                StreakMessenger.Target peer = StreakMessenger.resolve(context, self, handle);
                 notePeers.add(peer);
                 noteMiss |= peer == null;
             }
@@ -981,12 +1064,11 @@ public final class AutoStreak {
         List<String> notes = new ArrayList<>();
         for (int index = 0; index < handles.size(); index++) {
             String handle = handles.get(index);
-            StreakMessenger.Contact peer = notePeers.get(index);
+            StreakMessenger.Target peer = notePeers.get(index);
             if (peer == null) {
-                notes.add(L10n.f(context, "No chat with @%1$s turned up on this account. "
-                        + "Open your chat with them once, then try again.", handle));
+                notes.add(notFound(context, handle));
             } else {
-                String name = peer.name == null || peer.name.isEmpty() ? "@" + handle : peer.name;
+                String name = peer.name == null || peer.name.isEmpty() ? StreakMessenger.labelOf(handle) : peer.name;
                 notes.add(L10n.f(context, "Found %1$s in your chats.", name));
             }
         }

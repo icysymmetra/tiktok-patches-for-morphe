@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.wellbeing.FeedLock;
@@ -34,6 +35,11 @@ import app.morphe.extension.tiktok.wellbeing.FeedLock;
  * <p>Only a plain start from the launcher changes. A notification, a link or a shortcut keeps the
  * tab it asked for, and an activity Android restores keeps the tab it was on. Inbox also needs a
  * signed-in account, since TikTok sends a start there without one to its login screen.
+ *
+ * <p>Back follows the same tab (#360). TikTok's own Back from any tab but Home goes to For You,
+ * so a Back from another tab goes to the tab the app opens on instead ({@link #backTab}), and a
+ * Back on that tab puts the app in the background ({@link #leaveOnBack}), the way Back leaves any
+ * other app's first screen. A start page on one of Home's feeds keeps TikTok's own Back.
  */
 public final class StartPage {
     static final String FAMILY = "start page";
@@ -47,6 +53,7 @@ public final class StartPage {
     public static final String FOR_YOU = "for_you";
     public static final String FOLLOWING = "following";
     public static final String FRIENDS = "friends";
+    public static final String DISCOVER = "discover";
     public static final String INBOX = "inbox";
     public static final String PROFILE = "profile";
 
@@ -54,6 +61,8 @@ public final class StartPage {
     static final String HOME_TAG = "HOME";
     static final String FRIENDS_TAB_TAG = "FRIENDS_TAB";
     static final String FRIENDS_FEED_TAG = "FRIENDS_FEED";
+    /** The Discover bottom tab some regions get in place of Friends (DiscoverCompassTabProtocol). */
+    static final String DISCOVER_TAG = "DISCOVER";
     static final String INBOX_TAG = "NOTIFICATION";
     static final String PROFILE_TAG = "USER";
 
@@ -92,16 +101,22 @@ public final class StartPage {
             if (FeedLock.isVideoLink(intent)) FeedLock.noteLinkEntry();
             String choice = Settings.START_PAGE.get();
             boolean locking = FeedLock.isOn();
-            if (TIKTOK.equals(choice) && !(locking && HOME_TAG.equals(tag))) return tag;
+            // Home turned into a search button (#338) has no feed to open on either.
+            boolean searchHome = SearchInsteadOfHome.isOn();
+            if (TIKTOK.equals(choice) && !((locking || searchHome) && HOME_TAG.equals(tag))) return tag;
             if (!isLauncherStart(intent)) return tag;
             String target = TIKTOK.equals(choice) ? null : tagFor(choice);
             // With the feed lock on, a start that would land on a feed, or on a tab this phone
             // can't show, lands on Inbox, or on Profile for a phone with no Inbox to open, so the
-            // app doesn't open on a blank feed.
-            if (locking && (target == null || landsOnFeed(target))) {
+            // app doesn't open on a blank feed. With Home a search button, a start that would land
+            // on one of Home's feeds goes the same way, so no feed plays behind a tab that reads
+            // Search. A Friends bottom tab is a tab of its own and stays.
+            String landing = target == null ? tag : target;
+            if ((locking && (target == null || landsOnFeed(target)))
+                    || (searchHome && (HOME_TAG.equals(landing) || FRIENDS_FEED_TAG.equals(landing)))) {
                 choice = tagFor(INBOX) != null ? INBOX : PROFILE;
                 target = tagFor(choice);
-                HookStatus.bound(FAMILY, "feed lock start");
+                HookStatus.bound(FAMILY, locking ? "feed lock start" : "search home start");
             }
             if (target == null) return tag;
             String top = topTagFor(choice);
@@ -109,6 +124,9 @@ public final class StartPage {
                 startTopTab = top;
                 startedAt = SystemClock.elapsedRealtime();
             }
+            // TikTok still builds Home first and switches after it; the start screen stays up over
+            // it so For You doesn't show on the way to a bottom tab of its own (#360).
+            if (!HOME_TAG.equals(target) && !FRIENDS_FEED_TAG.equals(target)) StartCover.show(activity, target);
             HookStatus.bound(FAMILY, "opened on " + choice);
             return target;
         } catch (Throwable failure) {
@@ -160,10 +178,75 @@ public final class StartPage {
         return top != null && SystemClock.elapsedRealtime() - startedAt <= TOP_TAB_WINDOW_MS ? top : null;
     }
 
+    /** The tab the Back being handled started on, as TikTok's back handler named it. */
+    private static String backFrom;
+
+    /**
+     * Notes the tab a Back starts on: the tag TikTok's back handler reads off its tab manager, or
+     * an empty one when it couldn't tell.
+     */
+    public static void backPressedOn(String tag) {
+        backFrom = tag;
+    }
+
+    /**
+     * Whether TikTok's back handler stops here, given its own answer (non-zero when it is closing a
+     * guide). A Back on the tab the app opens on puts the app in the background and answers yes,
+     * so TikTok goes no further; any other Back keeps TikTok's answer. With Exit with one Back on
+     * (#489), Home counts as that tab when the app opens on a feed.
+     */
+    public static int leaveOnBack(int handled) {
+        if (handled != 0) return handled;
+        try {
+            String start = backStartTag();
+            if (start == null && BackExit.isOn()) start = HOME_TAG;
+            if (start == null || !start.equals(backFrom)) return handled;
+            Activity activity = Utils.getActivity();
+            if (activity == null || activity.isFinishing() || !activity.moveTaskToBack(true)) return handled;
+            HookStatus.bound(FAMILY, "back left from " + start);
+            return 1;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Start page failed; Back goes where TikTok sends it", failure);
+            return handled;
+        }
+    }
+
+    /**
+     * The tab a Back from another tab goes to, given the one TikTok's back handler names (Home):
+     * the tab the app opens on, unless that is one of Home's feeds.
+     */
+    public static String backTab(String tag) {
+        try {
+            String start = backStartTag();
+            if (start == null || start.equals(backFrom)) return tag;
+            HookStatus.bound(FAMILY, "back to " + start);
+            return start;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Start page failed; Back goes where TikTok sends it", failure);
+            return tag;
+        }
+    }
+
+    /**
+     * The bottom tab a start from the icon opens on, worked out the way {@link #coldStartTag} does
+     * it, or nothing when that start opens on Home or a feed across its top.
+     */
+    static String backStartTag() {
+        String choice = Settings.START_PAGE.get();
+        String target = TIKTOK.equals(choice) ? null : tagFor(choice);
+        String landing = target == null ? HOME_TAG : target;
+        if ((FeedLock.isOn() && landsOnFeed(landing))
+                || (SearchInsteadOfHome.isOn() && (HOME_TAG.equals(landing) || FRIENDS_FEED_TAG.equals(landing)))) {
+            landing = tagFor(INBOX) != null ? INBOX_TAG : PROFILE_TAG;
+        }
+        return HOME_TAG.equals(landing) || FRIENDS_FEED_TAG.equals(landing) ? null : landing;
+    }
+
     /** Forgets the last start's top tab, for tests. */
     static void resetForTests() {
         startTopTab = null;
         startedAt = 0;
+        backFrom = null;
         signedInForTests = null;
         classes = Class::forName;
     }
@@ -232,6 +315,14 @@ public final class StartPage {
                     Settings.BOTTOM_NAVIGATION_OBSERVED_TABS.get()).contains(BottomNavigationTabOptions.FRIENDS);
             if (bottom) return bottomTabShown(BottomNavigationTabOptions.FRIENDS) ? FRIENDS_TAB_TAG : null;
             return topTabShown(NavigationTabOptions.FRIENDS) ? FRIENDS_FEED_TAG : null;
+        }
+        if (DISCOVER.equals(choice)) {
+            // Only a bar that has shown a Discover tab gets it (#338); Hushfeed keeps such a tab
+            // under its raw tag, so the Bottom tabs page can still hide it.
+            String key = BottomNavigationTabOptions.normalizeRuntimeTag(DISCOVER_TAG);
+            boolean seen = BottomNavigationTabOptions.parseObservedKeys(
+                    Settings.BOTTOM_NAVIGATION_OBSERVED_TABS.get()).contains(key);
+            return seen && bottomTabShown(key) ? DISCOVER_TAG : null;
         }
         return null;
     }

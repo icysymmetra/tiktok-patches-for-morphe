@@ -1,6 +1,6 @@
 package app.morphe.patches.tiktok.interaction.searchsuggestions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -23,8 +23,8 @@ import org.junit.Test
 class SearchSuggestionsNativeHooksTest {
     @Test
     fun `both native first-screen branches pass their actual result through the hook`() {
-        val method = method("LX/0OiL;", "LIZ", emptyList(), "Z", 3, true, """
-            sget v2, LX/0OiL;->LIZIZ:I
+        val method = method("LX/1GkT;", "LIZ", emptyList(), "Z", 3, true, """
+            sget v2, LX/1GkT;->LIZIZ:I
             const/4 v1, 0x1
             if-eq v2, v1, :result
             const/4 v0, 0x2
@@ -50,11 +50,11 @@ class SearchSuggestionsNativeHooksTest {
 
     @Test
     fun `initial parameter hook receives the original key and object without losing native work`() {
-        val method = method("LX/0Bav;", "LIZ", listOf("Ljava/lang/String;"), "Ljava/lang/Object;", 3, true, """
-            invoke-static {}, LX/0BYX;->LJ()LX/0BYX;
+        val method = method("LX/0EXM;", "LIZ", listOf("Ljava/lang/String;"), "Ljava/lang/Object;", 3, true, """
+            invoke-static {}, LX/07KU;->LJ()LX/07KU;
             move-result-object v1
             const/4 v0, 0x0
-            invoke-virtual {v1, p0, v0}, LX/0BYX;->LJIIJJI(Ljava/lang/String;Z)Ljava/lang/Object;
+            invoke-virtual {v1, p0, v0}, LX/07KU;->LJIIJJI(Ljava/lang/String;Z)Ljava/lang/Object;
             move-result-object v0
             return-object v0
         """)
@@ -76,6 +76,52 @@ class SearchSuggestionsNativeHooksTest {
         }
     }
 
+    /**
+     * Issue #610: the search page's address reaches the extension on both of the reader's
+     * returns (the cached one and the freshly read one), and the reader returns what the
+     * extension hands back, with the native read still done once.
+     */
+    @Test
+    fun `search page address passes through the Popular LIVE note on every return`() {
+        val method = method("LX/0DqQ;", "LIZ", emptyList(), "Ljava/lang/String;", 3, true, """
+            sget v2, LX/0DqQ;->LIZIZ:I
+            const/4 v1, 0x1
+            if-eq v2, v1, :cached
+            invoke-static {}, LX/07KU;->LJ()LX/07KU;
+            move-result-object v1
+            const-string v2, "search_intermediate_schema"
+            const/4 v0, 0x0
+            invoke-virtual {v1, v2, v0}, LX/07KU;->LJIIJJI(Ljava/lang/String;Z)Ljava/lang/Object;
+            move-result-object v0
+            return-object v0
+            :cached
+            invoke-static {}, LX/07KU;->LJ()LX/07KU;
+            move-result-object v1
+            const-string v2, "search_intermediate_schema"
+            const/4 v0, 0x0
+            invoke-virtual {v1, v2, v0}, LX/07KU;->LJIIJJI(Ljava/lang/String;Z)Ljava/lang/Object;
+            move-result-object v0
+            return-object v0
+        """)
+        method.hookMiddlePageSchema()
+        for (cached in 0..1) for (address in listOf(null, "", "aweme://lynxview/?ab_params=show_popular_live")) {
+            for (override in listOf(false, true)) {
+                val replacement = "aweme://lynxview/?ab_params=replaced"
+                var hookCalls = 0
+                val result = run(method, cacheSetting = cached, nativeValue = address,
+                    initial = mapOf(2 to MIDDLE_PAGE_SCHEMA_KEY)) { name, args ->
+                    assertEquals("noteMiddlePageSchema", name)
+                    assertEquals(listOf(address), args)
+                    hookCalls++
+                    if (override) replacement else args.single()
+                }
+                assertEquals(if (override) replacement else address, result)
+                assertEquals("the address skipped the note or met it twice", 1, hookCalls)
+            }
+        }
+        assertEquals(3, method.implementation!!.registerCount)
+    }
+
     @Test
     fun `reentry filters the returned integer before the native payload write`() {
         // Exact 46.2.3 GS boundary registers, including the 21-register native frame.
@@ -84,11 +130,11 @@ class SearchSuggestionsNativeHooksTest {
             "Lcom/ss/android/ugc/aweme/search/middle/DynamicSingleIntermediateFragmentNew;", "GS",
             listOf("Lcom/ss/android/ugc/aweme/search/middle/SearchStartViewModel;", "Ljava/lang/Boolean;"),
             "V", 21, false, """
-                invoke-static {}, LX/0BZD;->LJIIIZ()LX/0BZD;
+                invoke-static {}, LX/0Da7;->LJIIIZ()LX/0Da7;
                 move-result-object v8
                 const/16 v0, 0x7c00
                 const-string v1, "show_suggest_search_words"
-                invoke-virtual {v8, v0, v13, v1, v5}, LX/0BZD;->LJIIJJI(IILjava/lang/String;Z)I
+                invoke-virtual {v8, v0, v13, v1, v5}, LX/0Da7;->LJIIJJI(IILjava/lang/String;Z)I
                 move-result v0
                 invoke-virtual {v2, v1, v0}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
                 const-string v1, "is_lynx_request_suggest"
@@ -168,10 +214,11 @@ class SearchSuggestionsNativeHooksTest {
                     }
                     val args = indices.map { registers[it] }
                     pending = when (target.definingClass) {
-                        "Lapp/morphe/extension/tiktok/search/SearchSuggestions;" -> filter(target.name, args)
-                        "LX/0BYX;", "LX/0BZD;" -> if (target.name == "LJIIJJI") {
+                        "Lapp/morphe/extension/tiktok/search/SearchSuggestions;",
+                        "Lapp/morphe/extension/tiktok/search/SearchPopularLive;" -> filter(target.name, args)
+                        "LX/07KU;", "LX/0Da7;" -> if (target.name == "LJIIJJI") {
                             assertEquals(1, ++nativeReads)
-                            assertEquals(if (target.definingClass == "LX/0BYX;") initial[2]
+                            assertEquals(if (target.definingClass == "LX/07KU;") initial[2]
                                 else "show_suggest_search_words", args[args.size - 2])
                             nativeValue
                         } else Any()

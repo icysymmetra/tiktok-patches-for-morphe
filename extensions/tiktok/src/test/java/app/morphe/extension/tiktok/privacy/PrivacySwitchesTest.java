@@ -39,8 +39,10 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.EarlyApplication;
 import app.morphe.extension.shared.settings.PausedProcess;
+import app.morphe.extension.tiktok.follow.VerifyTraffic;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 
 import org.junit.After;
@@ -255,6 +257,21 @@ public class PrivacySwitchesTest {
         Location answered = LocationGovernor.interceptGetLastKnownLocation(manager, LocationManager.GPS_PROVIDER);
         assertNotNull(answered);
         assertEquals(51.5, answered.getLatitude(), 0.0001);
+    }
+
+    /** Issue #379: location-v6.tiktokv.us was still asked with Block location on. */
+    @Test public void locationApiGoesToThePhoneWhileTheSwitchIsOn() {
+        String host = "https://location.tiktokv.com";
+
+        Settings.BLOCK_LOCATION.save(true);
+        String blocked = LocationGovernor.locationApiUrl(host);
+        assertEquals("https://localhost/", blocked);
+        // The backend caller turns the host into its v6 URL; the phone's own name has nothing to swap.
+        assertEquals("https://localhost/", blocked.replace(".com", ".v6.com"));
+
+        Settings.BLOCK_LOCATION.save(false);
+        assertEquals(host, LocationGovernor.locationApiUrl(host));
+        assertNull(LocationGovernor.locationApiUrl(null));
     }
 
     @Test public void clipboardReadsAreEmptyWhileTheSwitchIsOn() {
@@ -563,6 +580,49 @@ public class PrivacySwitchesTest {
                 SensorManager.SENSOR_DELAY_NORMAL));
     }
 
+    /**
+     * #612: while TikTok's puzzle check is open, the motion sensors go through, since a puzzle
+     * that reads none comes back however often it's solved. Before it opens, once it closes, and
+     * two minutes on from a puzzle that never said it closed, the switch refuses them again.
+     */
+    @Test public void aPuzzleCheckGetsTheMotionSensorsWhileItIsOpen() {
+        SensorManager manager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        Sensor rotation = ShadowSensor.newInstance(Sensor.TYPE_ROTATION_VECTOR);
+        SensorEventListener listener = new SensorEventListener() {
+            @Override public void onSensorChanged(SensorEvent event) {}
+            @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+        };
+        VerifyTraffic.resetForTests();
+        Settings.BLOCK_MOTION_SENSORS.save(true);
+        try {
+            assertFalse(ResourceBatteryGovernor.interceptSensorRegistration(manager, listener, rotation,
+                    SensorManager.SENSOR_DELAY_GAME, (android.os.Handler) null));
+            assertTrue(VerifyTraffic.reportLines().isEmpty());
+
+            ResourceBatteryGovernor.puzzleSensorsNext();
+            assertTrue(ResourceBatteryGovernor.interceptSensorRegistration(manager, listener, rotation,
+                    SensorManager.SENSOR_DELAY_GAME, (android.os.Handler) null));
+            assertTrue(ResourceBatteryGovernor.interceptSensorRegistration(manager, listener, rotation,
+                    SensorManager.SENSOR_DELAY_GAME));
+            assertEquals(java.util.Collections.singletonList(
+                            "puzzle check, let through: Block motion sensors let motion sensors through while the puzzle was open"),
+                    VerifyTraffic.reportLines());
+
+            ResourceBatteryGovernor.puzzleSensorsDone();
+            assertFalse("closed", ResourceBatteryGovernor.interceptSensorRegistration(manager, listener, rotation,
+                    SensorManager.SENSOR_DELAY_GAME));
+
+            ResourceBatteryGovernor.puzzleSensorsNext();
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(
+                    java.time.Duration.ofMillis(ResourceBatteryGovernor.PUZZLE_WINDOW_MS));
+            assertFalse("a puzzle that never said it closed", ResourceBatteryGovernor.interceptSensorRegistration(
+                    manager, listener, rotation, SensorManager.SENSOR_DELAY_GAME));
+        } finally {
+            ResourceBatteryGovernor.puzzleSensorsDone();
+            VerifyTraffic.resetForTests();
+        }
+    }
+
     @Test public void theBenchmarkSwitchDisablesItsServiceAndOffOrPausePutsItBack() throws Exception {
         SettingsStatus.resourceGovernorEnabled = true;
         PackageManager packages = context.getPackageManager();
@@ -653,6 +713,91 @@ public class PrivacySwitchesTest {
             PausedProcess.set(false);
         }
         assertTrue("the next video after the pause is held back again", WatchHistoryRecording.shouldSkip());
+    }
+
+    @Test public void theDiagnosticReportSaysWhatHappenedToEachViewReport() {
+        WatchHistoryRecording.resetForTests();
+        SettingsStatus.watchHistoryEnabled = true;
+        assertFalse("no batch size line before a report read one",
+                WatchHistoryRecording.Report.INSTANCE.lines().toString().contains("TikTok sends"));
+        WatchHistoryRecording.noteBatchSize(1);
+        assertTrue(WatchHistoryRecording.Report.INSTANCE.lines().contains("TikTok sends each report on its own"));
+        for (int i = 0; i < 3; i++) {
+            WatchHistoryRecording.noteReport();
+            WatchHistoryRecording.noteBatchSize(2);
+        }
+        WatchHistoryRecording.noteSentAlone();
+        WatchHistoryRecording.noteHeldByTikTok();
+        // An empty list after each queued video sends nothing, and the main thread hands a full
+        // one to a worker without sending it: only the send that went out counts.
+        WatchHistoryRecording.noteBatch(List.of());
+        WatchHistoryRecording.noteBatch(List.of("first", "second"));
+        WatchHistoryRecording.noteBatch(List.of("first", "second"));
+        WatchHistoryRecording.noteBatchSent();
+        WatchHistoryRecording.noteBatch(List.of("third"));
+        WatchHistoryRecording.noteBatchFailed(new java.io.IOException(
+                "timed out on /aweme/v1/aweme/stats/?device_id=1234&iid=5678\nat a stack line"));
+        assertEquals(List.of(
+                "Keep videos out of Watch history: off",
+                "View reports since TikTok started: 3",
+                "TikTok sends For You's reports 2 at a time",
+                "Sent one at a time: 1",
+                "Sent together: 2 in 1 send",
+                "Dropped by TikTok's own request limit: 1",
+                "Held back by the switch: 0",
+                "Sends that failed: 1",
+                "Last failure: IOException: timed out on /aweme/v1/aweme/stats/"),
+                WatchHistoryRecording.Report.INSTANCE.lines());
+
+        Settings.STOP_WATCH_HISTORY.save(true);
+        assertTrue(WatchHistoryRecording.shouldSkip());
+        assertTrue(WatchHistoryRecording.shouldSkip());
+        List<String> on = WatchHistoryRecording.Report.INSTANCE.lines();
+        assertEquals("Keep videos out of Watch history: on", on.get(0));
+        assertTrue(on.toString(), on.contains("Held back by the switch: 2"));
+        PausedProcess.set(true);
+        try {
+            assertEquals("Metra is paused, so TikTok sends every view report",
+                    WatchHistoryRecording.Report.INSTANCE.lines().get(1));
+        } finally {
+            PausedProcess.set(false);
+        }
+        WatchHistoryRecording.resetForTests();
+    }
+
+    @Test public void theBatchWaitCountsAFailureAndThrowsItOnToTikTok() throws Exception {
+        WatchHistoryRecording.resetForTests();
+        try {
+            java.util.concurrent.FutureTask<Object> answered = new java.util.concurrent.FutureTask<>(() -> "ok");
+            answered.run();
+            assertEquals("ok", WatchHistoryRecording.awaitBatch(answered));
+            assertTrue(WatchHistoryRecording.Report.INSTANCE.lines().contains("Sends that failed: 0"));
+
+            java.io.IOException timeout = new java.io.IOException("timed out on /aweme/v1/aweme/stats/?iid=5678");
+            java.util.concurrent.FutureTask<Object> failed = new java.util.concurrent.FutureTask<>(() -> { throw timeout; });
+            failed.run();
+            java.util.concurrent.ExecutionException thrown = null;
+            try {
+                WatchHistoryRecording.awaitBatch(failed);
+            } catch (java.util.concurrent.ExecutionException error) {
+                thrown = error;
+            }
+            assertNotNull("TikTok's own catch still gets the failure", thrown);
+            assertSame(timeout, thrown.getCause());
+            List<String> lines = WatchHistoryRecording.Report.INSTANCE.lines();
+            assertTrue(lines.toString(), lines.contains("Sends that failed: 1"));
+            assertTrue("the request's own error is named, not the wrapper",
+                    lines.contains("Last failure: IOException: timed out on /aweme/v1/aweme/stats/"));
+        } finally {
+            WatchHistoryRecording.resetForTests();
+        }
+    }
+
+    @Test public void aFailedSendKeepsOnlyTheStartOfItsMessage() {
+        assertEquals("unknown", WatchHistoryRecording.describe(null));
+        assertEquals("IllegalStateException", WatchHistoryRecording.describe(new IllegalStateException()));
+        String kept = WatchHistoryRecording.describe(new RuntimeException("x".repeat(500)));
+        assertEquals("RuntimeException: " + "x".repeat(WatchHistoryRecording.MAX_FAILURE) + "...", kept);
     }
 
     @Test public void theWatchHistorySwitchAloneOpensThePrivacyPageUnderTracking() {
@@ -859,28 +1004,26 @@ public class PrivacySwitchesTest {
         try (var owner = Robolectric.buildActivity(Activity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
-            TikTokPreferenceFragment privacy = open(activity, "PRIVACY");
+            SettingsMenuPreference privacy = open(activity, "PRIVACY");
             List<String> keys = keysOn(privacy);
             List<String> expected = List.of(Settings.DISABLE_ANALYTICS.key, Settings.GHOST_MODE.key,
                     Settings.STOP_SEARCH_HISTORY.key, Settings.BLOCK_CONTACT_LIST.key, Settings.BLOCK_INSTALLED_APPS.key,
                     Settings.BLOCK_LOCATION.key, Settings.BLOCK_CLIPBOARD_READS.key, Settings.HIDE_VPN.key,
                     Settings.BLOCK_ADVERTISING_ID.key, Settings.BLOCK_MOTION_SENSORS.key, Settings.STOP_BENCHMARK_RUNS.key,
                     Settings.CAMERA_MIC_INDICATOR.key, Settings.BLOCK_WEBVIEW_JS_INTERFACES.key);
-            assertEquals("the Privacy page lists tracking, then device access, then links",
+            assertEquals("the Privacy category lists tracking, then device access, then links",
                     expected, keys.stream().filter(expected::contains).toList());
             assertNotNull("Tracking heading", privacy.findPreference(Settings.GHOST_MODE.key));
 
-            TikTokPreferenceFragment behavior = open(activity, "BEHAVIOR");
-            assertEquals("Metra merges the same privacy controls into App behavior",
-                    expected, keysOn(behavior).stream().filter(expected::contains).toList());
-            assertNotNull(behavior.findPreference(Settings.GHOST_MODE.key));
-            assertNotNull(behavior.findPreference(Settings.DISABLE_ANALYTICS.key));
+            SettingsMenuPreference behavior = open(activity, "BEHAVIOR");
+            assertNull("Ghost mode has moved off App behavior", behavior.findPreference(Settings.GHOST_MODE.key));
+            assertNull(behavior.findPreference(Settings.DISABLE_ANALYTICS.key));
             assertNotNull("the layout rows are still App behavior's",
                     behavior.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key));
         }
     }
 
-    private static TikTokPreferenceFragment open(Activity activity, String section) {
+    private static SettingsMenuPreference open(Activity activity, String section) {
         TikTokPreferenceFragment fragment = new TikTokPreferenceFragment();
         Bundle arguments = new Bundle();
         arguments.putString("morphe_settings_section", section);
@@ -888,14 +1031,18 @@ public class PrivacySwitchesTest {
         activity.getFragmentManager().beginTransaction().replace(android.R.id.content, fragment).commit();
         activity.getFragmentManager().executePendingTransactions();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        return fragment;
+        SettingsMenuPreference group = (SettingsMenuPreference) fragment.findPreference(
+                "section_" + section.toLowerCase(java.util.Locale.ROOT));
+        assertNotNull("the main list has no " + section + " category", group);
+        assertTrue("the requested category stayed collapsed", group.isExpanded());
+        assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
+        return group;
     }
 
-    private static List<String> keysOn(TikTokPreferenceFragment fragment) {
-        var screen = fragment.getPreferenceScreen();
+    private static List<String> keysOn(SettingsMenuPreference group) {
         java.util.ArrayList<String> keys = new java.util.ArrayList<>();
-        for (int index = 0; index < screen.getPreferenceCount(); index++) {
-            String key = screen.getPreference(index).getKey();
+        for (int index = 0; index < group.getPreferenceCount(); index++) {
+            String key = group.getPreference(index).getKey();
             if (key != null) keys.add(key);
         }
         return keys;

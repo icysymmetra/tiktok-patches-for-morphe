@@ -111,16 +111,84 @@ final class StreakMessenger {
         return text.substring(0, end);
     }
 
-    /** Each comma or line-separated entry names one chat; case variants are the same handle. */
+    /**
+     * Starts the key of a group chat. A handle never holds a colon, so no handle can be taken
+     * for a group.
+     */
+    static final String GROUP_PREFIX = "group:";
+
+    /**
+     * What one entry names. A username, with or without its @ or as a profile link, gives the
+     * lowercase handle. Anything else (spaces, emoji, punctuation a handle can't hold) is a
+     * group chat's name and gives {@link #GROUP_PREFIX} and the name as {@link GroupChats#normalize}
+     * compares it. Cutting such an entry down to the handle characters at its front, as this used
+     * to, turned "Squad 🔥" into "squad" and "🔥" into nothing, so the message went nowhere.
+     */
+    static String keyOf(String entry) {
+        if (entry == null) return "";
+        String text = entry.trim();
+        if (text.isEmpty()) return "";
+        if (text.regionMatches(true, 0, "http", 0, 4)) return handleOf(text).toLowerCase(Locale.ROOT);
+        String bare = text.startsWith("@") ? text.substring(1) : text;
+        boolean handle = !bare.isEmpty();
+        for (int index = 0; handle && index < bare.length(); index++) {
+            char c = bare.charAt(index);
+            handle = (c < 128 && Character.isLetterOrDigit(c)) || c == '.' || c == '_';
+        }
+        if (handle) return bare.toLowerCase(Locale.ROOT);
+        String name = GroupChats.normalize(text);
+        return name.isEmpty() ? "" : GROUP_PREFIX + name;
+    }
+
+    static boolean isGroupKey(String key) {
+        return key.startsWith(GROUP_PREFIX);
+    }
+
+    /** How a key reads in a message: "@handle", or the group's name. */
+    static String labelOf(String key) {
+        return isGroupKey(key) ? key.substring(GROUP_PREFIX.length()) : "@" + key;
+    }
+
+    /** Each comma or line-separated entry names one chat; case variants are the same chat. */
     static List<String> handlesOf(String typed) {
-        LinkedHashSet<String> handles = new LinkedHashSet<>();
+        LinkedHashSet<String> keys = new LinkedHashSet<>();
         if (typed != null) {
             for (String entry : typed.split("[,\\r\\n]+")) {
-                String handle = handleOf(entry).toLowerCase(Locale.ROOT);
-                if (!handle.isEmpty()) handles.add(handle);
+                String key = keyOf(entry);
+                if (!key.isEmpty()) keys.add(key);
             }
         }
-        return new ArrayList<>(handles);
+        return new ArrayList<>(keys);
+    }
+
+    /** A chat to message: its id, and the name to call it by. */
+    static final class Target {
+        final String conversationId;
+        final String name;
+
+        Target(String conversationId, String name) {
+            this.conversationId = conversationId;
+            this.name = name;
+        }
+    }
+
+    /**
+     * The chat a key names on this account, or null. A group key is looked up among the groups
+     * TikTok loaded ({@link GroupChats}). A handle is looked up among the account's contacts
+     * for a one to one chat, and failing that among the groups, since a group can be called
+     * "squad" as well. A name no group has is last tried as a contact's display name, so a
+     * friend entered as the Inbox shows them ("Lina 🌸") is found too.
+     */
+    static Target resolve(Context context, String selfUid, String key) {
+        if (!isGroupKey(key)) {
+            Contact peer = findContact(context, selfUid, key);
+            if (peer != null) return new Target(conversationId(selfUid, peer.uid), peer.name);
+        }
+        String name = isGroupKey(key) ? key.substring(GROUP_PREFIX.length()) : key;
+        GroupChats.Chat group = GroupChats.find(context, selfUid, name);
+        if (group != null) return new Target(group.id, group.name);
+        Contact named = findContactByName(context, selfUid, name);
+        return named == null ? null : new Target(conversationId(selfUid, named.uid), named.name);
     }
 
     /**
@@ -151,6 +219,40 @@ final class StreakMessenger {
                 String uid = row.getString(0);
                 return uid == null || uid.isEmpty() ? null : new Contact(uid, row.getString(1));
             }
+        } catch (RuntimeException unreadable) {
+            Logger.printInfo(() -> "Auto streak: contacts unreadable", unreadable);
+            return null;
+        } finally {
+            if (database != null) database.close();
+        }
+    }
+
+    /**
+     * The one contact whose display name is this name, compared the way group names are, or
+     * null. Two people with the same name are left alone rather than guessed between, and the
+     * account's own row never counts.
+     */
+    static Contact findContactByName(Context context, String selfUid, String name) {
+        String wanted = GroupChats.normalize(name);
+        if (wanted.isEmpty()) return null;
+        File file = context.getDatabasePath("db_im_contact-" + selfUid);
+        if (!file.isFile()) return null;
+        SQLiteDatabase database = null;
+        try {
+            database = SQLiteDatabase.openDatabase(file.getPath(), null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+            Contact match = null;
+            try (Cursor row = database.rawQuery("SELECT UID, NICK_NAME FROM IM_USER_BASE_INFO "
+                    + "WHERE NICK_NAME IS NOT NULL AND NICK_NAME != ''", null)) {
+                while (row.moveToNext()) {
+                    String uid = row.getString(0);
+                    if (uid == null || uid.isEmpty() || uid.equals(selfUid)) continue;
+                    if (!wanted.equals(GroupChats.normalize(row.getString(1)))) continue;
+                    if (match != null && !match.uid.equals(uid)) return null;
+                    match = new Contact(uid, row.getString(1));
+                }
+            }
+            return match;
         } catch (RuntimeException unreadable) {
             Logger.printInfo(() -> "Auto streak: contacts unreadable", unreadable);
             return null;

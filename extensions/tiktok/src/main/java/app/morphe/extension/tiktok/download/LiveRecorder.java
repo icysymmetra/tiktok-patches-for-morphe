@@ -27,7 +27,9 @@ public final class LiveRecorder {
     /** How the stream is pulled. */
     public enum Transport {
         FLV,
-        HLS
+        HLS,
+        /** The phone's screen, recorded rather than pulled (#37). */
+        SCREEN
     }
 
     /** Why a recording ended. */
@@ -47,7 +49,9 @@ public final class LiveRecorder {
         /** TikTok is closing. */
         APP_EXIT,
         /** Something else went wrong. */
-        ERROR
+        ERROR,
+        /** A retained recording has no known original stop reason. */
+        RECOVERED
     }
 
     /** What the viewer ended up with. */
@@ -60,6 +64,13 @@ public final class LiveRecorder {
         NOTHING_SAVED,
         /** There was a recording but it could not be published; the leftovers were removed. */
         FAILED
+    }
+
+    /** Whether optional screen audio started; enabled does not guarantee the source is audible. */
+    public enum ScreenAudio {
+        NOT_APPLICABLE,
+        ENABLED,
+        VIDEO_ONLY
     }
 
     /** What to record. */
@@ -93,14 +104,31 @@ public final class LiveRecorder {
         public final Object saved;
         /** A short English reason when something went wrong; may be null. */
         public final String detail;
+        public final ScreenAudio screenAudio;
+        public final String retainedId;
 
         Result(Outcome outcome, End end, long durationMs, String fileName, Object saved, String detail) {
+            this(outcome, end, durationMs, fileName, saved, detail, ScreenAudio.NOT_APPLICABLE, null);
+        }
+
+        private Result(Outcome outcome, End end, long durationMs, String fileName, Object saved,
+                       String detail, ScreenAudio screenAudio, String retainedId) {
             this.outcome = outcome;
             this.end = end;
             this.durationMs = durationMs;
             this.fileName = fileName;
             this.saved = saved;
             this.detail = detail;
+            this.screenAudio = screenAudio;
+            this.retainedId = retainedId;
+        }
+
+        Result withRetainedId(String id) {
+            return new Result(outcome, end, durationMs, fileName, saved, detail, screenAudio, id);
+        }
+
+        Result withScreenAudio(ScreenAudio audio) {
+            return new Result(outcome, end, durationMs, fileName, saved, detail, audio, retainedId);
         }
     }
 
@@ -109,9 +137,15 @@ public final class LiveRecorder {
         void onFinished(Result result);
     }
 
+    /** Called after capture has stopped and its source file is closed, before MP4 publication. */
+    interface SourceClosed {
+        void onClosed() throws IOException;
+    }
+
     /** Where the spool's bytes are written. */
     interface Output {
         void write(byte[] bytes, int offset, int length) throws IOException;
+        default void checkpoint() throws IOException { }
     }
 
     /** What a {@link Source} can ask of the recorder. */
@@ -126,17 +160,26 @@ public final class LiveRecorder {
 
         /** Waits, returning false at once if the recording is stopped meanwhile. */
         boolean pause(long millis);
+
+        /** The time in milliseconds, from the clock {@link #pause} waits by. */
+        default long nowMs() {
+            return System.currentTimeMillis();
+        }
     }
 
     /** Pulls the stream and writes it to {@code out} until it ends, fails or is stopped. */
     interface Source {
         void pump(Output out, Control control) throws IOException;
+        default void abandon() { }
     }
 
     /** What a finished spool is turned into. */
     interface Finisher {
         /** Publishes the spool; returns the file name and what to open it with. */
         Published finish(File spool, Target target, long startedAtMs) throws IOException;
+        default boolean ownsFiles() { return false; }
+        default boolean usefulWithoutSpool() { return false; }
+        default boolean partial() { return false; }
     }
 
     static final class Published {
@@ -187,6 +230,7 @@ public final class LiveRecorder {
     private final Source source;
     private final Finisher finisher;
     private final Listener listener;
+    private final SourceClosed sourceClosed;
     private final Clock clock;
     private final long maxBytes;
 
@@ -198,21 +242,34 @@ public final class LiveRecorder {
     private volatile boolean pumping;
     private volatile long startedAtMs;
     private volatile long endedAtMs;
+    private volatile End sourceEnd;
     private Thread thread;
 
     LiveRecorder(Target target, File spoolFile, Source source, Finisher finisher, Listener listener,
             Clock clock, long maxBytes) {
+        this(target, spoolFile, source, finisher, listener, null, clock, maxBytes);
+    }
+
+    LiveRecorder(Target target, File spoolFile, Source source, Finisher finisher, Listener listener,
+            SourceClosed sourceClosed, Clock clock, long maxBytes) {
         this.target = target;
         this.spoolFile = spoolFile;
         this.source = source;
         this.finisher = finisher;
         this.listener = listener;
+        this.sourceClosed = sourceClosed;
         this.clock = clock == null ? SYSTEM : clock;
         this.maxBytes = maxBytes;
     }
 
     LiveRecorder(Target target, File spoolFile, Source source, Finisher finisher, Listener listener) {
         this(target, spoolFile, source, finisher, listener, SYSTEM, MediaBudget.MAX_LIVE_RECORDING_BYTES);
+    }
+
+    LiveRecorder(Target target, File spoolFile, Source source, Finisher finisher, Listener listener,
+            SourceClosed sourceClosed) {
+        this(target, spoolFile, source, finisher, listener, sourceClosed, SYSTEM,
+                MediaBudget.MAX_LIVE_RECORDING_BYTES);
     }
 
     public Target target() {
@@ -227,6 +284,11 @@ public final class LiveRecorder {
     /** True while the stream is being pulled, which ends as soon as a stop is asked for. */
     public boolean recording() {
         return pumping && requested == null;
+    }
+
+    /** Why capture stopped, available before the finished MP4 is published. */
+    public End sourceEnd() {
+        return sourceEnd;
     }
 
     /** Milliseconds recorded so far, frozen when the stream stops coming in. */
@@ -321,6 +383,10 @@ public final class LiveRecorder {
             }
             return false;
         }
+
+        @Override public long nowMs() {
+            return clock.now();
+        }
     };
 
     private void run() {
@@ -348,6 +414,7 @@ public final class LiveRecorder {
         } finally {
             endedAtMs = clock.now();
             pumping = false;
+            if(spool==null)try{source.abandon();}catch(RuntimeException failure){Logger.printException(()->"Could not release unused recording source",failure);}
             if (spool != null) {
                 try {
                     spool.close();
@@ -358,6 +425,18 @@ public final class LiveRecorder {
         }
         // The stream may have ended by itself while a stop was racing it; the stop then explains it.
         if (requested != null && end == End.DISCONNECTED) end = requested;
+        sourceEnd = end;
+        // Capture no longer owns a source or projection. A new recording may now start while
+        // the closed file is remuxed and published, but only after durable ownership is updated.
+        if (sourceClosed != null && ((spool != null && spool.bytes() >= MIN_USEFUL_BYTES)
+                || finisher.usefulWithoutSpool())) {
+            try {
+                sourceClosed.onClosed();
+            } catch (IOException | RuntimeException failure) {
+                Logger.printException(() -> "Could not release the completed LIVE capture", failure);
+                // Do not release its UI slot if retention cannot authorize another capture.
+            }
+        }
         Result result = conclude(end, detail, spool == null ? 0 : spool.bytes());
         finished = true;
         try {
@@ -369,21 +448,21 @@ public final class LiveRecorder {
 
     private Result conclude(End end, String detail, long bytes) {
         long duration = Math.max(0, endedAtMs - startedAtMs);
-        if (bytes < MIN_USEFUL_BYTES || end == End.UNSUPPORTED) {
-            discard();
+        if ((bytes < MIN_USEFUL_BYTES && !finisher.usefulWithoutSpool()) || end == End.UNSUPPORTED) {
+            if (!finisher.ownsFiles()) discard();
             return new Result(Outcome.NOTHING_SAVED, end, duration, null, null, detail);
         }
         try {
             Published published = finisher.finish(spoolFile, target, startedAtMs);
-            boolean whole = end == End.STOPPED || end == End.LEFT_ROOM;
+            boolean whole = (end == End.STOPPED || end == End.LEFT_ROOM) && !finisher.partial();
             return new Result(whole ? Outcome.SAVED : Outcome.SAVED_PARTIAL, end, duration,
                     published.name, published.saved, detail);
         } catch (LiveRemux.NothingRecorded nothing) {
-            discard();
+            if (!finisher.ownsFiles()) discard();
             return new Result(Outcome.NOTHING_SAVED, end, duration, null, null, nothing.getMessage());
         } catch (IOException | RuntimeException failure) {
             Logger.printException(() -> "Could not save a LIVE recording", failure);
-            discard();
+            if (!finisher.ownsFiles()) discard();
             return new Result(Outcome.FAILED, end, duration, null, null, failure.getMessage());
         }
     }
@@ -436,8 +515,10 @@ public final class LiveRecorder {
             }
         }
 
+        @Override public void checkpoint() throws IOException { stream.flush(); stream.getFD().sync(); }
+
         @Override public void close() throws IOException {
-            stream.close();
+            try { checkpoint(); } finally { stream.close(); }
         }
     }
 }

@@ -44,6 +44,11 @@ public final class GhostModePreference extends TogglePreference {
         return L10n.t(getContext(), text);
     }
 
+    /** Every line this row shows is Ghost mode's state, a problem warning included, so it stays in sight. */
+    @Override boolean summaryIsStatus() {
+        return true;
+    }
+
     @Override protected void onBindView(View view) {
         super.onBindView(view);
         GhostMode.observe(changed);

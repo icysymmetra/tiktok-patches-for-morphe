@@ -3,10 +3,13 @@ package app.morphe.extension.tiktok.speed;
 import static org.junit.Assert.*;
 import android.os.Bundle;
 import android.preference.SwitchPreference;
+import android.view.View;
+import android.widget.ListView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.util.List;
@@ -35,6 +38,7 @@ public class PlaybackSpeedTest {
         Settings.DEFAULT_SPEED.save("1.5");
         Settings.CUSTOM_SPEEDS.save("");
         Settings.HOLD_SPEED.save("2");
+        Settings.HOLD_SPEED_CUSTOM.save("");
         Settings.REMEMBERED_SPEED.save(1f);
         PlaybackSpeedPatch.beginVideo(null);
     }
@@ -43,6 +47,35 @@ public class PlaybackSpeedTest {
         SettingsStatus.playbackQualityEnabled = false;
         // Process-wide, and the Playback page other classes capture shows it.
         Settings.HOLD_SPEED.resetToDefault();
+        Settings.HOLD_SPEED_CUSTOM.resetToDefault();
+    }
+    /** #357: one typed speed for the hold and its pull-down lock, over the preset row. */
+    @Test public void aCustomHoldSpeedStandsOverTheRowAndABadOneLeavesTheRow() {
+        Settings.HOLD_SPEED.save("1.5");
+        Settings.HOLD_SPEED_CUSTOM.save("1.8");
+        assertEquals(1.8f, PlaybackSpeedPatch.holdSpeed(2f), 0);
+        assertEquals("Pull down to lock 1.8x speed", PlaybackSpeedPatch.holdSpeedText("Pull down to lock 2x speed"));
+        Settings.HOLD_SPEED_CUSTOM.save(" 2,3 ");
+        assertEquals(2.3f, PlaybackSpeedPatch.holdSpeed(2f), 0);
+        for (String refused : new String[]{"", "4", "0.2", "fast"}) {
+            Settings.HOLD_SPEED_CUSTOM.save(refused);
+            assertEquals(refused, 1.5f, PlaybackSpeedPatch.holdSpeed(2f), 0);
+        }
+    }
+    @Test public void tikToksSpeedMessageShowsUnlessTheSwitchLeavesItOut() {
+        java.util.List<Object> shown = new java.util.ArrayList<>();
+        PlaybackSpeedPatch.toastShowerForTests = shown::add;
+        Object toast = new Object();
+        try {
+            PlaybackSpeedPatch.showSpeedToast(toast);
+            assertEquals(java.util.List.of(toast), shown);
+            Settings.HIDE_SPEED_TOASTS.save(true);
+            PlaybackSpeedPatch.showSpeedToast(new Object());
+            assertEquals(java.util.List.of(toast), shown);
+        } finally {
+            PlaybackSpeedPatch.toastShowerForTests = null;
+            Settings.HIDE_SPEED_TOASTS.resetToDefault();
+        }
     }
     @Test public void manualChoiceSurvivesRepeatedFramesUntilTheVideoChanges() {
         Aweme a = video("a"), b = video("b");
@@ -99,6 +132,9 @@ public class PlaybackSpeedTest {
             assertThrows(IllegalArgumentException.class, () -> PlaybackSpeedPatch.parseMenuSpeeds(value));
         }
     }
+    // The window the decor is measured to below: Robolectric's default one is 470 px tall, and
+    // the visible-rect check clips to the window, not to the hand-measured decor.
+    @Config(qualifiers = "w480dp-h960dp-night-mdpi")
     @Test public void speedOnlyPatchExposesControlsAndSavesFromActualSettingsScreen() throws Exception {
         try (var owner = Robolectric.buildActivity(app.morphe.extension.tiktok.captions.CaptionToolsTest.CaptionActivity.class).setup().visible()) {
             var activity = owner.get();
@@ -121,9 +157,33 @@ public class PlaybackSpeedTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             assertTrue(Settings.DEFAULT_SPEED_ENABLED.get());
             assertEquals("1, 1.5, 2.5, 3", Settings.CUSTOM_SPEEDS.get());
-            assertNotNull(fragment.findPreference("default_speed"));
+            var playback = (SettingsMenuPreference) fragment.findPreference("section_playback");
+            assertNotNull(playback);
+            assertTrue(playback.isExpanded());
+            var speed = playback.findPreference(Settings.DEFAULT_SPEED.key);
+            assertNotNull(speed);
             assertNull(fragment.findPreference("playback_quality"));
-            app.morphe.extension.tiktok.UiCapture.save(activity.getWindow().getDecorView(), "playback-speed-settings.png");
+            ListView list = fragment.getView().findViewById(android.R.id.list);
+            int position = -1;
+            for (int index = 0; index < list.getCount(); index++) {
+                if (list.getItemAtPosition(index) == speed) position = index;
+            }
+            assertTrue("Default speed is absent from the expanded list", position >= 0);
+            list.setSelectionFromTop(position, 0);
+            View decor = activity.getWindow().getDecorView();
+            for (int frame = 0; frame < 4; frame++) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                        .idleFor(java.time.Duration.ofMillis(16));
+                decor.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(960, View.MeasureSpec.EXACTLY));
+                decor.layout(0, 0, 480, 960);
+            }
+            View shown = list.getChildAt(position - list.getFirstVisiblePosition());
+            assertNotNull("Default speed was not laid out for its capture", shown);
+            assertTrue(shown.isShown());
+            assertTrue("Default speed is clipped away: " + chain(shown),
+                    shown.getGlobalVisibleRect(new android.graphics.Rect()));
+            app.morphe.extension.tiktok.UiCapture.save(decor, "playback-speed-settings.png");
         }
     }
     @Test public void theHoldSpeedRowReplacesTikToksTwoTimesAndBadValuesLeaveIt() {
@@ -240,5 +300,19 @@ public class PlaybackSpeedTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             assertEquals("3", Settings.HOLD_SPEED.get());
         }
+    }
+
+    /** Each view from {@code view} up with its bounds, padding and scroll, for a failure message. */
+    private static String chain(View view) {
+        StringBuilder out = new StringBuilder();
+        for (Object at = view; at instanceof View; at = ((View) at).getParent()) {
+            View one = (View) at;
+            out.append(" < ").append(one.getClass().getSimpleName())
+                    .append(String.format(java.util.Locale.ROOT, "[%d,%d %dx%d pad %d/%d scroll %d clip %s]",
+                            one.getLeft(), one.getTop(), one.getWidth(), one.getHeight(), one.getPaddingTop(),
+                            one.getPaddingBottom(), one.getScrollY(),
+                            one instanceof android.view.ViewGroup && ((android.view.ViewGroup) one).getClipToPadding()));
+        }
+        return out.toString();
     }
 }

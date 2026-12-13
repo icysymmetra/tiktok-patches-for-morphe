@@ -84,6 +84,16 @@ public final class BuildDetails {
         }
     }
 
+    /**
+     * Whether the record says the resource patch [name] ran on this APK. A record that's missing,
+     * damaged or older than the list says no, so nothing is shown that the APK may not carry.
+     */
+    public static boolean resourcePatchApplied(String metadata, String name) {
+        String value = parse(metadata).get("resource_patches");
+        if (oneOf(value, "unknown", "none")) return false;
+        return Arrays.asList(value.split(",", -1)).contains(name);
+    }
+
     public static String report() { return report(Utils.getBuildMetadata()); }
 
     public static String report(String metadata) {
@@ -193,12 +203,12 @@ public final class BuildDetails {
         return names.equals(sorted);
     }
 
-    /** The build this Metra bundle declares: TikTok global 47.4.3. */
+    /** The builds the bundle declares: TikTok 48.1.3 and TikTok Lite 47.8.2. */
     private static boolean validTarget(Map<String, String> facts) {
         String name = facts.get("target_package"), version = facts.get("target_version"), code = facts.get("target_version_code");
         if (name.equals("unknown")) return version.equals("unknown") && code.equals("unknown");
         return oneOf(name + "/" + version + "=" + code,
-                "com.zhiliaoapp.musically/47.4.3=2024704030");
+                "com.zhiliaoapp.musically/48.1.3=2024801030");
     }
 
     private static boolean matches(String value, String pattern, int max) {

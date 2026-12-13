@@ -13,6 +13,8 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.os.Looper;
 
 import app.morphe.extension.shared.Utils;
@@ -46,8 +48,11 @@ public class HushfeedPauseTest {
         streak = new File(context.getFilesDir(), HushfeedPause.CRASH_STREAK_NAME);
         record.delete();
         streak.delete();
-        File marker = HushfeedPause.markerFile(context);
-        if (marker != null) marker.delete();
+        File external = context.getExternalFilesDir(null);
+        if (external != null) {
+            new File(external, HushfeedPause.MARKER_FILE_NAME).delete();
+            new File(external, HushfeedPause.LEGACY_MARKER_FILE_NAME).delete();
+        }
         BaseSettings.SAFE_MODE.save(false);
         BaseSettings.PAUSED.save(false);
     }
@@ -55,6 +60,33 @@ public class HushfeedPauseTest {
     @After public void tearDown() {
         setUp();
         HushfeedPause.resetForTests();
+    }
+
+    @Test public void legacyRecoveryMarkerStillPausesAndCanBeRemoved() throws Exception {
+        File marker = new File(context.getExternalFilesDir(null), HushfeedPause.LEGACY_MARKER_FILE_NAME);
+        assertTrue(marker.getParentFile().exists() || marker.getParentFile().mkdirs());
+        assertTrue(marker.createNewFile());
+        start(null);
+        assertEquals(HushfeedPause.Reason.MARKER_FILE, HushfeedPause.reason());
+        assertEquals(HushfeedPause.LEGACY_MARKER_FILE_NAME, HushfeedPause.markerFileName(context));
+        assertTrue(HushfeedPause.turnBackOn(context));
+        assertFalse(marker.exists());
+        assertFalse(HushfeedPause.pausesNextStart(context));
+    }
+
+    @Test public void turningBackOnRemovesBothRecoveryMarkerNames() throws Exception {
+        File primary = HushfeedPause.markerFile(context);
+        assertEquals("metra-safe-mode", primary.getName());
+        File legacy = new File(primary.getParentFile(), HushfeedPause.LEGACY_MARKER_FILE_NAME);
+        assertTrue(primary.getParentFile().exists() || primary.getParentFile().mkdirs());
+        assertTrue(primary.createNewFile());
+        assertTrue(legacy.createNewFile());
+        start(null);
+        assertEquals("metra-safe-mode", HushfeedPause.markerFileName(context));
+        assertTrue(HushfeedPause.turnBackOn(context));
+        assertFalse(primary.exists());
+        assertFalse(legacy.exists());
+        assertFalse(HushfeedPause.pausesNextStart(context));
     }
 
     /** One start that ended the way [lastRecord] says, then this start. */
@@ -233,6 +265,28 @@ public class HushfeedPauseTest {
         assertEquals("0", HushfeedPause.read(streak));
         start(null);
         assertFalse(Setting.isPaused());
+    }
+
+    @Test public void turningBackOnSaysSoWhenTheSwitchCouldNotBeSaved() {
+        BaseSettings.PAUSED.save(true);
+        // Only the main process writes settings, so a save from another one doesn't land.
+        Utils.setContext(new ContextWrapper(context) {
+            @Override public ApplicationInfo getApplicationInfo() {
+                ApplicationInfo info = new ApplicationInfo(super.getApplicationInfo());
+                info.processName = context.getPackageName() + ":push";
+                return info;
+            }
+        });
+        try {
+            assertFalse("the switch is still on", HushfeedPause.turnBackOn(context));
+            assertTrue(BaseSettings.PAUSED.savedValue());
+            assertEquals("the reset kept what the failed save left",
+                    Boolean.TRUE, BaseSettings.PAUSED.resetToDefault());
+        } finally {
+            Utils.setContext(context);
+        }
+        assertTrue(HushfeedPause.turnBackOn(context));
+        assertFalse(BaseSettings.PAUSED.savedValue());
     }
 
     @Test public void theStreakFileSurvivesNonsense() {

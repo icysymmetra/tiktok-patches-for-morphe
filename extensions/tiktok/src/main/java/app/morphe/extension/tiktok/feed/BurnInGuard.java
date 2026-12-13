@@ -73,6 +73,9 @@ public final class BurnInGuard {
     static final int SUBTITLES = 4;
     private static final int GROUPS = 5;
 
+    /** Used by the separate caption opacity while respecting Metra's per-group dim choice. */
+    static int drawn(int chosen) { return level(CAPTION, chosen); }
+
     /** How long the content stays in one place. */
     static final long SHIFT_EVERY_MS = 120_000L;
     static final float STEP_DP = 2f;

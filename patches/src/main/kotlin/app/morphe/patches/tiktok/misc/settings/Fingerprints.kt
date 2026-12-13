@@ -5,7 +5,6 @@
 package app.morphe.patches.tiktok.misc.settings
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.util.addInstruction
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -15,33 +14,29 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 
 internal object AdPersonalizationActivityOnCreateFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("/AdPersonalizationActivity;") && method.name == "onCreate"
-    },
+    definingClass = "Lcom/bytedance/ies/ugc/aweme/commercialize/compliance/personalization/AdPersonalizationActivity;",
+    name = "onCreate",
 )
 
 internal object AdPersonalizationActivityOnBackPressedFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("/AdPersonalizationActivity;") &&
-            method.name == "onBackPressed" &&
-            method.parameterTypes.isEmpty() &&
-            method.returnType == "V"
-    },
+    definingClass = "Lcom/bytedance/ies/ugc/aweme/commercialize/compliance/personalization/AdPersonalizationActivity;",
+    name = "onBackPressed",
+    returnType = "V",
+    parameters = emptyList(),
 )
 
 
 
 internal object SettingsStatusLoadFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("Lapp/morphe/extension/tiktok/settings/SettingsStatus;") && method.name == "load"
-    },
+    definingClass = "Lapp/morphe/extension/tiktok/settings/SettingsStatus;",
+    name = "load",
 )
 
 /**
  * Records that a patch with no settings row of its own went in, so Build details lists it with
  * the rest. Call it last in execute: a patch that fails partway must not claim to be present.
  */
-internal fun BytecodePatchContext.registerForBuildDetails(enable: String) {
+internal fun registerForBuildDetails(enable: String) {
     SettingsStatusLoadFingerprint.method.addInstruction(
         0,
         "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->$enable()V",
@@ -51,16 +46,15 @@ internal fun BytecodePatchContext.registerForBuildDetails(enable: String) {
 /**
  * The crash reporter's initialiser, which is handed the application context. The context is
  * what the injection passes on, so its position is part of the shape: first, and the only
- * parameter, or the register arithmetic in the patch names something else.
+ * parameter, or the register arithmetic in the patch names something else. R8 names it LIZ on
+ * TikTok; the task's run(Context) is the class's only other method
+ * of that shape.
  */
 internal object NpthExtentTaskInitFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/legoImp/task/NpthExtentTask;",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
-    custom = { method, classDef ->
-        classDef.endsWith("/NpthExtentTask;") &&
-            method.name == "LIZ" &&
-            method.parameterTypes.size == 1
-    },
+    custom = { method, _ -> method.name != "run" },
 )
 
 /**
@@ -86,17 +80,17 @@ internal fun MethodReference.isSettingsRowsSort(): Boolean =
         returnType == "Ljava/util/List;"
 
 internal object SettingsComposeRowsFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/setting/ui/rvmpcompose/SettingsComposeRvmpFragment;",
+    returnType = "V",
     custom = ::isSettingsComposeRowsMethod,
 )
 
 internal object SupportGroupDefaultStateFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("/SupportGroupVM;") && method.name == "defaultState"
-    },
+    definingClass = "Lcom/ss/android/ugc/aweme/setting/ui/rvmpcompose/group/support/SupportGroupVM;",
+    name = "defaultState",
 )
 
 internal object OpenDebugCellVmDefaultStateFingerprint : Fingerprint(
-    custom = { method, classDef ->
-        classDef.endsWith("/OpenDebugCellVM;") && method.name == "defaultState"
-    },
+    definingClass = "Lcom/ss/android/ugc/aweme/setting/ui/rvmpcompose/group/support/cells/OpenDebugCellVM;",
+    name = "defaultState",
 )

@@ -14,8 +14,16 @@ import app.morphe.extension.tiktok.settings.Settings;
 public final class InboxModelFilter {
     private InboxModelFilter() {}
 
+    /**
+     * The id of the Contacts row asking you to find your contacts (#578), TikTok's
+     * ContactPermissionPod. It answers this id and has none of the other rows' fields.
+     */
+    static final String CONTACTS_ROW_ID = "contact_permission";
+
     static BooleanSetting settingFor(Object row) {
-        if ("archive_entrance".equals(Reflect.invoke(row, "itemUniqueId"))) return Settings.HIDE_INBOX_ARCHIVE;
+        Object id = Reflect.invoke(row, "itemUniqueId");
+        if ("archive_entrance".equals(id)) return Settings.HIDE_INBOX_ARCHIVE;
+        if (CONTACTS_ROW_ID.equals(id)) return Settings.HIDE_INBOX_CONTACTS;
         // ActivityPod.dataType is FOLLOWER, ACTIVITY or SHOP, including cached pods.
         Object dataType = Reflect.readField(row, "dataType");
         if (dataType instanceof Enum<?>) {
@@ -34,6 +42,33 @@ public final class InboxModelFilter {
         if (Boolean.TRUE.equals(Reflect.invoke(cell, "isTako"))) return Settings.HIDE_INBOX_TAKO;
         if (isBulletinBoard(cell)) return Settings.HIDE_INBOX_BULLETIN_BOARDS;
         return null;
+    }
+
+    /**
+     * #558: the kind of notification an Inbox row stands for, for Keep out of the Inbox, or null
+     * for a row of several kinds (Activity) or none (chats, Tako, Bulletin board, Shop). New
+     * followers is followers and the System notifications cell (id 3, {@code isSystemNoticeBox})
+     * is system notices. Any other cell counts only when its notice group is a LIVE one or a
+     * single kind's own group, never as "other" for a group nothing names.
+     */
+    @androidx.annotation.Nullable
+    static NoticeKinds.Kind kindFor(Object row) {
+        Object id = Reflect.invoke(row, "itemUniqueId");
+        if ("archive_entrance".equals(id) || CONTACTS_ROW_ID.equals(id)) return null;
+        Object dataType = Reflect.readField(row, "dataType");
+        if (dataType instanceof Enum<?>) {
+            return "FOLLOWER".equals(((Enum<?>) dataType).name()) ? NoticeKinds.Kind.FOLLOWERS : null;
+        }
+        Object cell = Reflect.readField(row, "entranceCell");
+        if (cell == null) return null;
+        if (Boolean.TRUE.equals(Reflect.invoke(cell, "isFollower"))) return NoticeKinds.Kind.FOLLOWERS;
+        if (Boolean.TRUE.equals(Reflect.invoke(cell, "isSystemNoticeBox"))) return NoticeKinds.Kind.OTHER;
+        if (Boolean.TRUE.equals(Reflect.invoke(cell, "isActivity"))
+                || Boolean.TRUE.equals(Reflect.invoke(cell, "isTako")) || isBulletinBoard(cell)) return null;
+        Object group = Reflect.readField(cell, "group");
+        if (!(group instanceof Integer)) return null;
+        NoticeKinds.Kind kind = NoticeKinds.ofGroup((Integer) group);
+        return kind == NoticeKinds.Kind.OTHER || kind == NoticeKinds.Kind.MESSAGES ? null : kind;
     }
 
     /**

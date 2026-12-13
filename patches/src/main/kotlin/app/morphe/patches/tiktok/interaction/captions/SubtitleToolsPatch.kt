@@ -6,35 +6,37 @@
  */
 package app.morphe.patches.tiktok.interaction.captions
 
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.interaction.blockauthor.blockAuthorPatch
 import app.morphe.patches.tiktok.interaction.downloads.advancedDownloadsPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
-import app.morphe.patcher.util.getReference
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION = "Lapp/morphe/extension/tiktok/captions/"
+private const val PATCH_NAME = "Subtitle tools"
 private object CaptionViewFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/autocaption/refactor/CLACaptionAssemV2;",
     name = "onViewCreated", parameters = listOf("Landroid/view/View;"), returnType = "V",
 )
 private object ClearTransitionFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/feed/platform/panel/clearmode/ClearModePanelComponent;",
-    strings = listOf("triggerImmersiveClearMode   isClean: ").map { string(it, StringComparisonType.CONTAINS) },
+    strings = listOf("triggerImmersiveClearMode   isClean: "),
     parameters = listOf("Lcom/ss/android/ugc/aweme/feed/model/Aweme;", "Z"), returnType = "V",
 )
 
@@ -42,8 +44,10 @@ private object ClearTransitionFingerprint : Fingerprint(
 val subtitleToolsPatch = bytecodePatch(
     name = "Subtitle tools",
     description = "Lets you make captions bigger, change their background and keep them in " +
-        "clear display, and save subtitle files with downloaded videos. Starts off. Turn it on in " +
-        "Metra settings > Interface, and Downloads for subtitle files.",
+        "clear display, bring back TikTok's captions switch where it's missing, skip the part of " +
+        "a video whose caption has a promo word you list, and save subtitle files with downloaded " +
+        "videos. Starts off. Turn it on in Metra settings > Feed screen, Feed filter for promo " +
+        "words, and Downloads for subtitle files.",
 ) {
     category("Playback")
     compatibleWith(*AppCompatibilities.tiktok())
@@ -132,5 +136,24 @@ val subtitleToolsPatch = bytecodePatch(
         }
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableSubtitleTools()V")
+
+        // Skip promo lines (#493), held to each declared build by PromoSkipAnchorsTest.
+        PromoProgressFingerprint.method.hookPromoSkip()
+        SettingsStatusLoadFingerprint.method.addInstruction(0,
+            "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enablePromoSkip()V")
+
+        // Keep captions available (#217), held to each declared build by CaptionsAvailableAnchorsTest.
+        val captionsAvailable = try {
+            hookCaptionsAvailable(PATCH_NAME)
+            true
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Keep captions available on ${packageMetadata.versionName}: ${problem.message}")
+            false
+        }
+        if (captionsAvailable) {
+            SettingsStatusLoadFingerprint.method.addInstruction(0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableCaptionsAvailable()V")
+        }
     }
 }

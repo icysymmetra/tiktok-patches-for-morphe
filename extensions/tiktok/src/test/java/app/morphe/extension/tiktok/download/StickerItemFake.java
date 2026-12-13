@@ -33,6 +33,10 @@ public final class StickerItemFake {
         public final Integer stickerType;
         public final Image image;
         public final Image thumbnail;
+        /** StickerBase.id, a Long in TikTok's model; null on a GIPHY or Tenor sticker. */
+        public Long id;
+        /** StickerBase.thirdPartyStickerId: the GIPHY or Tenor id. */
+        public String thirdPartyStickerId;
 
         Base(Integer stickerType, Image image, Image thumbnail) {
             this.stickerType = stickerType;

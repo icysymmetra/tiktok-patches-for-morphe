@@ -6,10 +6,13 @@
  */
 package app.morphe.patches.tiktok.interaction.blockauthor
 
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patches.tiktok.misc.settings.isTikTokLite
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -17,6 +20,7 @@ import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.inbox.MainActivityOnCreateFingerprint
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.patches.tiktok.interaction.live.LivePlayFragmentResumeFingerprint
 import app.morphe.patches.tiktok.interaction.resume.FeedPlayCompletedFingerprint
 import app.morphe.patches.tiktok.shared.OnRenderFirstFrameFingerprint
 import app.morphe.patches.tiktok.shared.guardAtEntry
@@ -45,6 +49,9 @@ internal val sessionPlaybackBridgePatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
     execute {
+        // Show author region reaches this through Block author on TikTok Lite (#502), which has
+        // none of TikTok's player.
+        if (isTikTokLite(packageMetadata.packageName)) return@execute
         // A bind is not "this video is on screen": the feed binds the items either side of
         // the current one before the user reaches them, so a bind tracker would arm the next
         // creator. The player names the video that is actually playing, which is what selects
@@ -96,6 +103,9 @@ val blockAuthorPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.tiktok())
 
     execute {
+        // Only Show author region brings this along on TikTok Lite (#502), for TikTok's row,
+        // which Lite doesn't have.
+        if (isTikTokLite(packageMetadata.packageName)) return@execute
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,
             "invoke-static {}, " +
@@ -132,6 +142,24 @@ val blockAuthorPatch = bytecodePatch(
             0,
             "invoke-static/range { $paramsRegister .. $paramsRegister }, " +
                 "$EXTENSION_CLASS_DESCRIPTOR->setCurrentVideoParams(Ljava/lang/Object;)V",
+        )
+
+        // A LIVE preview in For You: the player never names it and the bind above gives it no
+        // author, so its host is read where the LIVE cell holder takes its item. p0 is the
+        // holder and p1 the Aweme; /range keeps it valid whatever the frame size.
+        LiveFeedCellBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p1 }, " +
+                "$EXTENSION_CLASS_DESCRIPTOR->onLiveCellBound(Ljava/lang/Object;Ljava/lang/Object;)V",
+        )
+
+        // An open LIVE room gets the block button too (#138). Its page resuming is the hook the
+        // Record chip uses; the button reads the host from the page in front when it's tapped,
+        // so it works with or without LIVE controls patched in.
+        LivePlayFragmentResumeFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, " +
+                "Lapp/morphe/extension/tiktok/blockauthor/LiveRoomBlock;->noteRoomFragment(Ljava/lang/Object;)V",
         )
 
         // The video actually playing, and the player's own pause and resume, come from
@@ -218,8 +246,24 @@ val blockAuthorPatch = bytecodePatch(
                 ExternalLabel("play", getInstruction(0)),
             )
         }
+        // And through the player manager's own resume, which TikTok calls without the play method
+        // as the feed comes back from a picture opened in the comments (#616). The session hold's
+        // switch guard sits on the same method; this one goes in front of it.
+        resolveNativePlayback().let { members ->
+            mutableClassDefBy(members.implementation).methods.implementationResume(members).guardKeepPausedResume()
+        }
     }
 }
+
+/**
+ * Asks Keep a paused video paused before the player manager's resume runs, with the manager in
+ * p0, and leaves the method straight away when it says no.
+ */
+internal fun MutableMethod.guardKeepPausedResume() = guardAtEntry(
+    "Block author",
+    "invoke-static/range { p0 .. p0 }, Lapp/morphe/extension/tiktok/playback/KeepPaused;->refuseResume(Ljava/lang/Object;)Z",
+    "return-void",
+)
 
 /**
  * The p-register of the one Aweme parameter: past `this` in p0 when the method has one, and past
