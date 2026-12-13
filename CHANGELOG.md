@@ -1,3 +1,28 @@
+# [0.11.0](https://github.com/icysymmetra/tiktok-patches-for-morphe/compare/v0.10.0...v0.11.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **build:** restore Linux aapt2 checksum for release CI ([c510a87](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/c510a87b5692401a41319d67d33206f4b7131fc1))
+* **comments:** cancel stale text animations when rows are rebound ([9d49872](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/9d49872992889bd87752dbfde2134f613f846ba1))
+* **Diagnostics:** recognise native ANR recovery traces ([533640a](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/533640aaa5a6a41d1f3c502cd3faee8c24e75f3d)), closes [#215](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/215)
+
+
+### Features
+
+* **diagnostics:** add bounded GC policy trial and complete error reports ([1299ed3](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/1299ed350e4b240ffcad6123ed78421b22da040e))
+* **diagnostics:** add bounded issue 215 control comparisons ([331720c](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/331720c4ba4c82498f1a087f8feb5c45b2910fb2))
+* **Diagnostics:** add bounded recovery reports for startup failures ([6f8cc07](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/6f8cc0715a24cd6670131ac724a7d4b40dc429de))
+* **Diagnostics:** add opt-in soft-reference compatibility trial ([251b9f7](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/251b9f75a2b2698b72d12f9795dea8e0b5929dab))
+* **Diagnostics:** record the minutes before a recovery-trial freeze ([fc33d85](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/fc33d8566010e8199fab7129e43d3be23440f73e)), closes [#215](https://github.com/icysymmetra/tiktok-patches-for-morphe/issues/215)
+* sync with HushFeed v0.87.0 for TikTok 48.1.3 ([974b14d](https://github.com/icysymmetra/tiktok-patches-for-morphe/commit/974b14dcc90f49cd6df7a110338b695f081aca5b))
+
+
+
+
+
+## 0.11.0
+
 # [0.11.0-dev.7](https://github.com/icysymmetra/tiktok-patches-for-morphe/compare/v0.11.0-dev.6...v0.11.0-dev.7) (2026-11-14)
 
 
