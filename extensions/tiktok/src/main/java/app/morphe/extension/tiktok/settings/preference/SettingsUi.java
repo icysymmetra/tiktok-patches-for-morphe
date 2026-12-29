@@ -68,12 +68,12 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(27, 27, 33);
     public static final @ColorInt int DARK_BORDER = Color.rgb(53, 53, 62);
     public static final @ColorInt int DARK_DIVIDER = Color.rgb(41, 41, 48);
-    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 245, 247);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(168, 168, 179);
+    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(246, 246, 246);
+    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(165, 165, 165);
     public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 109, 109, 118);
     public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
 
-    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 248);
+    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 245);
     public static final @ColorInt int LIGHT_SURFACE = Color.WHITE;
     public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 250, 250, 250);
     public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 210, 210, 210);
@@ -111,37 +111,24 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_ON_ACCENT = Color.BLACK;
     /** White on {@link #LIGHT_ACCENT}, 5.39:1. */
     public static final @ColorInt int LIGHT_ON_ACCENT = Color.WHITE;
-    /** Cards and dialogs on the black page are black too, set apart by their outline alone. */
-    public static final @ColorInt int DARK_CARD = Color.BLACK;
+    /** Dark groups sit above the black page, with no border separating adjacent rows. */
+    public static final @ColorInt int DARK_CARD = 0xFF1E1E1E;
     public static final @ColorInt int DARK_DIALOG = Color.BLACK;
     public static final @ColorInt int LIGHT_CARD = LIGHT_SURFACE;
     public static final @ColorInt int LIGHT_DIALOG = LIGHT_SURFACE;
 
-    /**
-     * An unchecked switch's track: 3.93:1 on black, 3.21:1 on the lifted surface; white on it
-     * 5.34:1. The old (100, 100, 111) came out at 2.93:1 on the lifted surface.
-     */
-    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(106, 106, 117);
-    /** 4.24:1 on the light page, 4.62:1 on white; white on it 4.62:1. */
-    static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(116, 116, 127);
-    /** An unchecked switch's thumb in either theme. */
+    /** TikTok switch colors. The knob also travels between the two ends to convey state. */
+    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(72, 72, 72);
+    static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(210, 210, 210);
     static final @ColorInt int SWITCH_THUMB = Color.WHITE;
-    /**
-     * The dark look's knob on an unchecked switch: lighter than its grey track, 3.3:1 against it,
-     * so the off state reads by the knob as well as by the track.
-     */
-    static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.rgb(217, 217, 222);
-    /**
-     * A checked switch's track in every look: 6.1:1 on the black page, 3.4:1 on the white card and
-     * 3.1:1 on the light page, with the white knob at 3.4:1 on it.
-     */
-    public static final @ColorInt int SWITCH_ON = 0xFF2E9E4C;
+    static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.WHITE;
+    public static final @ColorInt int SWITCH_ON = 0xFF20D5EC;
     /** The pill every switch is drawn as, and its round knob. */
-    public static final int SWITCH_TRACK_WIDTH_DP = 52;
-    public static final int SWITCH_TRACK_HEIGHT_DP = 32;
-    public static final int SWITCH_KNOB_DP = 24;
+    public static final int SWITCH_TRACK_WIDTH_DP = 48;
+    public static final int SWITCH_TRACK_HEIGHT_DP = 28;
+    public static final int SWITCH_KNOB_DP = 22;
     /** The knob's side padding: two knobs and the track's padding fill the pill, so it travels 20. */
-    private static final int SWITCH_KNOB_SIDE_DP = 2;
+    private static final int SWITCH_KNOB_SIDE_DP = 1;
 
     public static @ColorInt int rippleTint() {
         return (accent() & 0x00FFFFFF) | 0x26000000;
@@ -536,7 +523,7 @@ public final class SettingsUi {
         if (!(title.getParent() instanceof RelativeLayout) || summary.getParent() != title.getParent()) return;
         if (findSwitch(widget) == null) return;
         RelativeLayout text = (RelativeLayout) title.getParent();
-        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), 40 + 16);
+        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), SWITCH_TRACK_WIDTH_DP + 16);
         // The row's icon and the gap after it come out of the same width.
         View icon = row.findViewById(android.R.id.icon);
         if (icon != null && icon.getParent() instanceof View && icon.getParent() != row) {
@@ -592,9 +579,7 @@ public final class SettingsUi {
         }
         boolean dark = isDarkMode();
         control.setTag(TAG_SWITCH_PAINT, dark);
-        // The Hush settings' pill (HushGram's ScreenColors): a 52 by 32 track, green under a white
-        // knob while on, grey under a lighter knob while off. A greyed switch shows both at half
-        // strength, checked first so a reader still sees which way it will come back.
+        // The track follows TikTok’s in-app notification switches.
         int on = SWITCH_ON;
         int off = switchOffOn(dark);
         int onThumb = Color.WHITE;
@@ -615,7 +600,7 @@ public final class SettingsUi {
         knob.addState(new int[]{android.R.attr.state_checked}, knob(context, onThumb));
         knob.addState(new int[]{}, knob(context, offThumb));
         // A layer of a set size reports no optical insets, so Switch keeps the pill as tall as
-        // itself with the knob in the middle of it, 4 dp in from either end.
+        // itself with the knob in the middle of it, 3 dp in from either end.
         LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{knob});
         int knobSize = dp(context, SWITCH_KNOB_DP);
         thumbLayer.setLayerSize(0, knobSize, knobSize);
@@ -1305,6 +1290,65 @@ public final class SettingsUi {
             styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEGATIVE), false);
             styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEUTRAL), false);
         }
+    }
+
+    /** Editors use the host's bottom sheet geometry while retaining platform validation and IME handling. */
+    static void styleEditorSheet(Dialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Context context = dialog.getContext();
+        Window window = dialog.getWindow();
+        int corner = dp(context, 16);
+        GradientDrawable sheet = new GradientDrawable();
+        sheet.setColor(ScreenColors.current().dialog);
+        sheet.setCornerRadii(new float[]{corner, corner, corner, corner, 0, 0, 0, 0});
+        window.setBackgroundDrawable(sheet);
+        window.setGravity(Gravity.BOTTOM);
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        window.setDimAmount(0.5f);
+        resizeForKeyboard(window);
+        if (dialog instanceof AlertDialog) {
+            AlertDialog alert = (AlertDialog) dialog;
+            Button save = alert.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (save != null && save.getParent() instanceof ViewGroup) {
+                ViewGroup actions = (ViewGroup) save.getParent();
+                int inset = dp(context, 18);
+                actions.setPaddingRelative(inset, dp(context, 8), inset, dp(context, 16));
+            }
+            sheetButton(alert.getButton(DialogInterface.BUTTON_NEGATIVE), false);
+            sheetButton(alert.getButton(DialogInterface.BUTTON_POSITIVE), true);
+            sheetButton(alert.getButton(DialogInterface.BUTTON_NEUTRAL), false);
+        }
+    }
+
+    private static void sheetButton(Button button, boolean primary) {
+        if (button == null) return;
+        styleActionButton(button, primary);
+        Context context = button.getContext();
+        SettingsFont.LABEL.apply(button, 16);
+        button.setTextColor(enabledTextColors(primary ? Color.WHITE : textPrimary()));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setCornerRadius(dp(context, 8));
+        surface.setColor(primary ? ACCENT : isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
+        RippleDrawable ripple = new RippleDrawable(ScreenColors.interactionRipple(textPrimary()), surface, null);
+        int inset = dp(context, 4);
+        ripple.setLayerInset(0, inset, 0, inset, 0);
+        button.setBackground(ripple);
+    }
+
+    static void styleEditorTitle(TextView title) {
+        markHeading(title);
+        SettingsFont.TITLE.apply(title, 17);
+        title.setGravity(Gravity.CENTER);
+    }
+
+    static void styleEditorField(EditText field) {
+        styleEditText(field);
+        field.setBackgroundTintList(null);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(dp(field.getContext(), 8));
+        fill.setColor(isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
+        field.setBackground(fill);
+        SettingsFont.BODY.apply(field, 16);
     }
 
     public static void styleFramedDialog(Dialog dialog) {

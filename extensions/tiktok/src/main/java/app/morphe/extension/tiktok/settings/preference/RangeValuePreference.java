@@ -70,15 +70,18 @@ public class RangeValuePreference extends DialogPreference {
      * looked up as though it were a phrase of its own.
      */
     private void describeRange() {
+        super.setSummary(TogglePreference.withRestartNote(getContext(), baseSummary, setting)
+                + "\n" + currentLabel());
+    }
+
+    String currentLabel() {
         String[] values = getValue() == null ? new String[0] : getValue().split("-");
         long min = parseStored(values, 0, 0L);
         long max = parseStored(values, 1, Long.MAX_VALUE);
-        String range = max == Long.MAX_VALUE
+        return max == Long.MAX_VALUE
                 ? L10n.f(getContext(), "%1$s and above", CompactCount.format(min))
                 : L10n.f(getContext(), "%1$s to %2$s",
                         CompactCount.format(min), CompactCount.format(max));
-        super.setSummary(
-                TogglePreference.withRestartNote(getContext(), baseSummary, setting) + "\n" + range);
     }
 
     public void setValue(String value) {
@@ -124,7 +127,7 @@ public class RangeValuePreference extends DialogPreference {
                 SettingsUi.textPrimary(),
                 Typeface.BOLD
         );
-        SettingsUi.markDialogHeading(title);
+        SettingsUi.styleEditorTitle(title);
         dialogView.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -132,11 +135,13 @@ public class RangeValuePreference extends DialogPreference {
 
         TextView helper = SettingsUi.text(
                 context,
-                L10n.t(context, "Leave maximum empty to keep it unlimited."),
+                TogglePreference.withRestartNote(context, baseSummary, setting) + "\n"
+                        + L10n.t(context, "Leave maximum empty to keep it unlimited."),
                 SettingsUi.TEXT_BODY_SMALL,
                 SettingsUi.textSecondary(),
                 Typeface.NORMAL
         );
+        SettingsFont.BODY.apply(helper, 14);
         LinearLayout.LayoutParams helperParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -155,7 +160,7 @@ public class RangeValuePreference extends DialogPreference {
         // What an empty field means, not its name again: the heading above says that.
         minEditText.setHint(java.text.NumberFormat.getInstance().format(0));
         minEditText.setText(minValue);
-        SettingsUi.styleEditText(minEditText);
+        SettingsUi.styleEditorField(minEditText);
         SettingsUi.labelEditor(min, minEditText);
         dialogView.addView(minEditText, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -175,7 +180,7 @@ public class RangeValuePreference extends DialogPreference {
         maxEditText.setSingleLine(true);
         maxEditText.setHint(L10n.t(context, "No limit"));
         maxEditText.setText(Long.toString(Long.MAX_VALUE).equals(maxValue) ? "" : maxValue);
-        SettingsUi.styleEditText(maxEditText);
+        SettingsUi.styleEditorField(maxEditText);
         SettingsUi.labelEditor(max, maxEditText);
         dialogView.addView(maxEditText, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -277,7 +282,7 @@ public class RangeValuePreference extends DialogPreference {
             minField.setText(draft.getString(TYPED_MIN, ""));
             maxField.setText(draft.getString(TYPED_MAX, ""));
         }
-        SettingsUi.styleFramedDialog(getDialog());
+        SettingsUi.styleEditorSheet(getDialog());
         minField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         SettingsUi.submitOnDone(maxField, getDialog());
         SettingsUi.keepOpenOnInvalidInput(getDialog(), new SettingsUi.DialogCheck() {

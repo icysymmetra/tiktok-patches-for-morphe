@@ -213,7 +213,7 @@ public class NumberInputPreference extends EditTextPreference {
                 SettingsUi.textPrimary(),
                 android.graphics.Typeface.BOLD
         );
-        SettingsUi.markDialogHeading(title);
+        SettingsUi.styleEditorTitle(title);
         dialogView.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -227,6 +227,8 @@ public class NumberInputPreference extends EditTextPreference {
                     SettingsUi.textSecondary(),
                     android.graphics.Typeface.NORMAL
             );
+            SettingsFont.BODY.apply(summary, 14);
+            summary.setLineSpacing(SettingsUi.dp(context, 2), 1f);
             android.widget.ScrollView scroller = new android.widget.ScrollView(context);
             scroller.setFillViewport(false);
             scroller.addView(summary, new android.widget.FrameLayout.LayoutParams(
@@ -248,7 +250,7 @@ public class NumberInputPreference extends EditTextPreference {
         editText.setInputType(inputType());
         editText.setSingleLine(true);
         editText.setSelectAllOnFocus(true);
-        SettingsUi.styleEditText(editText);
+        SettingsUi.styleEditorField(editText);
         SettingsUi.labelEditor(title, editText);
         dialogView.addView(editText, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -261,7 +263,7 @@ public class NumberInputPreference extends EditTextPreference {
     @Override
     protected void showDialog(Bundle state) {
         super.showDialog(state);
-        SettingsUi.styleFramedDialog(getDialog());
+        SettingsUi.styleEditorSheet(getDialog());
         SettingsUi.submitOnDone(getEditText(), getDialog());
         SettingsUi.keepOpenOnInvalidInput(getDialog(), new SettingsUi.DialogCheck() {
             @Override public String problem() {

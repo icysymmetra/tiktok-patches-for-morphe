@@ -118,7 +118,7 @@ public final class SettingsHeaderPreference extends Preference {
         LinearLayout header = new LinearLayout(context);
         header.setTag("hushfeed_page_header");
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPaddingRelative(0, SettingsUi.dp(context, 4), 0, SettingsUi.dp(context, 4));
+        header.setPaddingRelative(0, SettingsUi.dp(context, 2), 0, SettingsUi.dp(context, 2));
         header.setBackgroundColor(SettingsUi.background());
         LinearLayout toolbar = new LinearLayout(context);
         toolbar.setTag("hushfeed_toolbar");
@@ -141,7 +141,8 @@ public final class SettingsHeaderPreference extends Preference {
         heading.setGravity(compact ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
         if (compact) {
             // Balance the 48 dp Back button without shrinking its target.
-            toolbar.setPaddingRelative(0, 0, SettingsUi.dp(context, 48), 0);
+            toolbar.setPaddingRelative(SettingsUi.dp(context, 4), 0, SettingsUi.dp(context, 52), 0);
+            SettingsFont.TITLE.apply(heading, 17);
             heading.setSingleLine(false);
             heading.setMaxLines(Integer.MAX_VALUE);
             heading.setEllipsize(null);

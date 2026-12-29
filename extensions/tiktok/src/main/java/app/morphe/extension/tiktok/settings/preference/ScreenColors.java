@@ -177,8 +177,7 @@ public final class ScreenColors {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            SettingsFont.LABEL.apply(title, 16);
             title.setSingleLine(false);
             title.setMaxLines(Integer.MAX_VALUE);
             title.setEllipsize(null);
@@ -194,7 +193,8 @@ public final class ScreenColors {
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(readableWhenDisabled(this.summary));
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+            SettingsFont.BODY.apply(summary, 14);
+            if (light && preference.isEnabled()) summary.setTextColor(0xFF6D6D6D);
             summary.setLineSpacing(0, 1);
             summary.setSingleLine(false);
             summary.setMaxLines(Integer.MAX_VALUE);
@@ -206,13 +206,11 @@ public final class ScreenColors {
         paintChevron(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
         if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if (icon != null && preference.getIcon() != null) {
-            int tile = CategoryTiles.color(preference);
-            // Keep the existing icon geometry and disabled contrast in both themes.
-            if (overview || preference instanceof SettingsMenuPreference)
-                paintIcon(icon, dp(row, 22), this.title);
-            else if (tile != 0) paintTile(icon, tile);
-            else paintIcon(icon, dp(row, 24), tint == 0 ? heading : tint);
+        if (icon != null && icon.getParent() instanceof View && icon.getParent() != row) {
+            // TikTok uses leading glyphs on the index, with text-only controls inside pages.
+            boolean show = overview && preference.getIcon() != null;
+            ((View) icon.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) paintIcon(icon, dp(row, 18), light ? 0xFF686868 : 0xFF787878);
         }
         paintSurface(row, preference, overview, first, last);
     }
@@ -260,15 +258,15 @@ public final class ScreenColors {
     private static void placeIconFrame(ImageView icon, int size) {
         if (!(icon.getParent() instanceof View)) return;
         View frame = (View) icon.getParent();
-        frame.setPaddingRelative(0, 0, dp(icon, 14), 0);
+        frame.setPaddingRelative(0, 0, dp(icon, 8), 0);
         frame.setMinimumWidth(0);
         ViewGroup.LayoutParams room = frame.getLayoutParams();
         if (room == null) return;
         // Android's own row pulls its frame 4 dp toward the edge, off the line the text starts on.
         boolean pulled = room instanceof ViewGroup.MarginLayoutParams
                 && ((ViewGroup.MarginLayoutParams) room).getMarginStart() != 0;
-        if (room.width != size + dp(icon, 14) || pulled) {
-            room.width = size + dp(icon, 14);
+        if (room.width != size + dp(icon, 8) || pulled) {
+            room.width = size + dp(icon, 8);
             if (pulled) ((ViewGroup.MarginLayoutParams) room).setMarginStart(0);
             frame.setLayoutParams(room);
         }
@@ -277,17 +275,12 @@ public final class ScreenColors {
     /** Keyed tag in the app's id space: what a row's surface was last painted as. */
     private static final int TAG_SURFACE = 0x7f7f4007;
 
-    /** A card's outer corners. The rows inside one meet square, a hairline between them. */
-    public static final int CARD_RADIUS_DP = 14;
+    /** A card's outer corners. The rows inside one meet square, without dividers. */
+    public static final int CARD_RADIUS_DP = 8;
     /** How far a card keeps from either side of the screen. */
-    public static final int CARD_SIDE_DP = 18;
+    public static final int CARD_SIDE_DP = 8;
 
-    /**
-     * The row's card, on the main page as on a category's: inset 18 dp from both sides, rounded
-     * where the card opens and closes and square where two rows meet, with 4 dp of air outside
-     * each end. Its edge keeps the full outline colour on a row that's turned off: the row's
-     * content dims, not the card. Follows HushGram's ScreenColors.paintSurface.
-     */
+    /** Adjacent rows share a continuous surface. Keep keyboard focus and touch feedback. */
     void paintSurface(View row, Preference preference, boolean overview, boolean first, boolean last) {
         boolean selectable = preference.isSelectable();
         // A list recycles its rows on every frame of a scroll. One that comes back with the same
@@ -298,57 +291,46 @@ public final class ScreenColors {
             float radius = dp(row, CARD_RADIUS_DP);
             GradientDrawable surface = new GradientDrawable();
             surface.setColor(card);
-            surface.setStroke(dp(row, 1), selectable ? interactionOutline(outline, heading, outline)
-                    : ColorStateList.valueOf(outline));
+            // A transparent stroke still insets Android's fill and leaves a seam between rows.
+            if (selectable) surface.setColor(interactionOutline(card, light ? 0xFFE1F5F6 : 0xFF254246, card));
             float top = first ? radius : 0;
             float bottom = last ? radius : 0;
             surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
             int side = dp(row, CARD_SIDE_DP);
-            Drawable inset = new InsetDrawable(surface, side, first ? dp(row, 4) : -dp(row, 1), side,
+            Drawable inset = new InsetDrawable(surface, side, first ? dp(row, 4) : 0, side,
                     last ? dp(row, 4) : 0);
             row.setBackground(selectable ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
             row.setTag(TAG_SURFACE, look);
         }
-        // After the background: a view takes its background's padding, and an InsetDrawable's is
-        // its insets. The main page's text starts where the header's logo does.
-        int horizontal = overview ? SettingsHeader.SIDE_DP : 30;
-        int vertical = overview ? 6 : 10;
-        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + (first ? 4 : 0)),
-                dp(row, horizontal), dp(row, vertical + (last ? 4 : 0)));
-        row.setMinimumHeight(dp(row, SettingsViewTogglePreference.KEY.equals(preference.getKey()) ? 48
-                : overview ? 56 : 64));
+        boolean toggle = preference instanceof TwoStatePreference;
+        int horizontal = overview || toggle || preference instanceof SettingsMenuPreference
+                ? SettingsHeader.SIDE_DP : CARD_SIDE_DP + 16;
+        int vertical = toggle ? 8 : 6;
+        int top = first ? 10 : 0;
+        int bottom = last ? 10 : 0;
+        int end = opensSomething(preference) ? horizontal - 4 : horizontal;
+        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + top),
+                dp(row, end), dp(row, vertical + bottom));
+        row.setMinimumHeight(dp(row, (toggle ? 65 : 52) + top + bottom));
     }
 
-    /**
-     * A group's name over its card on the main page: quiet small capitals outside any card, lined
-     * up with the card's text.
-     */
+    /** Section labels sit just above the group and follow the start of its content. */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(summary);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            title.setLetterSpacing(0.06f);
-            title.setAllCaps(true);
+            title.setTextColor(light ? 0xFF6A6A6A : 0xFF999999);
+            SettingsFont.LABEL.apply(title, 13);
+            title.setLetterSpacing(0);
+            title.setAllCaps(false);
         }
         row.setBackground(null);
         int side = SettingsHeader.SIDE_DP;
-        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, side), dp(row, 15), dp(row, side), dp(row, 5));
         row.setMinimumHeight(0);
     }
 
-    /** A section's heading: small capitals in the heading colour, lined up with the cards under it. */
     void paintHeading(View row) {
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(heading);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.055f);
-            title.setAllCaps(true);
-        }
-        row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
+        paintGroupLabel(row);
     }
 
     /** The tag the chevron wears in a row's widget frame. */
@@ -399,10 +381,11 @@ public final class ScreenColors {
                 && !((SettingsMenuPreference) preference).opensPage()) {
             direction = ((SettingsMenuPreference) preference).isExpanded() ? -1 : 1;
         }
+        int arrow = light ? 0xFF969696 : 0xFF787878;
         Drawable drawn = image.getDrawable();
-        if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != summary
+        if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != arrow
                 || ((Chevron) drawn).direction != direction) {
-            image.setImageDrawable(new Chevron(summary, dp(row, 2), direction));
+            image.setImageDrawable(new Chevron(arrow, SettingsUi.strokePx(row.getContext(), 1.6f), direction));
         }
         image.setEnabled(preference.isEnabled());
         frame.setVisibility(View.VISIBLE);

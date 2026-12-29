@@ -503,18 +503,18 @@ public class SettingsPagesTest {
             assertEquals(-1, positionOf(list, "download_video_quality"));
 
             openMenu(activity, home, playback.getKey());
-            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) > positionOf(list, playback.getKey()));
-            assertSame("a page's rows are not directly under its head", playback.getPreference(0),
-                    list.getItemAtPosition(positionOf(list, playback.getKey()) + 1));
-
-            View strip = home.getView().findViewWithTag("hushfeed_category_strip");
-            assertNotNull("an open page has no chips", strip);
-            assertTrue(strip.findViewWithTag(downloads.getKey()).performClick());
+            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) >= 0);
+            assertEquals(-1, positionOf(list, playback.getKey()));
+            assertEquals(playback.getTitle(), menuTitle(home, playback.getKey()).getText());
+            assertSame(playback.getPreference(0), list.getItemAtPosition(0));
+            assertNull(home.getView().findViewWithTag("hushfeed_category_strip"));
+            assertTrue(home.closeInlineSearch());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openMenu(activity, home, downloads.getKey());
             assertTrue(downloads.isExpanded());
             assertFalse("Playback stayed open under the Downloads page", playback.isExpanded());
             assertEquals(-1, positionOf(list, Settings.AUTO_ADVANCE.key));
-            assertTrue(positionOf(list, "download_video_quality") > positionOf(list, downloads.getKey()));
+            assertTrue(positionOf(list, "download_video_quality") >= 0);
             assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
             assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
         }
@@ -2134,7 +2134,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     private static void scrollToMenu(TikTokPreferenceFragment page, String key) {
         ListView list = page.getView().findViewById(android.R.id.list);
         int position = positionOf(list, key);
-        if ("section_feed_filter".equals(key) && position < 0) {
+        if (key.startsWith("section_") && position < 0) {
             TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
             assertEquals(page.findPreference(key).getTitle(), pinned.getText());
             list.setSelection(0);
@@ -2147,7 +2147,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     }
 
     private static TextView menuTitle(TikTokPreferenceFragment page, String key) {
-        if ("section_feed_filter".equals(key)) return page.getView().findViewWithTag("hushfeed_page_title");
+        if (key.startsWith("section_") && positionOf(page.getView().findViewById(android.R.id.list), key) < 0) return page.getView().findViewWithTag("hushfeed_page_title");
         ListView list = page.getView().findViewById(android.R.id.list);
         View row = list.getChildAt(positionOf(list, key) - list.getFirstVisiblePosition());
         assertNotNull("the expanded category header is outside the viewport " + key, row);
@@ -2232,7 +2232,12 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
 
     /** An open page's head is its tile and name only: the purpose line stays on the main page. */
     private static void assertNoPurposeLine(TikTokPreferenceFragment page, String key) {
-        View head = (View) menuTitle(page, key).getParent();
+        TextView title = menuTitle(page, key);
+        if ("hushfeed_page_title".equals(title.getTag())) {
+            assertNull(((View) title.getParent()).findViewById(android.R.id.summary));
+            return;
+        }
+        View head = (View) title.getParent();
         while (head.getParent() instanceof View && !(head.getParent() instanceof ListView)) {
             head = (View) head.getParent();
         }

@@ -157,8 +157,6 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
     private final java.util.Map<String, SettingsMenuPreference> feedLinks = new java.util.LinkedHashMap<>();
     private String feedTopic;
     private SectionHeadingPreference feedLinksHeading;
-    /** The chips pinned under the bar while a category's page is open. */
-    private android.widget.FrameLayout chipSlot;
     private RiskNoticePreference riskNotice;
     /** Reset to defaults, at the end of the open page. */
     private Preference resetRow;
@@ -770,7 +768,6 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         refreshRestartPending();
         barHeader = masterHeader;
         pinBar();
-        showChips();
     }
 
     @Override
@@ -1013,11 +1010,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         page.setOrientation(android.widget.LinearLayout.VERTICAL);
         barSlot = new android.widget.FrameLayout(inflater.getContext());
         page.addView(barSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
-        chipSlot = new android.widget.FrameLayout(inflater.getContext());
-        page.addView(chipSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
         page.addView(rows, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
         pinBar();
-        showChips();
         return page;
     }
 
@@ -1026,7 +1020,26 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         if (barSlot == null) return;
         barSlot.removeAllViews();
         if (barHeader == null) return;
-        barSlot.addView(barHeader.getView(null, barSlot), new android.widget.FrameLayout.LayoutParams(-1, -2));
+        View bar = barHeader.getView(null, barSlot);
+        barSlot.addView(bar, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        android.widget.LinearLayout toolbar = bar.findViewWithTag("hushfeed_toolbar");
+        Context context = toolbar.getContext();
+        int side = SettingsUi.dp(context, 4);
+        toolbar.setPaddingRelative(side, 0, side, 0);
+        android.widget.ImageView search = new android.widget.ImageView(context);
+        search.setTag("metra_toolbar_search");
+        search.setContentDescription(L10n.t(context, "Search settings"));
+        search.setImageDrawable(SettingsMenuPreference.lineIconDrawable(context, SettingsMenuPreference.Icon.SEARCH));
+        search.setImageTintList(android.content.res.ColorStateList.valueOf(SettingsUi.textPrimary()));
+        int inset = SettingsUi.dp(context, 13);
+        search.setPadding(inset, inset, inset, inset);
+        SettingsUi.markAsButton(search);
+        search.setFocusable(true);
+        search.setOnClickListener(v -> openSearch());
+        search.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_CONTROL,
+                SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL)));
+        int target = SettingsUi.dp(context, 48);
+        toolbar.addView(search, new android.widget.LinearLayout.LayoutParams(target, target));
         showTitle();
     }
 
@@ -1036,12 +1049,14 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
      */
     private void showTitle() {
         if (barHeader == null) return;
-        boolean searching = searchScreen != null && !shownSearch.isEmpty();
+        boolean searching = searchScreen != null;
+        View search = barSlot == null ? null : barSlot.findViewWithTag("metra_toolbar_search");
+        if (search != null) search.setVisibility(searching || openPage != null ? View.INVISIBLE : View.VISIBLE);
         SettingsMenuPreference topic = feedLinks.get(feedTopic);
         CharSequence title = null;
         if (searching) title = L10n.t(getActivity(), "Search settings");
         else if (topic != null) title = topic.getTitle();
-        else if (openPage == Section.FEED_FILTER) title = sectionMenus.get(openPage).getTitle();
+        else if (openPage != null) title = sectionMenus.get(openPage).getTitle();
         barHeader.showTitle(title, headerNameShown());
     }
 
@@ -1084,7 +1099,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                     SettingsUi.dp(getActivity(), side), SettingsUi.dp(getActivity(), 24));
             // The rows run on under the gesture bar, and the last one scrolls clear of it.
             SystemBarInsets.padUnderBottomBar(list, SettingsUi.dp(getActivity(), 24));
-            list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+            list.setVerticalScrollBarEnabled(false);
         }
 
         Activity activity = getActivity();
@@ -1185,7 +1200,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         if (list != null && list.getAdapter() != null) {
             styledAdapter = new SettingsListAdapter(list.getAdapter(), searchRows);
             styledAdapter.setCardBreaks(this::startsCard);
-            if (openPage != null) styledAdapter.setShown(this::shownOnPage);
+            styledAdapter.setShown(this::shownOnPage);
             list.setAdapter(styledAdapter);
             // The platform reads a tap's row from its own list, which an open page filters, so
             // each tap goes on with the row's place in that list.
@@ -2055,11 +2070,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 || item == suspendedMenu || item == supportRow || item == resetRow);
     }
 
-    /**
-     * Opens [section]'s page in place of the main page: its tile and name at the top, its rows on
-     * one card, Reset to defaults at the end and the chips pinned under the bar. The list view has
-     * every page open already, so there it only makes sure this one's rows are built.
-     */
+    /** Show the section below the pinned title. List mode expands in place. */
     private void openPage(Section section) {
         if (section == null) return;
         SettingsMenuPreference menu = sectionMenus.get(section);
@@ -2077,7 +2088,6 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         menu.setSelectable(false);
         addResetRow(menu, section);
         if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
-        showChips();
         showTitle();
         View view = getView();
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
@@ -2170,8 +2180,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         if (openPage == null) return false;
         Section was = openPage;
         leavePage();
-        if (styledAdapter != null) styledAdapter.setShown(null);
-        showChips();
+        if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
         showTitle();
         // The main page comes back at the category the reader came from.
         SettingsMenuPreference menu = sectionMenus.get(was);
@@ -2201,42 +2210,22 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         resetRow = null;
     }
 
-    /** What an open page shows: the search, its own head and its rows, and the restart button. */
+    /** Search lives in the toolbar. The field itself stays in the list while editing. */
     private boolean shownOnPage(Object item) {
+        if (item == searchEntry || (item == pageHeader && searchScreen != null)) return false;
         Section page = openPage;
         if (page == null) return true;
         SettingsMenuPreference menu = sectionMenus.get(page);
-        if (item == searchEntry || item == restartPending) return true;
+        if (item == restartPending) return true;
+        if (item == menu) return false;
         if (page == Section.FEED_FILTER) {
-            // The pinned bar already names this page.
-            if (item == menu) return false;
             if (feedTopic != null) return feedTopic.equals(feedOwners.get(item));
             if (item instanceof SectionHeadingPreference
                     && ((SectionHeadingPreference) item).topicId() != null) return false;
             if (feedOwners.containsKey(item)) return false;
         }
-        if (item == menu) return true;
         SettingsListAdapter adapter = styledAdapter;
         return adapter != null && adapter.menuOf(item) == menu;
-    }
-
-    /** The chips under the bar, one per category, while a page is open; nothing on the main page. */
-    private void showChips() {
-        if (chipSlot == null) return;
-        chipSlot.removeAllViews();
-        Context context = getActivity();
-        if (openPage == null || openPage == Section.FEED_FILTER || context == null) return;
-        List<CategoryStrip.Chip> chips = new ArrayList<>();
-        for (Group group : Group.values()) {
-            for (Section section : group.sections) {
-                SettingsMenuPreference menu = sectionMenus.get(section);
-                if (menu == null) continue;
-                chips.add(new CategoryStrip.Chip(sectionKey(section), L10n.t(context, section.title),
-                        section.icon, section == openPage, () -> openPage(section)));
-            }
-        }
-        chipSlot.addView(CategoryStrip.build(context, chips),
-                new android.widget.FrameLayout.LayoutParams(-1, -2));
     }
 
     /** Reset to defaults at the end of a page that has switches and choices of its own. */

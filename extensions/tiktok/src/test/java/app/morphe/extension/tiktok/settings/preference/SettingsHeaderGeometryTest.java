@@ -151,8 +151,8 @@ public class SettingsHeaderGeometryTest {
             TextView title = header.findViewWithTag("hushfeed_page_title");
             assertEquals("Metra", title.getText().toString());
             assertEquals("the compact title wraps on a standard phone", 1, title.getLineCount());
-            float expectedSp = activity.getResources().getConfiguration().fontScale > 1.3f ? 20f : 22f;
-            assertEquals("the home title lost its display size or large-text cap",
+            float expectedSp = 17f;
+            assertEquals("the toolbar title should scale with the system",
                     android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
                             expectedSp, activity.getResources().getDisplayMetrics()),
                     title.getTextSize(), 0.01f);
