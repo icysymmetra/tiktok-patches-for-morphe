@@ -302,7 +302,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format	صيغة الملصقات المتحركة
 Save box for chat stickers	مربع حفظ لملصقات الدردشة
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.	النقر على ملصق أرسله لك شخص ما في محادثة يفتح صندوقا يحتوي على حفظ الوسائط. والضغط المطوّل على أحد ملصقات TikTok نفسه في محادثة يضع حفظ الوسائط في قائمته أيضًا. أوقف هذا الخيار لتجاوز الاثنين.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.	لا يحصل TikTok على موقع من هاتفك. تغيّر إعدادات المنطقة بلدك ومنطقتك الزمنية. يمنع هذا المفتاح تمرير الموقع الدقيق.
+Blocks precise location. Change your country and time zone in Region.	لا يحصل TikTok على موقع من هاتفك. تغيّر إعدادات المنطقة بلدك ومنطقتك الزمنية. يمنع هذا المفتاح تمرير الموقع الدقيق.
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.	يرى TikTok قائمة جهات اتصال فارغة بدلاً من قائمتك. لن يتمكن خيار العثور على الأصدقاء وخيار الأشخاص الذين قد تعرفهم من استخدام جهات اتصالك بعد الآن.
 TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.	يرى TikTok قائمة فارغة من التطبيقات بدلا من التطبيقات الموجودة على هاتفك. لا تزال عمليات التحقق من تطبيق واحد معين، مثل عندما يفتح TikTok تطبيقا تضغط عليه، تعمل.
 App	التطبيق
@@ -333,7 +333,7 @@ Backup and restore	النسخ الاحتياطي والاستعادة
 Black	أسود
 Block clipboard reads	حظر قراءة الحافظة
 Hide a VPN connection	إخفاء اتصال VPN
-Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.	يتوقف Android عن إخبار TikTok بأن VPN قيد التشغيل، ويُستبعد نفق VPN من قائمة الشبكات. لا يزال بإمكان TikTok رؤية عنوان IP الخاص بـ VPN. اترك هذا الخيار مغلقًا إذا كنت بحاجة إلى ميزة تتحقق من وجود VPN.
+TikTok can still see your IP address. Features that check for a VPN may stop working.	يتوقف Android عن إخبار TikTok بأن VPN قيد التشغيل، ويُستبعد نفق VPN من قائمة الشبكات. لا يزال بإمكان TikTok رؤية عنوان IP الخاص بـ VPN. اترك هذا الخيار مغلقًا إذا كنت بحاجة إلى ميزة تتحقق من وجود VPN.
 Block the advertising ID	حظر معرف الإعلانات
 TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.	يحصل TikTok على ID إعلاني فارغ، مثل الذي يمنحه Android بعد حذف معرفك. لن تستطيع التطبيقات استخدامه للتعرف على هاتفك.
 Block contact list access	حظر الوصول إلى قائمة جهات الاتصال
@@ -499,7 +499,7 @@ Daily time budget	ميزانية الوقت اليومية
 Daily video budget	ميزانية الفيديو اليومية
 Dark	داكن
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	أيام تذكر الفيديو. الصفر يزيل حد العمر. يحتفظ السجل بما لا يزيد عن %1$s فيديو.
-Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.	الأيام. الصفر يبقي كل الأعمار. المشاركات التي ليس لها طابع زمني صالح، بما في ذلك المشاركات المستقبلية، تظل مرئية.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.	الأيام. الصفر يبقي كل الأعمار. المشاركات التي ليس لها طابع زمني صالح، بما في ذلك المشاركات المستقبلية، تظل مرئية.
 Default	الافتراضي
 Default playback speed	سرعة التشغيل الافتراضية
 Device access	الوصول إلى الجهاز
@@ -1146,8 +1146,8 @@ Search within comments	البحث داخل التعليقات
 Search these comments	ابحث في هذه التعليقات
 Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.	اطلب من TikTok نتائج بحث غير مخصصة لحسابك. هذا يغير النتائج، وليس أزرار البحث أو الاقتراحات.
 Search by name or gate key	البحث بالاسم أو مفتاح البوابة
-Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	بالثواني. صفر يبقي أي طول. إذا كان سيتم تصفية كل ما أرسلته الخلاصة للتو، فسيتم الاحتفاظ بالفيديو الأقرب إلى حدك حتى لا تصبح الخلاصة فارغة.
-Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	بالثواني. الصفر يحافظ على كل طول. تبقى منشورات الصور ومقاطع الفيديو ذات الطول غير المعروف. إذا كان سيتم تصفية كل ما أرسلته الخلاصة للتو، يتم الاحتفاظ بالفيديو الأقرب إلى الحد الخاص بك.
+Enter 0 to turn this off. If no video qualifies, the closest match stays.	بالثواني. صفر يبقي أي طول. إذا كان سيتم تصفية كل ما أرسلته الخلاصة للتو، فسيتم الاحتفاظ بالفيديو الأقرب إلى حدك حتى لا تصبح الخلاصة فارغة.
+Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.	بالثواني. الصفر يحافظ على كل طول. تبقى منشورات الصور ومقاطع الفيديو ذات الطول غير المعروف. إذا كان سيتم تصفية كل ما أرسلته الخلاصة للتو، يتم الاحتفاظ بالفيديو الأقرب إلى الحد الخاص بك.
 Seek by	التخطي بمقدار
 Seek back / forward	التخطي للخلف / للأمام
 Double tap seeks by	مقدار التخطي بالنقر المزدوج
@@ -1256,7 +1256,7 @@ Still here. Nothing is waiting.	ما زلت هنا. لا شيء في الانت�
 Still reading the record. Tap again in a moment.	لا يزال يقرأ السجل. انقر مرة أخرى بعد لحظة.
 Still saving the last one	لا يزال يتم حفظ الأخير
 The last one is still waiting to start	الأخير ما زال ينتظر البدء
-Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.	يمنع TikTok من إرسال تقارير الاستخدام وتتبع الإعلانات وتقارير الأعطال. أدوات التشخيص الخاصة بـ TikTok تصمت أيضا. أما الإعدادات التي يحمّلها TikTok للتحقق من طلباته فتستمر في الوصول.
+Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.	يمنع TikTok من إرسال تقارير الاستخدام وتتبع الإعلانات وتقارير الأعطال. أدوات التشخيص الخاصة بـ TikTok تصمت أيضا. أما الإعدادات التي يحمّلها TikTok للتحقق من طلباته فتستمر في الوصول.
 Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.	يمنع TikTok من إبطاء شاشتك لمطابقة معدل إطارات كل فيديو. على هاتف بتردد 90 أو 120 هرتز، يجعل هذا الطلب التطبيق كله، بما في ذلك التمرير، يعمل بشكل أبطأ.
 Keep the screen's brightness in the camera	احتفظ بسطوع الشاشة في الكاميرا
 Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.	يمنع TikTok من رفع سطوع شاشتك أثناء تصوير فيديو أو تعديله أو نشره. لا يزال الفلاش الأمامي يجعل الشاشة بيضاء، ولكن بدرجة سطوعك أنت.
@@ -2380,7 +2380,7 @@ Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos
 Don't decode animated frames ahead	لا تفك ترميز الإطارات المتحركة مسبقا
 Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.	تفك الملصقات المتحركة وصور GIF كل إطار عند عرضه بدلا من عدة إطارات مسبقا، فتستهلك ذاكرة أقل قليلا. ينطبق ذلك على العناصر التالية التي يتم تحميلها.
 Stop on-device AI profiling	إيقاف تنميط الذكاء الاصطناعي على الجهاز
-Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	منع محرك الذكاء الاصطناعي المدمج في TikTok من البدء، حتى لا يحصل على نسخة من كل ما يسجله TikTok عن استخدامك. يعمل TikTok كما لو أن المحرك غير موجود.
+Prevents the on-device AI engine from processing your activity.	منع محرك الذكاء الاصطناعي المدمج في TikTok من البدء، حتى لا يحصل على نسخة من كل ما يسجله TikTok عن استخدامك. يعمل TikTok كما لو أن المحرك غير موجود.
 Allow voice comments	السماح بالتعليقات الصوتية
 Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	يعرض زر TikTok لتسجيل تعليق صوتي على الحسابات التي لا تملكه بعد. يمكن للآخرين تشغيل ما تنشره.
 Sign in without a passkey	تسجيل الدخول بدون مفتاح مرور
@@ -2924,7 +2924,7 @@ Watch history cleared	تم مسح سجل المشاهدة
 Couldn't open that video. Try again.	تعذر فتح ذلك الفيديو. حاول مرة أخرى.
 Keep the next videos in full screen	إبقاء الفيديوهات التالية في وضع ملء الشاشة
 Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.	يفتح وضع ملء الشاشة مع الفيديو الخاص بك فقط في معظم الصفحات، فلا يوجد شيء للتمرير إليه. هذا يجلب الفيديوهات التالية معه.
-Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.	متوقف حتى تنقر عليه. يمسح بيانات TikTok مرة واحدة، عند بدء التشغيل التالي، ويمنحه معرف Android جديد ومعرف ID للإعلانات جديد، فيرى هاتفا لم يعرفه من قبل. سيتم تسجيل خروجك وستفقد مسوداتك. تظل إعدادات Metra محفوظة.
+Resets TikTok on restart. Signs you out and deletes drafts.	ستُعاد تهيئة TikTok عند إعادة التشغيل. سيتم تسجيل خروجك وحذف مسوداتك.
 In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.	قيد الاستخدام: يرى TikTok الهوية التي أنشأتها هنا، وتبقى كما هي عند كل تشغيل. انقر لإنشاء هوية أخرى، مما يمسح بيانات TikTok مرة أخرى.
 Couldn't finish wiping TikTok's data. Tap to try again.	تعذر إنهاء مسح بيانات TikTok. انقر للمحاولة مرة أخرى.
 Use this phone's own IDs	استخدم IDs هذا الهاتف
@@ -4081,9 +4081,9 @@ Hide Popular LIVE on the search page	إخفاء «LIVE الشائعة» في ص�
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	إخفاء قائمة «LIVE الشائعة» للحسابات التي تبث الآن في صفحة البحث في TikTok قبل أن تكتب. يبقى سجل البحث لديك.
 # context: Settings main page, the title of the notice card at the top about what using Metra means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
 About your TikTok account	عن حسابك على TikTok
-# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
-TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	لا تسمح شروط TikTok بالنسخ المعدّلة من تطبيقه مثل هذه النسخة، لكن حتى الآن لم يُبلغ أحد عن حظر حساب بسبب استخدام Metra. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق ByteDance، الشركة المالكة لـ TikTok، لذا يمكنها أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل الحذر.
-# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+# context: First-run notice about the red warnings under settings visible to TikTok.
+TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.	تحظر شروط TikTok استخدام التطبيقات المعدّلة. لتقليل المخاطر على حسابك، اترك الإعدادات التي يظهر تحتها تحذير أحمر معطّلة.
+# context: Red warning under a setting visible to TikTok.
 TikTok can see this.	يستطيع TikTok رؤية هذا.
 # context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
 Content	المحتوى

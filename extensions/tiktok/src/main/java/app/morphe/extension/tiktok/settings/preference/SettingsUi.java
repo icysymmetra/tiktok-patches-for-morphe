@@ -64,16 +64,16 @@ public final class SettingsUi {
     /** TikTok's red: 5.71:1 on the black page and card, 5.12:1 on the dark surface, 4.66:1 lifted. */
     public static final @ColorInt int ACCENT = Color.rgb(254, 44, 85);
     public static final @ColorInt int DARK_BACKGROUND = Color.BLACK;
-    public static final @ColorInt int DARK_SURFACE = Color.rgb(17, 17, 21);
-    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(27, 27, 33);
+    public static final @ColorInt int DARK_SURFACE = Color.rgb(30, 30, 30);
+    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(43, 43, 43);
     public static final @ColorInt int DARK_BORDER = Color.rgb(53, 53, 62);
     public static final @ColorInt int DARK_DIVIDER = Color.rgb(41, 41, 48);
-    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 245, 247);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(168, 168, 179);
+    public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(246, 246, 246);
+    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(165, 165, 165);
     public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 109, 109, 118);
     public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
 
-    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 248);
+    public static final @ColorInt int LIGHT_BACKGROUND = Color.rgb(245, 245, 245);
     public static final @ColorInt int LIGHT_SURFACE = Color.WHITE;
     public static final @ColorInt int LIGHT_SURFACE_LIFTED = Color.argb(255, 250, 250, 250);
     public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 210, 210, 210);
@@ -111,40 +111,27 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_ON_ACCENT = Color.BLACK;
     /** White on {@link #LIGHT_ACCENT}, 5.39:1. */
     public static final @ColorInt int LIGHT_ON_ACCENT = Color.WHITE;
-    /** Cards and dialogs on the black page are black too, set apart by their outline alone. */
-    public static final @ColorInt int DARK_CARD = Color.BLACK;
+    /** Dark groups sit above the black page, with no border separating adjacent rows. */
+    public static final @ColorInt int DARK_CARD = 0xFF1E1E1E;
     public static final @ColorInt int DARK_DIALOG = Color.BLACK;
     public static final @ColorInt int LIGHT_CARD = LIGHT_SURFACE;
     public static final @ColorInt int LIGHT_DIALOG = LIGHT_SURFACE;
 
-    /**
-     * An unchecked switch's track: 3.93:1 on black, 3.21:1 on the lifted surface; white on it
-     * 5.34:1. The old (100, 100, 111) came out at 2.93:1 on the lifted surface.
-     */
-    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(106, 106, 117);
-    /** 4.24:1 on the light page, 4.62:1 on white; white on it 4.62:1. */
-    static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(116, 116, 127);
-    /** An unchecked switch's thumb in either theme. */
+    /** TikTok switch colors. The knob also travels between the two ends to convey state. */
+    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(72, 72, 72);
+    static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(210, 210, 210);
     static final @ColorInt int SWITCH_THUMB = Color.WHITE;
-    /**
-     * The dark look's knob on an unchecked switch: lighter than its grey track, 3.3:1 against it,
-     * so the off state reads by the knob as well as by the track.
-     */
-    static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.rgb(217, 217, 222);
-    /**
-     * A checked switch's track in every look: 6.1:1 on the black page, 3.4:1 on the white card and
-     * 3.1:1 on the light page, with the white knob at 3.4:1 on it.
-     */
-    public static final @ColorInt int SWITCH_ON = 0xFF2E9E4C;
+    static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.WHITE;
+    public static final @ColorInt int SWITCH_ON = 0xFF20D5EC;
     /** The pill every switch is drawn as, and its round knob. */
-    public static final int SWITCH_TRACK_WIDTH_DP = 52;
-    public static final int SWITCH_TRACK_HEIGHT_DP = 32;
-    public static final int SWITCH_KNOB_DP = 24;
+    public static final int SWITCH_TRACK_WIDTH_DP = 48;
+    public static final int SWITCH_TRACK_HEIGHT_DP = 28;
+    public static final int SWITCH_KNOB_DP = 22;
     /** The knob's side padding: two knobs and the track's padding fill the pill, so it travels 20. */
-    private static final int SWITCH_KNOB_SIDE_DP = 2;
+    private static final int SWITCH_KNOB_SIDE_DP = 1;
 
     public static @ColorInt int rippleTint() {
-        return (accent() & 0x00FFFFFF) | 0x26000000;
+        return (textPrimary() & 0x00FFFFFF) | 0x18000000;
     }
 
     /**
@@ -177,8 +164,8 @@ public final class SettingsUi {
     public static final int RADIUS_CARD = 10;
 
     /** Settings geometry stays independent of the controls drawn over a playing video. */
-    public static final int RADIUS_SETTINGS_CARD = 12;
-    public static final int RADIUS_SETTINGS_FIELD = 12;
+    public static final int RADIUS_SETTINGS_CARD = ScreenColors.CARD_RADIUS_DP;
+    public static final int RADIUS_SETTINGS_FIELD = 8;
     /** Taller than any bar TikTok draws, so a pill's ends stay round at whatever height it's given. */
     public static final int RADIUS_ROUND_ENDS = 100;
 
@@ -395,7 +382,7 @@ public final class SettingsUi {
             title.setMaxLines(Integer.MAX_VALUE);
             title.setEllipsize(null);
             markHeading(title);
-            ShimmerTitle.wear(title);
+            SettingsFont.DISPLAY.apply(title, 28);
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
@@ -536,7 +523,7 @@ public final class SettingsUi {
         if (!(title.getParent() instanceof RelativeLayout) || summary.getParent() != title.getParent()) return;
         if (findSwitch(widget) == null) return;
         RelativeLayout text = (RelativeLayout) title.getParent();
-        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), 40 + 16);
+        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), SWITCH_TRACK_WIDTH_DP + 16);
         // The row's icon and the gap after it come out of the same width.
         View icon = row.findViewById(android.R.id.icon);
         if (icon != null && icon.getParent() instanceof View && icon.getParent() != row) {
@@ -592,9 +579,7 @@ public final class SettingsUi {
         }
         boolean dark = isDarkMode();
         control.setTag(TAG_SWITCH_PAINT, dark);
-        // The Hush settings' pill (HushGram's ScreenColors): a 52 by 32 track, green under a white
-        // knob while on, grey under a lighter knob while off. A greyed switch shows both at half
-        // strength, checked first so a reader still sees which way it will come back.
+        // The track follows TikTok’s in-app notification switches.
         int on = SWITCH_ON;
         int off = switchOffOn(dark);
         int onThumb = Color.WHITE;
@@ -615,7 +600,7 @@ public final class SettingsUi {
         knob.addState(new int[]{android.R.attr.state_checked}, knob(context, onThumb));
         knob.addState(new int[]{}, knob(context, offThumb));
         // A layer of a set size reports no optical insets, so Switch keeps the pill as tall as
-        // itself with the knob in the middle of it, 4 dp in from either end.
+        // itself with the knob in the middle of it, 3 dp in from either end.
         LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{knob});
         int knobSize = dp(context, SWITCH_KNOB_DP);
         thumbLayer.setLayerSize(0, knobSize, knobSize);
@@ -673,7 +658,7 @@ public final class SettingsUi {
      * the others, where the row meets its neighbour.
      */
     public static Drawable groupRowMask(Context context, boolean first, boolean last) {
-        float radius = 0f;
+        float radius = dp(context, RADIUS_SETTINGS_CARD);
         float top = first ? radius : 0f;
         float bottom = last ? radius : 0f;
         GradientDrawable mask = new GradientDrawable();
@@ -684,32 +669,26 @@ public final class SettingsUi {
         return mask;
     }
 
-    /**
-     * The ring a control wears while the focus is on it.
-     *
-     * <p>A ripple is the only thing these surfaces had, and a RippleDrawable paints
-     * {@code state_focused} as its own tint at 60% opacity: the accent at 15% alpha came out at
-     * about 9% over the surface, near enough 1.3:1, which is nothing to look at with a keyboard,
-     * a d-pad or switch access. The ring is the accent at full strength instead.
-     *
-     * <p>Selected as well as focused, for the same reason {@code pressAndFocus} takes both: a
-     * list moves a d-pad by marking a row selected rather than focusing it.
-     *
-     * <p>It draws its own inset rather than being wrapped in one. An {@code InsetDrawable}
-     * reports the inset as padding and a {@code LayerDrawable} nests a layer's inset into its
-     * padding, and a View hands its background's padding to itself: wrapping this cost every
-     * settings row a pixel on each side, which moved twenty-six tracked captures.
-     */
+    /** Keyboard focus, independent of persistent tab and list selection. */
     public static Drawable focusRing(Context context, int radiusDp) {
         return new FocusRingDrawable(dp(context, radiusDp), dp(context, FOCUS_RING_DP));
     }
 
-    /** A rounded stroke in the accent, painted inside its own bounds, while focused. */
+    /** Draw inside the bounds so the keyboard outline never shifts a control. */
     private static final class FocusRingDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float radius;
         private final float width;
         private boolean lit;
+
+        // Android 6 copies every child when it applies an EditText background tint.
+        @Override public ConstantState getConstantState() {
+            float r = radius, w = width;
+            return new ConstantState() {
+                @Override public Drawable newDrawable() { return new FocusRingDrawable(r, w); }
+                @Override public int getChangingConfigurations() { return 0; }
+            };
+        }
 
         FocusRingDrawable(float radius, float width) {
             this.radius = radius;
@@ -723,7 +702,7 @@ public final class SettingsUi {
             Rect bounds = getBounds();
             float inset = width / 2f;
             if (bounds.width() <= width || bounds.height() <= width) return;
-            paint.setColor(accent());
+            paint.setColor(textSecondary());
             canvas.drawRoundRect(new RectF(bounds.left + inset, bounds.top + inset,
                             bounds.right - inset, bounds.bottom - inset),
                     Math.max(0f, radius - inset), Math.max(0f, radius - inset), paint);
@@ -734,7 +713,7 @@ public final class SettingsUi {
         @Override protected boolean onStateChange(int[] stateSet) {
             boolean next = false;
             for (int state : stateSet) {
-                if (state == android.R.attr.state_focused || state == android.R.attr.state_selected) {
+                if (state == android.R.attr.state_focused) {
                     next = true;
                     break;
                 }
@@ -795,14 +774,14 @@ public final class SettingsUi {
         private final Context context;
         /** Selected, as {@code View.setActivated} sets it. Repainted when it changes. */
         private boolean activated;
-        /** Focused, or selected the way a list marks the row a d-pad is on. */
+        /** Keyboard focus or d-pad selection inside a list. */
         private boolean focused;
         GroupRowDrawable(Context context, boolean first, boolean last) {
             this.context = context;
             this.first = first;
             this.last = last;
-            radius = 0f;
-            inset = 0f;
+            radius = dp(context, RADIUS_SETTINGS_CARD);
+            inset = dp(context, 16);
         }
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
@@ -825,7 +804,7 @@ public final class SettingsUi {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1);
             paint.setColor(divider());
-            canvas.drawLine(bounds.left + inset, bottom - 0.5f, bounds.right - inset, bottom - 0.5f, paint);
+            if (!last) canvas.drawLine(bounds.left + inset, bottom - 0.5f, bounds.right - inset, bottom - 0.5f, paint);
             if (focused) {
                 // Last, and with its own stroke width: this Paint is shared, and a ring drawn
                 // before the divider left the divider at the ring's width, which on a 3x screen
@@ -846,7 +825,7 @@ public final class SettingsUi {
                 path.addRoundRect(ring, new float[]{head, head, head, head,
                         foot, foot, foot, foot}, Path.Direction.CW);
                 paint.setStrokeWidth(width);
-                paint.setColor(accent());
+                paint.setColor(textSecondary());
                 canvas.drawPath(path, paint);
             }
             canvas.restore();
@@ -1023,11 +1002,7 @@ public final class SettingsUi {
     }
 
     public static TextView sectionTitle(Context context, String text) {
-        TextView title = new TextView(context);
-        title.setText(text);
-        title.setTextColor(accent());
-        title.setTextSize(TEXT_LABEL);
-        title.setTypeface(title.getTypeface(), Typeface.BOLD);
+        TextView title = text(context, text, TEXT_LABEL, textSecondary(), Typeface.NORMAL);
         markHeading(title);
         return title;
     }
@@ -1037,9 +1012,17 @@ public final class SettingsUi {
         textView.setText(value);
         textView.setIncludeFontPadding(true);
         textView.setTextColor(enabledTextColors(color));
-        textView.setTextSize(sizeSp);
-        textView.setTypeface(textView.getTypeface(), style);
+        if (style == Typeface.NORMAL || style == Typeface.BOLD) {
+            (style == Typeface.BOLD ? SettingsFont.TITLE : SettingsFont.BODY).apply(textView, Math.round(sizeSp));
+        } else {
+            textView.setTextSize(sizeSp);
+            textView.setTypeface(textView.getTypeface(), style);
+        }
         return textView;
+    }
+
+    public static void showInfoOnTap(TextView label, CharSequence explanation) {
+        RowMarks.info(label, explanation);
     }
 
     public static TextView dialogTitle(Context context, CharSequence text) {
@@ -1050,13 +1033,10 @@ public final class SettingsUi {
         return title;
     }
 
-    /**
-     * Marks a title in a hand-built dialog as a heading for accessibility services, and puts it
-     * in the moving cyan and red every Hushfeed title wears.
-     */
+    /** Hand-built dialogs and native choice sheets share a static title. */
     public static void markDialogHeading(TextView title) {
-        markHeading(title);
-        ShimmerTitle.wear(title);
+        styleEditorTitle(title);
+        title.setTextColor(textPrimary());
     }
 
     /**
@@ -1307,39 +1287,61 @@ public final class SettingsUi {
         }
     }
 
-    public static void styleFramedDialog(Dialog dialog) {
+    /** Editors use the host's bottom sheet geometry while retaining platform validation and IME handling. */
+    static void styleEditorSheet(Dialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Context context = dialog.getContext();
         Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(dialogPanel(dialog.getContext()));
-            // Glass sheets and menus (#549) turns the panel to glass of the same color.
-            app.morphe.extension.tiktok.feed.GlassSheets.ownDialog(window, liftedSurface());
-            constrainDialogWindow(dialog, window);
-            resizeForKeyboard(window);
-        }
-
+        int corner = dp(context, 16);
+        GradientDrawable sheet = new GradientDrawable();
+        sheet.setColor(ScreenColors.current().card);
+        sheet.setCornerRadii(new float[]{corner, corner, corner, corner, 0, 0, 0, 0});
+        window.setBackgroundDrawable(sheet);
+        window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int maxWidth = dp(context, 560);
+        int width = context.getResources().getDisplayMetrics().widthPixels;
+        window.setLayout(width > maxWidth ? maxWidth : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        window.setDimAmount(0.5f);
+        resizeForKeyboard(window);
         if (dialog instanceof AlertDialog) {
-            AlertDialog alertDialog = (AlertDialog) dialog;
-            View content = alertDialog.findViewById(android.R.id.content);
-            if (content != null) {
-                content.setBackgroundColor(Color.TRANSPARENT);
+            AlertDialog alert = (AlertDialog) dialog;
+            Button save = alert.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (save != null && save.getParent() instanceof ViewGroup) {
+                ViewGroup actions = (ViewGroup) save.getParent();
+                int inset = dp(context, 18);
+                actions.setPaddingRelative(inset, dp(context, 8), inset, dp(context, 16));
             }
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_POSITIVE), true);
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEGATIVE), false);
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEUTRAL), false);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_NEGATIVE), false);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_POSITIVE), true);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_NEUTRAL), false);
         }
     }
 
-    /**
-     * A dialog's panel: the lifted surface inside a hairline, on the settings cards' radius. It
-     * stays a step up from the black page, so the panel's fields, buttons and choice cards,
-     * which are drawn in the page's own colour, read as controls set into it.
-     */
+    static void styleEditorTitle(TextView title) {
+        markHeading(title);
+        SettingsFont.TITLE.apply(title, 17);
+        title.setGravity(Gravity.CENTER);
+    }
+
+    static void styleEditorField(EditText field) {
+        styleEditText(field);
+    }
+
+    public static void styleFramedDialog(Dialog dialog) {
+        styleEditorSheet(dialog);
+        if (dialog instanceof AlertDialog) {
+            View content = dialog.findViewById(android.R.id.content);
+            if (content != null) content.setBackgroundColor(Color.TRANSPARENT);
+        }
+    }
+
+    /** Surface for callers that supply their own floating dialog content. */
     static GradientDrawable dialogPanel(Context context) {
-        ScreenColors colors = ScreenColors.current();
         GradientDrawable panel = new GradientDrawable();
-        panel.setColor(liftedSurface());
+        panel.setColor(ScreenColors.current().card);
         panel.setCornerRadius(dp(context, RADIUS_SETTINGS_CARD));
-        panel.setStroke(Math.max(1, dp(context, 1)), colors.outline);
+
         return panel;
     }
 
@@ -1478,10 +1480,8 @@ public final class SettingsUi {
                 DialogChoices.swap(list,
                         new DialogChoices(list.getAdapter(), ScreenColors.current(), radio));
             }
-            // Each row is its own card now, and the divider is the gap between two of them:
-            // clear, so two picked rows of a checklist don't run together into one block.
             list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-            list.setDividerHeight(dp(dialog.getContext(), 4));
+            list.setDividerHeight(0);
             list.post(() -> {
                 styleDialogText(list, radio);
                 list.postDelayed(() -> styleDialogText(list, radio), 50);
@@ -1507,11 +1507,7 @@ public final class SettingsUi {
         styleActionButton(dialog.getButton(DialogInterface.BUTTON_NEUTRAL), false);
     }
 
-    /**
-     * Puts a shown AlertDialog's own title in the moving cyan and red. The title takes this
-     * theme's text colour first, so the gradient is picked for the surface the frame painted
-     * rather than for TikTok's dialog theme.
-     */
+    /** Style the title provided by the platform dialog theme. */
     public static void wearDialogTitle(Dialog dialog) {
         Window window = dialog.getWindow();
         if (window == null) return;
@@ -1521,14 +1517,16 @@ public final class SettingsUi {
         TextView text = (TextView) title;
         // The platform title is one line cut short with an ellipsis, so a long German title
         // lost its end. It wraps instead, at the size the settings page's header steps down to.
-        text.setTextSize(TEXT_HEADLINE);
-        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        ViewGroup.LayoutParams titleParams = text.getLayoutParams();
+        if (titleParams != null) {
+            titleParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            text.setLayoutParams(titleParams);
+        }
+        text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         text.setSingleLine(false);
         text.setMaxLines(Integer.MAX_VALUE);
         text.setEllipsize(null);
-        if (ShimmerTitle.wears(text)) return;
-        text.setTextColor(textPrimary());
-        ShimmerTitle.wear(text);
+        markDialogHeading(text);
     }
 
     public static int dialogListHeight(Context context, int preferredDp) {
@@ -1572,6 +1570,11 @@ public final class SettingsUi {
             CheckBox checkBox = (CheckBox) view;
             checkBox.setTextColor(textPrimary());
             styleCheckBox(checkBox);
+        } else if (view instanceof android.widget.RadioButton) {
+            android.widget.RadioButton button = (android.widget.RadioButton) view;
+            button.setTextColor(enabledTextColors(textPrimary()));
+            button.setButtonTintList(new ColorStateList(new int[][]{
+                    {android.R.attr.state_checked}, {}}, new int[]{accent(), textSecondary()}));
         } else if (view instanceof CheckedTextView) {
             styleChoiceRow((CheckedTextView) view, radio);
         } else if (view instanceof Button) {
@@ -1580,9 +1583,9 @@ public final class SettingsUi {
             // The message explains the title, so it reads one step quieter than it.
             TextView message = (TextView) view;
             message.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().summary));
-            message.setTextSize(TEXT_BODY_SMALL);
+            SettingsFont.BODY.apply(message, 15);
             message.setLineSpacing(dp(message.getContext(), 2), 1f);
-        } else if (view instanceof TextView && !ShimmerTitle.wears((TextView) view)) {
+        } else if (view instanceof TextView) {
             ((TextView) view).setTextColor(textPrimary());
         }
 
@@ -1600,6 +1603,7 @@ public final class SettingsUi {
      * builds the mark once per row.
      */
     static void styleChoiceRow(CheckedTextView checkedTextView, boolean radio) {
+        SettingsFont.BODY.apply(checkedTextView, 16);
         checkedTextView.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().title));
         // The platform row starts nearer the edge than the dialog's title, so the marks sat
         // out to the left of every heading above them. The title is inset by the theme's
@@ -1658,11 +1662,9 @@ public final class SettingsUi {
             return;
         }
         Context context = button.getContext();
-        ScreenColors colors = ScreenColors.current();
-        button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
         button.setAllCaps(false);
-        button.setTypeface(Typeface.create("sans-serif-medium", primary ? Typeface.BOLD : Typeface.NORMAL));
-        button.setTextSize(TEXT_TITLE);
+        SettingsFont.LABEL.apply(button, 16);
+        button.setTextColor(enabledTextColors(primary ? Color.WHITE : textPrimary()));
         button.setSingleLine(false);
         button.setMaxLines(Integer.MAX_VALUE);
         button.setEllipsize(null);
@@ -1673,15 +1675,14 @@ public final class SettingsUi {
         button.setMinWidth(dp(context, 64));
         button.setMinimumWidth(dp(context, 64));
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? colors.dialog : colors.card));
-        surface.setCornerRadius(dp(context, RADIUS_SETTINGS_FIELD));
-        surface.setStroke(Math.max(2, dp(context, FOCUS_RING_DP)),
-                colors.interactionOutline(primary ? colors.accent : colors.outline));
+        surface.setCornerRadius(dp(context, 8));
+        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? ACCENT
+                : isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2));
         button.setBackgroundTintList(null);
-        RippleDrawable background = (RippleDrawable) new RippleDrawable(
-                ScreenColors.interactionRipple(colors.heading), surface, null).mutate();
-        background.setLayerInsetRelative(0, dp(context, 4), dp(context, 6), dp(context, 4), dp(context, 6));
-        button.setBackground(background);
+        RippleDrawable ripple = new RippleDrawable(ScreenColors.interactionRipple(textPrimary()), surface, null);
+        int inset = dp(context, 4);
+        ripple.setLayerInset(0, inset, 0, inset, 0);
+        button.setBackground(ripple);
         button.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
     }
 
@@ -1695,12 +1696,7 @@ public final class SettingsUi {
      */
     public static void styleTextAction(TextView button, boolean primary) {
         button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
-        // From the typeface's plain face, not from whatever the button already wears.
-        // setTypeface(tf, NORMAL) takes the else branch and keeps the face it is handed, so a
-        // button built bold and then styled secondary stayed bold and went on reading as the
-        // action to take. The two callers that do want a bold secondary say so afterwards.
-        button.setTypeface(Typeface.create(button.getTypeface(), Typeface.NORMAL),
-                primary ? Typeface.BOLD : Typeface.NORMAL);
+        (primary ? SettingsFont.LABEL : SettingsFont.BODY).apply(button, 16);
         button.setMinimumHeight(dp(button.getContext(), 48));
         button.setMinimumWidth(dp(button.getContext(), 48));
         button.setGravity(android.view.Gravity.CENTER);
@@ -1738,7 +1734,7 @@ public final class SettingsUi {
         GradientDrawable surface = roundedSurface(context, radiusDp, lifted);
         surface.setStroke(Math.max(1, dp(context, 1)), new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused}, new int[0]},
-                new int[]{accent(), border()}));
+                new int[]{textSecondary(), Color.TRANSPARENT}));
         return pressAndFocus(context, radiusDp, surface);
     }
 
@@ -1766,23 +1762,15 @@ public final class SettingsUi {
     }
 
     private static Drawable pressAndFocus(Context context, int radiusDp, Drawable content) {
-        GradientDrawable focus = new GradientDrawable();
-        focus.setShape(GradientDrawable.RECTANGLE);
-        focus.setCornerRadius(dp(context, radiusDp));
-        // Selected as well as focused: a ListView never focuses its rows, it marks the one the
-        // d-pad is on as selected and draws its own selector underneath, where an opaque row
-        // fill covers it. The wash is the row's own answer to that.
-        focus.setColor(new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_focused},
-                        new int[]{android.R.attr.state_selected}, new int[0]},
-                new int[]{activatedFill(), activatedFill(), Color.TRANSPARENT}));
-
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(dp(context, radiusDp));
-        mask.setColor(Color.WHITE);
-        return new RippleDrawable(ColorStateList.valueOf(activatedFill()),
-                new LayerDrawable(new Drawable[]{content, focus}), mask);
+        // A touch wash ends on release. A ripple's exit animation can survive a
+        // page change because the toolbar and recycled ListView children stay attached.
+        GradientDrawable wash = new GradientDrawable();
+        wash.setCornerRadius(dp(context, radiusDp));
+        wash.setColor(new ColorStateList(new int[][]{
+                {-android.R.attr.state_enabled}, {android.R.attr.state_pressed},
+                {android.R.attr.state_focused}, {android.R.attr.state_hovered}, {}},
+                new int[]{Color.TRANSPARENT, rippleTint(), rippleTint(), rippleTint(), Color.TRANSPARENT}));
+        return new LayerDrawable(new Drawable[]{content, wash});
     }
 
     /**
@@ -2008,12 +1996,15 @@ public final class SettingsUi {
      */
     public static void styleEditText(EditText editText) {
         tintField(editText);
-        // A frame of its own rather than the platform's underline: the dialog's fill inside a
-        // rounded 2dp outline, coloured by the tint above.
         Context context = editText.getContext();
-        editText.setBackground(new FieldFrame(context));
+        editText.setBackgroundTintList(null);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(dp(context, 8));
+        fill.setColor(isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
+        // Keep the focus cue neutral alongside the caret.
+        editText.setBackground(new LayerDrawable(new Drawable[]{fill, focusRing(context, 8)}));
         editText.setPaddingRelative(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
-        editText.setTextSize(TEXT_TITLE);
+        SettingsFont.BODY.apply(editText, 16);
         editText.setMinimumHeight(Math.max(editText.getMinimumHeight(), dp(context, 48)));
         editText.setHighlightColor(ScreenColors.half(accent()));
     }
@@ -2048,10 +2039,10 @@ public final class SettingsUi {
         return result;
     }
 
-    /** Keeps list overscroll inside the same accent system as focus, selection and switches. */
+    /** A neutral edge effect leaves the accent for actions. */
     public static void styleScrollableList(AbsListView list) {
         if (list != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            list.setEdgeEffectColor(accent());
+            list.setEdgeEffectColor(textSecondary());
         }
     }
 

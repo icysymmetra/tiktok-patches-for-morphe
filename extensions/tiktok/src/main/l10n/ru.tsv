@@ -288,7 +288,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format	Формат анимированных стикеров
 Save box for chat stickers	Окно сохранения стикеров в чате
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.	Если нажать на стикер, который вам прислали в чате, откроется окно с кнопкой сохранения. Если удерживать в чате один из стикеров самого TikTok, пункт сохранения появится и в его меню. Выключите, чтобы пропускать и то, и другое.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.	TikTok не получает местоположение с вашего телефона. Настройки региона меняют страну и часовой пояс. Этот переключатель останавливает передачу точных координат.
+Blocks precise location. Change your country and time zone in Region.	TikTok не получает местоположение с вашего телефона. Настройки региона меняют страну и часовой пояс. Этот переключатель останавливает передачу точных координат.
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.	TikTok видит пустой список контактов вместо вашего. «Найти друзей» и «Возможно, вы знакомы» больше не могут использовать ваши контакты.
 TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.	TikTok видит пустой список приложений вместо приложений на вашем телефоне. Проверки одного конкретного приложения, например когда TikTok открывает приложение, на которое вы нажали, продолжают работать.
 App	Приложение
@@ -318,7 +318,7 @@ Backup and restore	Резервное копирование и восстано
 Black	Чёрный
 Block clipboard reads	Блокировать чтение буфера обмена
 Hide a VPN connection	Скрывать VPN-подключение
-Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.	Android больше не сообщает TikTok, что включён VPN, а туннель VPN не попадает в список сетей. IP-адрес VPN TikTok по-прежнему видит. Оставьте выключенным, если нужна функция, проверяющая наличие VPN.
+TikTok can still see your IP address. Features that check for a VPN may stop working.	Android больше не сообщает TikTok, что включён VPN, а туннель VPN не попадает в список сетей. IP-адрес VPN TikTok по-прежнему видит. Оставьте выключенным, если нужна функция, проверяющая наличие VPN.
 Block the advertising ID	Блокировать рекламный ID
 TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.	TikTok получает пустой рекламный ID, такой же, какой Android выдаёт после удаления вашего. Приложения не смогут по нему узнавать ваш телефон.
 Block contact list access	Блокировать доступ к списку контактов
@@ -484,7 +484,7 @@ Daily time budget	Дневной бюджет времени
 Daily video budget	Дневной бюджет видео
 Dark	Тёмный
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	Сколько дней помнить видео. Ноль снимает ограничение по возрасту. История хранит не более %1$s видео.
-Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.	Дни. Ноль сохраняет любой возраст. Публикации без пригодной метки времени, включая будущие, остаются видимыми.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.	Дни. Ноль сохраняет любой возраст. Публикации без пригодной метки времени, включая будущие, остаются видимыми.
 Default	По умолчанию
 Default playback speed	Скорость воспроизведения по умолчанию
 Device access	Доступ к устройству
@@ -1121,8 +1121,8 @@ Search within comments	Поиск по комментариям
 Search these comments	Поиск по этим комментариям
 Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.	Запрашивать у TikTok результаты поиска, не персонализированные под ваш аккаунт. Это меняет результаты, а не кнопки поиска или подсказки.
 Search by name or gate key	Поиск по названию или ключу переключателя
-Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	Секунды. Ноль сохраняет любую длину. Если бы всё, что лента только что прислала, оказалось отфильтровано, остаётся видео, ближе всего подходящее к вашему лимиту, чтобы лента не была пустой.
-Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	Секунды. Ноль сохраняет любую длину. Фотопосты и видео с неизвестной длительностью остаются. Если бы всё, что лента только что прислала, оказалось отфильтровано, остаётся видео, ближе всего подходящее к вашему лимиту.
+Enter 0 to turn this off. If no video qualifies, the closest match stays.	Секунды. Ноль сохраняет любую длину. Если бы всё, что лента только что прислала, оказалось отфильтровано, остаётся видео, ближе всего подходящее к вашему лимиту, чтобы лента не была пустой.
+Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.	Секунды. Ноль сохраняет любую длину. Фотопосты и видео с неизвестной длительностью остаются. Если бы всё, что лента только что прислала, оказалось отфильтровано, остаётся видео, ближе всего подходящее к вашему лимиту.
 Seek by	Перемотка на
 Seek back / forward	Перемотка назад / вперёд
 Double tap seeks by	Перемотка двойным нажатием на
@@ -1231,7 +1231,7 @@ Still here. Nothing is waiting.	Всё ещё здесь. Ничего не ож
 Still reading the record. Tap again in a moment.	Запись всё ещё читается. Нажмите ещё раз через момент.
 Still saving the last one	Последнее всё ещё сохраняется
 The last one is still waiting to start	Последнее всё ещё ожидает начала
-Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.	TikTok перестаёт отправлять отчёты об использовании, данные для рекламы и отчёты о сбоях. Собственные средства диагностики TikTok тоже затихают. Настройки, которые TikTok загружает для проверки своих запросов, по-прежнему приходят.
+Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.	TikTok перестаёт отправлять отчёты об использовании, данные для рекламы и отчёты о сбоях. Собственные средства диагностики TikTok тоже затихают. Настройки, которые TikTok загружает для проверки своих запросов, по-прежнему приходят.
 Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.	Не даёт TikTok замедлять экран до частоты кадров каждого видео. На телефоне с 90 или 120 Гц из-за этого весь экран приложения, включая прокрутку, работает медленнее.
 Keep the screen's brightness in the camera	Сохранять яркость экрана в камере
 Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.	Не даёт TikTok делать экран ярче, пока вы снимаете, редактируете или публикуете видео. Фронтальная вспышка по-прежнему делает экран белым, но с вашей яркостью.
@@ -2320,7 +2320,7 @@ Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos
 Don't decode animated frames ahead	Не декодировать кадры анимаций заранее
 Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.	Анимированные стикеры и GIF декодируют каждый кадр при показе, а не несколько заранее, чтобы занимать немного меньше памяти. Действует для следующих загруженных.
 Stop on-device AI profiling	Остановить профилирование ИИ на устройстве
-Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	Не даёт запускаться встроенному ИИ-движку TikTok, чтобы он не получал копию всего, что TikTok записывает о вашем использовании. TikTok работает так, будто этого движка нет.
+Prevents the on-device AI engine from processing your activity.	Не даёт запускаться встроенному ИИ-движку TikTok, чтобы он не получал копию всего, что TikTok записывает о вашем использовании. TikTok работает так, будто этого движка нет.
 Allow voice comments	Разрешить голосовые комментарии
 Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	Показывает кнопку TikTok для записи голосового комментария в аккаунтах, где её ещё нет. Другие могут прослушать то, что вы опубликуете.
 Sign in without a passkey	Входить без ключа доступа
@@ -2859,7 +2859,7 @@ Watch history cleared	История просмотров очищена
 Couldn't open that video. Try again.	Не удалось открыть это видео. Попробуйте ещё раз.
 Keep the next videos in full screen	Следующие видео в полноэкранном режиме
 Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.	На большинстве страниц полноэкранный режим открывает только ваше видео, и листать некуда. С этим переключателем следующие видео идут вместе с ним.
-Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.	Выключено, пока вы не нажмёте. Один раз, при следующем запуске, стирает данные TikTok и даёт ему новый Android ID и рекламный ID, так что он видит незнакомый телефон. Вы выйдете из аккаунта и потеряете черновики. Настройки Metra останутся.
+Resets TikTok on restart. Signs you out and deletes drafts.	Сбрасывает TikTok при перезапуске. Вы выйдете из аккаунта, а черновики удалятся.
 In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.	Используется: TikTok видит созданную здесь личность, и она не меняется при каждом запуске. Нажмите, чтобы создать другую, это снова сотрёт данные TikTok.
 Couldn't finish wiping TikTok's data. Tap to try again.	Не удалось до конца стереть данные TikTok. Нажмите, чтобы повторить.
 Use this phone's own IDs	Использовать ID этого телефона
@@ -4007,9 +4007,9 @@ Hide Popular LIVE on the search page	Скрыть «Популярные LIVE» 
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	Скрывать список «Популярные LIVE» с аккаунтами, которые сейчас в эфире, на странице поиска TikTok, пока вы ничего не ввели. История поиска сохраняется.
 # context: Settings main page, the title of the notice card at the top about what using Metra means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
 About your TikTok account	О вашем аккаунте TikTok
-# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
-TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	Правила TikTok не разрешают изменённые версии его приложения, такие как эта, но пока никто не сообщал о блокировке аккаунта из-за Metra. Переключатели с красным ! меняют то, что приложение сообщает ByteDance, компании, которой принадлежит TikTok, поэтому она видит, когда они включены. Если не хотите рисковать, не включайте их.
-# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+# context: First-run notice about the red warnings under settings visible to TikTok.
+TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.	Условия TikTok запрещают изменённые приложения. Чтобы снизить риск для аккаунта, оставьте настройки с красным предупреждением выключенными.
+# context: Red warning under a setting visible to TikTok.
 TikTok can see this.	TikTok это видит.
 # context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
 Content	Контент

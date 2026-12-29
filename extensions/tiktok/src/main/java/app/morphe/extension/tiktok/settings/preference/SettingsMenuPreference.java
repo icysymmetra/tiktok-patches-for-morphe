@@ -565,6 +565,10 @@ public final class SettingsMenuPreference extends PreferenceGroup {
             lineColor = icon == Icon.SEARCH ? SettingsUi.textSecondary() : SettingsUi.accent();
             line.setColor(lineColor);
             line.setStyle(Paint.Style.STROKE);
+            if (compact && (icon == Icon.FILTER || icon == Icon.PLAYBACK || icon == Icon.TABS
+                    || icon == Icon.COMMENTS || icon == Icon.PRIVACY || icon == Icon.GRID)) {
+                line.setStyle(Paint.Style.FILL_AND_STROKE);
+            }
             line.setStrokeWidth(SettingsUi.strokePx(context, 1.8f));
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
@@ -660,6 +664,21 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                     canvas.drawPath(path, line);
                     break;
                 case SHARE:
+                    if (compact) {
+                        float w = right - left;
+                        path.reset();
+                        path.moveTo(left, bottom);
+                        path.quadTo(left, top + w * 0.25f, cx, top + w * 0.25f);
+                        path.lineTo(cx, top);
+                        path.lineTo(right, cy - w * 0.06f);
+                        path.lineTo(cx, bottom - w * 0.12f);
+                        path.lineTo(cx, cy + w * 0.14f);
+                        path.quadTo(left + w * 0.2f, cy + w * 0.14f, left, bottom);
+                        path.close();
+                        line.setStyle(Paint.Style.FILL_AND_STROKE);
+                        canvas.drawPath(path, line);
+                        break;
+                    }
                     path.reset();
                     path.moveTo(cx, top + bounds.width() * 0.08f);
                     path.lineTo(left, top + bounds.width() * 0.08f);

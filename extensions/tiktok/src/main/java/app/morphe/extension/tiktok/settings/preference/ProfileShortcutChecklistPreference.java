@@ -83,12 +83,8 @@ public final class ProfileShortcutChecklistPreference extends DialogPreference {
         root.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView summary = SettingsUi.text(context, getSummary().toString(), SettingsUi.TEXT_BODY_SMALL,
-                SettingsUi.textSecondary(), Typeface.NORMAL);
-        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryParams.setMargins(0, SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 10));
-        root.addView(summary, summaryParams);
+        RowMarks.info(title, getSummary());
+        title.setPaddingRelative(0, 0, 0, SettingsUi.dp(context, 14));
 
         ScrollView scroll = new ScrollView(context);
         rows = new LinearLayout(context);

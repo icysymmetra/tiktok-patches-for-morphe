@@ -57,6 +57,10 @@ public final class SettingsBackupPreference extends Preference
         return rowAction == RESET || rowAction == UNDO;
     }
 
+    boolean isBusy() {
+        return BUSY.get();
+    }
+
     private final int rowAction;
     /** What this row says when nothing is running, so the run can hand it back. */
     private final String restingSummary;

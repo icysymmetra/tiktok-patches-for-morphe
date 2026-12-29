@@ -84,7 +84,8 @@ public class LabRadiusScaleTest {
 
                 for (boolean selected : new boolean[]{true, false}) {
                     TextView tab = new TextView(activity);
-                    FeatureGateLabUi.styleTab(tab, selected);
+                    FeatureGateLabUi.styleTab(tab);
+                    tab.setSelected(selected);
                     RadiusScale.assertOnScale(tab, look + (selected ? " picked tab" : " tab"));
                 }
             }

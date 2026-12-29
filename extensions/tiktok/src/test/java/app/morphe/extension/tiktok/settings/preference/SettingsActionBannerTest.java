@@ -46,6 +46,18 @@ public class SettingsActionBannerTest {
         activity.finish();
     }
 
+    @Test public void revertingAChangeDismissesOnlyItsOwnConfirmation() {
+        SettingsActionBanner.showPendingChange(activity);
+        assertNotNull(content.findViewWithTag(SettingsActionBanner.BANNER_TAG));
+        SettingsActionBanner.dismissPendingChange();
+        assertNull(content.findViewWithTag(SettingsActionBanner.BANNER_TAG));
+        SettingsActionBanner.showPendingChange(activity);
+        SettingsActionBanner.showUndo(activity, "Page reset to defaults", () -> { });
+        SettingsActionBanner.dismissPendingChange();
+        TextView undo = content.findViewWithTag(SettingsActionBanner.ACTION_TAG);
+        assertEquals("Undo", undo.getText().toString());
+    }
+
     @Test public void undoIsReadableReachableAndRunsOnlyOnce() {
         AtomicInteger calls = new AtomicInteger();
         SettingsActionBanner.showUndo(activity, "Today starts again", calls::incrementAndGet);

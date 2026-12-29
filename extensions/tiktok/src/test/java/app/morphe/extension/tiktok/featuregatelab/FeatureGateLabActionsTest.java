@@ -1127,7 +1127,7 @@ public class FeatureGateLabActionsTest {
                 assertFalse(step[0] + " with overrides off owes a restart",
                         FeatureGateLabSession.restartNeeded());
                 assertEquals(step[0] + " with overrides off offers a restart",
-                        View.GONE, restartRow(fragment).getVisibility());
+                        View.INVISIBLE, restartRow(fragment).getVisibility());
             }
 
             Switch master = findSwitch(fragment.getView());
@@ -1146,7 +1146,7 @@ public class FeatureGateLabActionsTest {
                 FeatureGateLabSession.resetForTests();
                 assertTrue(fragment.runLabChangeForTests(() -> ""));
                 settle();
-                assertEquals(View.GONE, restartRow(fragment).getVisibility());
+                assertEquals(View.INVISIBLE, restartRow(fragment).getVisibility());
 
                 ShadowToast.reset();
                 if (Character.isDigit(step[0].charAt(0))) {

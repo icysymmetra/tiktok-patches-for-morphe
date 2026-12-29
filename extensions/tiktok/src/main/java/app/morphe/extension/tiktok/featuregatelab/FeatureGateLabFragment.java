@@ -170,13 +170,11 @@ public final class FeatureGateLabFragment extends Fragment {
     private final TextView[] viewTabLabels = new TextView[VIEW_LABELS.length];
     private final View[] viewTabContainers = new View[VIEW_LABELS.length];
     private final View[] viewTabIndicators = new View[VIEW_LABELS.length];
-    private final View[] sourceTabContainers = new View[SOURCE_LABELS.length];
-    private final TextView[] sourceTabLabels = new TextView[SOURCE_LABELS.length];
-    private final View[] sourceTabIndicators = new View[SOURCE_LABELS.length];
+    private TextView sourceButton;
     private TextView filterButton;
     private Switch master;
     /** The settings pages' restart row, shown here while a Lab change waits on a restart. */
-    private TextView restartRow;
+    private android.widget.ImageView restartRow;
     private ListView list;
     private LinearLayout selectionBar;
     private TextView selectionCount;
@@ -268,21 +266,18 @@ public final class FeatureGateLabFragment extends Fragment {
 
         LinearLayout controls = new LinearLayout(context);
         controls.setOrientation(LinearLayout.VERTICAL);
-        controls.setPadding(
-                FeatureGateLabUi.dp(context, 16),
-                0,
-                FeatureGateLabUi.dp(context, 16),
-                FeatureGateLabUi.dp(context, 8)
-        );
+        int gutter = FeatureGateLabUi.dp(context, 8);
+        controls.setPadding(gutter, 0, gutter, 0);
         root.addView(controls, FeatureGateLabUi.matchWrap());
 
         // A change TikTok has already read only takes after a restart, and a toast saying so
         // left nothing to press. This lands back on the Lab after the restart.
         restartRow = RestartPendingPreference.button(context, view ->
                 RestartPendingPreference.restartTo(view.getContext(), TikTokPreferenceFragment.PAGE_LAB));
-        LinearLayout.LayoutParams restartParams = FeatureGateLabUi.matchWrap();
-        restartParams.bottomMargin = FeatureGateLabUi.dp(context, 8);
-        controls.addView(restartRow, restartParams);
+        LinearLayout toolbar = header.findViewWithTag("hushfeed_toolbar");
+        int target = FeatureGateLabUi.dp(context, 48);
+        toolbar.addView(restartRow, toolbar.getChildCount() - 1,
+                new LinearLayout.LayoutParams(target, target));
         refreshRestartRow();
 
         master = new Switch(context);
@@ -292,15 +287,8 @@ public final class FeatureGateLabFragment extends Fragment {
         // both read "Apply overrides", and only the 44dp switch answered a tap.
         LinearLayout masterRow = FeatureGateLabUi.switchRow(context,
                 L10n.t(context, "Apply overrides"), null, master);
-        masterRow.setPadding(FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 4),
-                FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 4));
-        LinearLayout masterControls = new LinearLayout(context);
-        masterControls.setGravity(Gravity.CENTER_VERTICAL);
-        masterControls.addView(masterRow, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView help = FeatureGateLabUi.text(context, SettingsUi.ATTENTION_GLYPH, 20,
-                SettingsUi.attentionColor(), Typeface.NORMAL);
+        TextView help = FeatureGateLabUi.text(context, "ⓘ", 17, SettingsUi.textSecondary(), Typeface.NORMAL);
         SettingsUi.styleTextAction(help, false);
-        help.setTextColor(SettingsUi.attentionColor());
         help.setTag("feature_gate_help");
         help.setContentDescription(L10n.t(context, "About overrides"));
         help.setOnClickListener(view -> {
@@ -312,29 +300,32 @@ public final class FeatureGateLabFragment extends Fragment {
                     .setPositiveButton(L10n.t(context, "Close"), null).create();
             showStyled(notice);
         });
-        masterControls.addView(help, new LinearLayout.LayoutParams(FeatureGateLabUi.dp(context, 48), -2));
+        // Help has its own target inside the card, before the fixed switch.
+        masterRow.addView(help, 1, new LinearLayout.LayoutParams(target, target));
         LinearLayout.LayoutParams masterParams = FeatureGateLabUi.matchWrap();
         masterParams.bottomMargin = FeatureGateLabUi.dp(context, 8);
-        controls.addView(masterControls, masterParams);
+        controls.addView(masterRow, masterParams);
 
         LinearLayout searchRow = new LinearLayout(context);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setPaddingRelative(FeatureGateLabUi.dp(context, 8), 0, 0, 0);
+        searchRow.setPaddingRelative(FeatureGateLabUi.dp(context, 16), 0, 0, 0);
         searchRow.setTag("feature_gate_search_row");
-        searchRow.setBackground(SettingsUi.focusableSurface(context, SettingsUi.RADIUS_SETTINGS_FIELD, false));
-        // The focus lands on the field inside, never on the row, and a group only carries its
-        // children's states when told to. Without this the accent border above never showed.
+        searchRow.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_FIELD, false),
+                SettingsUi.focusRing(context, SettingsUi.RADIUS_SETTINGS_FIELD)}));
         searchRow.setAddStatesFromChildren(true);
         search = new EditText(context);
+        SettingsUi.styleEditText(search);
         search.setSingleLine(true);
-        search.setTextSize(SettingsUi.TEXT_TITLE);
+        search.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         // No content description on a search box. On an editable view it replaces what was
         // typed in the announcement, so "cats" came back as the label. The hint names it.
         search.setHint(L10n.t(context, "Search by name or gate key"));
         android.graphics.drawable.Drawable searchIcon = SettingsMenuPreference.lineIconDrawable(
                 context, SettingsMenuPreference.Icon.SEARCH);
-        int searchIconSize = FeatureGateLabUi.dp(context, 24);
+        int searchIconSize = FeatureGateLabUi.dp(context, 20);
+        searchIcon.setTint(SettingsUi.textSecondary());
         searchIcon.setBounds(0, 0, searchIconSize, searchIconSize);
         search.setCompoundDrawablesRelative(searchIcon, null, null, null);
         search.setCompoundDrawablePadding(FeatureGateLabUi.dp(context, 12));
@@ -377,67 +368,6 @@ public final class FeatureGateLabFragment extends Fragment {
         searchParams.setMargins(0, 0, 0, FeatureGateLabUi.dp(context, 8));
         controls.addView(searchRow, searchParams);
 
-        HorizontalScrollView sourceScroller = new HorizontalScrollView(context);
-        sourceScroller.setHorizontalScrollBarEnabled(false);
-        sourceScroller.setFillViewport(false);
-        LinearLayout sourceTabs = new LinearLayout(context);
-        sourceTabs.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < SOURCE_LABELS.length; i++) {
-            final int position = i;
-            LinearLayout tabContainer = new LinearLayout(context);
-            tabContainer.setOrientation(LinearLayout.VERTICAL);
-            tabContainer.setGravity(Gravity.CENTER);
-            tabContainer.setFocusable(true);
-            tabContainer.setTag("feature_gate_source_" + i);
-            tabContainer.setContentDescription(L10n.t(context, SOURCE_LABELS[i]));
-            // The whole tab is the target, so the press and the focus belong on the container
-            // rather than on the label inside it. It had neither.
-            FeatureGateLabUi.styleTab(tabContainer, false);
-            SettingsUi.markAsButton(tabContainer);
-            tabContainer.setOnClickListener(view -> onSourceSelected(position));
-
-            TextView tab = FeatureGateLabUi.text(
-                    context,
-                    L10n.t(context, SOURCE_LABELS[i]),
-                    14,
-                    SettingsUi.textSecondary(),
-                    Typeface.BOLD
-            );
-            tab.setGravity(Gravity.CENTER);
-            tab.setSingleLine(true);
-            tab.setMinWidth(FeatureGateLabUi.dp(context, 72));
-            tab.setMinHeight(FeatureGateLabUi.dp(context, 48));
-            tab.setPadding(
-                    FeatureGateLabUi.dp(context, 14),
-                    0,
-                    FeatureGateLabUi.dp(context, 14),
-                    0
-            );
-            View indicator = new View(context);
-            indicator.setVisibility(View.GONE);
-            sourceTabContainers[i] = tabContainer;
-            sourceTabLabels[i] = tab;
-            sourceTabIndicators[i] = indicator;
-            tabContainer.addView(tab, FeatureGateLabUi.matchWrap());
-            tabContainer.addView(indicator, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    FeatureGateLabUi.dp(context, 2)
-            ));
-            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            if (i + 1 < SOURCE_LABELS.length) tabParams.setMarginEnd(FeatureGateLabUi.dp(context, 6));
-            sourceTabs.addView(tabContainer, tabParams);
-        }
-        sourceScroller.addView(sourceTabs, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
-        LinearLayout.LayoutParams sourceParams = FeatureGateLabUi.matchWrap();
-        sourceParams.setMargins(0, 0, 0, FeatureGateLabUi.dp(context, 6));
-        controls.addView(sourceScroller, sourceParams);
-
         viewTabs = new LinearLayout(context);
         viewTabs.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < VIEW_LABELS.length; i++) {
@@ -448,7 +378,7 @@ public final class FeatureGateLabFragment extends Fragment {
             tabContainer.setFocusable(true);
             tabContainer.setTag("feature_gate_view_" + i);
             tabContainer.setContentDescription(L10n.t(context, VIEW_LABELS[i]));
-            FeatureGateLabUi.styleTab(tabContainer, false);
+            FeatureGateLabUi.styleTab(tabContainer);
             SettingsUi.markAsButton(tabContainer);
             tabContainer.setOnClickListener(view -> onViewSelected(position));
             TextView tab = FeatureGateLabUi.text(context, L10n.t(context, VIEW_LABELS[i]), 14,
@@ -461,7 +391,7 @@ public final class FeatureGateLabFragment extends Fragment {
                     FeatureGateLabUi.dp(context, 14), 0,
                     FeatureGateLabUi.dp(context, 14), 0);
             View indicator = new View(context);
-            indicator.setVisibility(View.GONE);
+            indicator.setVisibility(View.INVISIBLE);
             viewTabLabels[i] = tab;
             viewTabContainers[i] = tabContainer;
             viewTabIndicators[i] = indicator;
@@ -471,11 +401,11 @@ public final class FeatureGateLabFragment extends Fragment {
                     FeatureGateLabUi.dp(context, 2)));
             LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i + 1 < VIEW_LABELS.length) tabParams.setMarginEnd(FeatureGateLabUi.dp(context, 6));
+            tabParams.weight = 1f;
             viewTabs.addView(tabContainer, tabParams);
         }
         HorizontalScrollView viewScroller = new HorizontalScrollView(context);
-        viewScroller.setFillViewport(false);
+        viewScroller.setFillViewport(true);
         viewScroller.setHorizontalScrollBarEnabled(false);
         viewScroller.addView(viewTabs, new HorizontalScrollView.LayoutParams(-2, -2));
         controls.addView(viewScroller, FeatureGateLabUi.matchWrap());
@@ -491,24 +421,11 @@ public final class FeatureGateLabFragment extends Fragment {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         countParams.setMarginEnd(FeatureGateLabUi.dp(context, 8));
         resultRow.addView(count, countParams);
-        filterButton = FeatureGateLabUi.text(context, "", 14, SettingsUi.textPrimary(), Typeface.BOLD);
-        filterButton.setTag("feature_gate_filter");
-        SettingsUi.styleTextAction(filterButton, false);
-        filterButton.setTypeface(filterButton.getTypeface(), Typeface.BOLD);
-        filterButton.setGravity(Gravity.CENTER);
-        filterButton.setPadding(
-                FeatureGateLabUi.dp(context, 12),
-                0,
-                FeatureGateLabUi.dp(context, 12),
-                0
-        );
-        filterButton.setBackground(SettingsUi.focusableSurface(context, SettingsUi.RADIUS_SETTINGS_FIELD, false));
-        filterButton.setFocusable(true);
-        filterButton.setOnClickListener(view -> showFilterPicker());
-        resultRow.addView(filterButton, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+        sourceButton = pickerButton(context, "feature_gate_source", this::showSourcePicker);
+        filterButton = pickerButton(context, "feature_gate_filter", this::showFilterPicker);
+        resultRow.setPaddingRelative(gutter * 2, 0, gutter, 0);
+        resultRow.addView(sourceButton, FeatureGateLabUi.wrapWrap());
+        resultRow.addView(filterButton, FeatureGateLabUi.wrapWrap());
         controls.addView(resultRow, FeatureGateLabUi.matchWrap());
 
         FrameLayout listContainer = new FrameLayout(context);
@@ -516,7 +433,7 @@ public final class FeatureGateLabFragment extends Fragment {
         SettingsUi.styleScrollableList(list);
         list.setDivider(null);
         list.setDividerHeight(0);
-        list.setPadding(FeatureGateLabUi.dp(context, 16), 0, FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 24));
+        list.setPadding(gutter, 0, gutter, FeatureGateLabUi.dp(context, 24));
         list.setClipToPadding(false);
         list.setOnApplyWindowInsetsListener((view, insets) -> {
             padListAbove(selectionBar != null && selectionBar.getVisibility() == View.VISIBLE
@@ -685,11 +602,7 @@ public final class FeatureGateLabFragment extends Fragment {
             viewTabLabels[i] = null;
             viewTabIndicators[i] = null;
         }
-        for (int i = 0; i < sourceTabLabels.length; i++) {
-            sourceTabContainers[i] = null;
-            sourceTabLabels[i] = null;
-            sourceTabIndicators[i] = null;
-        }
+        sourceButton = null;
         super.onDestroyView();
     }
 
@@ -1010,10 +923,32 @@ public final class FeatureGateLabFragment extends Fragment {
         return !(view == 0 && filter == FILTER_UNLOADED);
     }
 
-    private void onSourceSelected(int position) {
-        selectedSource = position;
-        updateControls();
-        rebuild();
+    private TextView pickerButton(Context context, String tag, Runnable action) {
+        TextView button = FeatureGateLabUi.text(context, "", 14, SettingsUi.textPrimary(), Typeface.NORMAL);
+        SettingsUi.styleTextAction(button, false);
+        button.setTextColor(SettingsUi.textPrimary());
+        button.setTextSize(14);
+        button.setTag(tag);
+        int side = FeatureGateLabUi.dp(context, 8);
+        button.setPaddingRelative(side, 0, side, 0);
+        button.setMaxWidth(context.getResources().getDisplayMetrics().widthPixels / 3);
+        button.setOnClickListener(view -> action.run());
+        return button;
+    }
+
+    private void showSourcePicker() {
+        String[] sources = new String[SOURCE_LABELS.length];
+        for (int i = 0; i < sources.length; i++) sources[i] = L10n.t(getContext(), SOURCE_LABELS[i]);
+        AlertDialog dialog = new AlertDialog.Builder(getActivity())
+                .setTitle(L10n.t(getContext(), "Source"))
+                .setSingleChoiceItems(sources, selectedSource, (picker, which) -> {
+                    selectedSource = which;
+                    updateControls();
+                    rebuild();
+                    picker.dismiss();
+                })
+                .setNegativeButton(L10n.t(getContext(), "Cancel"), null).create();
+        showStyled(dialog);
     }
 
     private void updateControls() {
@@ -1024,22 +959,15 @@ public final class FeatureGateLabFragment extends Fragment {
             if (container == null || tab == null || indicator == null) continue;
             boolean selected = i == selectedView;
             container.setSelected(selected);
-            FeatureGateLabUi.styleTab(container, selected);
-            tab.setTextColor(selected ? SettingsUi.accent() : SettingsUi.textSecondary());
-            tab.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
-            indicator.setBackgroundColor(selected ? SettingsUi.accent() : Color.TRANSPARENT);
+            tab.setTextColor(selected ? SettingsUi.textPrimary() : SettingsUi.textSecondary());
+            indicator.setBackgroundColor(SettingsUi.textPrimary());
+            indicator.setVisibility(selected ? View.VISIBLE : View.INVISIBLE);
         }
-        for (int i = 0; i < sourceTabLabels.length; i++) {
-            View container = sourceTabContainers[i];
-            TextView tab = sourceTabLabels[i];
-            View indicator = sourceTabIndicators[i];
-            if (container == null || tab == null || indicator == null) continue;
-            boolean selected = i == selectedSource;
-            container.setSelected(selected);
-            FeatureGateLabUi.styleTab(container, selected);
-            tab.setTextColor(selected ? SettingsUi.accent() : SettingsUi.textSecondary());
-            tab.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
-            indicator.setBackgroundColor(selected ? SettingsUi.accent() : Color.TRANSPARENT);
+        if (sourceButton != null) {
+            String source = L10n.t(getContext(), SOURCE_LABELS[selectedSource]);
+            sourceButton.setText(selectedSource == 0 ? L10n.t(getContext(), "Source") : source);
+            sourceButton.setContentDescription(L10n.f(getContext(), "%1$s: %2$s",
+                    L10n.t(getContext(), "Source"), source));
         }
         if (filterButton != null) {
             filterButton.setText(L10n.f(getContext(), "Filter: %1$s",
@@ -1079,7 +1007,7 @@ public final class FeatureGateLabFragment extends Fragment {
     private void refreshRestartRow() {
         if (restartRow == null) return;
         boolean owed = FeatureGateLabSession.restartNeeded();
-        restartRow.setVisibility(owed ? View.VISIBLE : View.GONE);
+        restartRow.setVisibility(owed ? View.VISIBLE : View.INVISIBLE);
         if (owed) RestartPendingPreference.refresh(restartRow);
     }
 
@@ -1127,7 +1055,7 @@ public final class FeatureGateLabFragment extends Fragment {
         int padding = FeatureGateLabUi.dp(context, 16);
         selectionBar.setPadding(padding, FeatureGateLabUi.dp(context, 12), padding,
                 FeatureGateLabUi.dp(context, 12));
-        selectionBar.setBackground(SettingsUi.borderedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, true));
+        selectionBar.setBackground(SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, true));
 
         selectionCount = FeatureGateLabUi.label(context, "");
         selectionCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -2258,13 +2186,10 @@ public final class FeatureGateLabFragment extends Fragment {
                 LinearLayout row = new LinearLayout(context);
                 row.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
                 row.setGravity(stacked ? Gravity.START : Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(FeatureGateLabUi.dp(context, 84));
-                row.setPadding(
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16)
-                );
+                row.setMinimumHeight(FeatureGateLabUi.dp(context, 52));
+                int vertical = FeatureGateLabUi.dp(context, 12);
+                row.setPaddingRelative(FeatureGateLabUi.dp(context, 24), vertical,
+                        FeatureGateLabUi.dp(context, 16), vertical);
 
                 // Ahead of the text, and only there while the row is one of the chosen ones. The
                 // activated fill behind the row says the same thing in colour; this says it
@@ -2278,41 +2203,24 @@ public final class FeatureGateLabFragment extends Fragment {
                 markParams.setMarginEnd(FeatureGateLabUi.dp(context, 8));
                 row.addView(chosenMark, markParams);
 
-                LinearLayout textColumn = new LinearLayout(context);
-                textColumn.setOrientation(LinearLayout.VERTICAL);
-                TextView title = FeatureGateLabUi.text(context, "", 16, SettingsUi.textPrimary(), Typeface.BOLD);
-                title.setMaxLines(2);
-                TextView key = FeatureGateLabUi.label(context, "");
-                key.setTypeface(Typeface.MONOSPACE);
-                key.setPadding(0, FeatureGateLabUi.dp(context, 6), 0, 0);
-                key.setSingleLine(!stacked);
-                key.setMaxLines(stacked ? 2 : 1);
-                key.setEllipsize(stacked ? null : TextUtils.TruncateAt.MIDDLE);
-                textColumn.addView(title, FeatureGateLabUi.matchWrap());
-                textColumn.addView(key, FeatureGateLabUi.matchWrap());
-                row.addView(textColumn, stacked
-                        ? new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT)
-                        : new LinearLayout.LayoutParams(
-                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView title = FeatureGateLabUi.body(context, "");
+                title.setMaxLines(3);
+                title.setEllipsize(TextUtils.TruncateAt.END);
+                row.addView(title, stacked ? FeatureGateLabUi.matchWrap() : FeatureGateLabUi.weight());
 
                 int sideGravity = stacked ? Gravity.START : Gravity.END;
                 LinearLayout stateColumn = new LinearLayout(context);
                 stateColumn.setOrientation(LinearLayout.VERTICAL);
                 stateColumn.setGravity(sideGravity | Gravity.CENTER_VERTICAL);
-                TextView type = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.BOLD);
-                type.setGravity(sideGravity);
                 TextView state = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.NORMAL);
                 state.setGravity(sideGravity);
-                TextView value = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textPrimary(), Typeface.NORMAL);
+                TextView value = FeatureGateLabUi.text(context, "", 14, SettingsUi.textSecondary(), Typeface.NORMAL);
                 value.setGravity(sideGravity);
                 // The value is the reason the row is worth reading. Given the width it wraps
                 // rather than shortening; only past three lines is there nothing else to do.
                 value.setSingleLine(false);
                 value.setMaxLines(3);
                 value.setEllipsize(TextUtils.TruncateAt.END);
-                stateColumn.addView(type, FeatureGateLabUi.matchWrap());
                 stateColumn.addView(value, FeatureGateLabUi.matchWrap());
                 stateColumn.addView(state, FeatureGateLabUi.matchWrap());
                 LinearLayout.LayoutParams stateParams = stacked
@@ -2327,8 +2235,17 @@ public final class FeatureGateLabFragment extends Fragment {
                 if (stacked) stateParams.setMargins(0, FeatureGateLabUi.dp(context, 8), 0, 0);
                 else stateParams.setMarginStart(FeatureGateLabUi.dp(context, 12));
                 row.addView(stateColumn, stateParams);
+                if (!stacked) {
+                    android.widget.ImageView arrow = new android.widget.ImageView(context);
+                    arrow.setImageDrawable(new SettingsMenuPreference.ChevronDrawable(context));
+                    arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    int size = FeatureGateLabUi.dp(context, 16);
+                    LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(size, size);
+                    arrowParams.setMarginStart(FeatureGateLabUi.dp(context, 8));
+                    row.addView(arrow, arrowParams);
+                }
 
-                holder = new RowHolder(title, key, type, value, state, chosenMark);
+                holder = new RowHolder(title, value, state, chosenMark);
                 row.setTag(holder);
                 convertView = row;
             } else {
@@ -2338,9 +2255,9 @@ public final class FeatureGateLabFragment extends Fragment {
 
             FeatureGateCatalog.Entry entry = entries.get(position);
             FeatureGateLabStore.Rule rule = rules.get(ruleIdentity(entry));
-            holder.title.setText(entry.title);
-            holder.key.setText(entry.key);
-            holder.type.setText(L10n.t(holder.type.getContext(), entry.shortSourceName()) + " " + entry.type);
+            holder.title.setText(TextUtils.isEmpty(entry.title) ? entry.key : entry.title);
+            // Raw keys and type metadata belong to the detail view. Keep the
+            // identifier available to assistive technology and long-press selection.
             String shownValue;
             if (rule != null && rule.enabled && FeatureGateLabStore.masterEnabled()) {
                 shownValue = L10n.f(getContext(), "Returns %1$s", rule.value);
@@ -2351,8 +2268,15 @@ public final class FeatureGateLabFragment extends Fragment {
             } else {
                 shownValue = L10n.t(getContext(), "No current value");
             }
-            holder.value.setText(shownValue);
-            holder.value.setVisibility(entry.loaded || rule != null ? View.VISIBLE : View.GONE);
+            String value = rule != null && rule.enabled && FeatureGateLabStore.masterEnabled()
+                    ? rule.value : entry.loaded ? entry.currentValue : rule == null ? "" : rule.value;
+            // JSON and long experiment identifiers belong on the gate page.
+            boolean compact = !TextUtils.isEmpty(value) && value.length() <= 18
+                    && !"OBJECT".equals(entry.type) && !value.startsWith("{")
+                    && !value.startsWith("[") && value.indexOf('\n') < 0;
+            holder.value.setText(compact ? value : null);
+            holder.value.setVisibility(compact ? View.VISIBLE : View.GONE);
+            ((View) holder.value.getParent()).setVisibility(compact || rule != null ? View.VISIBLE : View.GONE);
             SettingsUi.applyGroupedRow(convertView, position == 0, position == entries.size() - 1);
             // A chosen row is drawn as chosen, and says so to a screen reader further down: a
             // selection you cannot see is a selection you act on by accident.
@@ -2383,6 +2307,7 @@ public final class FeatureGateLabFragment extends Fragment {
                 // The word carries the meaning; the disabled colour stays for disabled controls.
                 stateColor = SettingsUi.textSecondary();
             }
+            holder.state.setVisibility(rule == null ? View.GONE : View.VISIBLE);
             holder.state.setText(state);
             holder.state.setTextColor(stateColor);
             // The row read out as one sentence. The parts are the gate's own words, and
@@ -2398,17 +2323,13 @@ public final class FeatureGateLabFragment extends Fragment {
 
     private static final class RowHolder {
         final TextView title;
-        final TextView key;
-        final TextView type;
         final TextView value;
         final TextView state;
         final android.widget.ImageView chosenMark;
 
-        RowHolder(TextView title, TextView key, TextView type, TextView value, TextView state,
+        RowHolder(TextView title, TextView value, TextView state,
                 android.widget.ImageView chosenMark) {
             this.title = title;
-            this.key = key;
-            this.type = type;
             this.value = value;
             this.state = state;
             this.chosenMark = chosenMark;

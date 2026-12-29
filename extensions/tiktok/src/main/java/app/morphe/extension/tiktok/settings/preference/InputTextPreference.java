@@ -141,6 +141,26 @@ public class InputTextPreference extends EditTextPreference {
      */
     private void rebuildSummary() {
         String value = getText();
+        String shown = displayValue();
+        String summary = baseSummary + "\n" + L10n.f(getContext(), "Current: %1$s", shown);
+        String extra = note == null ? null : note.line(value == null ? "" : value);
+        if (extra != null && !extra.isEmpty()) summary += "\n" + extra;
+        CharSequence current = getSummary();
+        String tail = "";
+        if (built != null && current != null && current.toString().startsWith(built)) {
+            tail = current.toString().substring(built.length());
+        }
+        built = summary;
+        super.setSummary(summary + tail);
+    }
+
+    // Keep extra guidance and dependency messages in place. Never expose secret input.
+    String compactValue() {
+        return note == null && android.text.TextUtils.equals(built, getSummary()) ? displayValue() : null;
+    }
+
+    private String displayValue() {
+        String value = getText();
         String shown;
         if (value == null || value.isEmpty() || (!secret && value.trim().isEmpty())) {
             shown = L10n.t(getContext(), "Empty");
@@ -151,18 +171,7 @@ public class InputTextPreference extends EditTextPreference {
         } else {
             shown = shownValue(value);
         }
-        String summary = baseSummary + "\n" + L10n.f(getContext(), "Current: %1$s", shown);
-        String extra = note == null ? null : note.line(value == null ? "" : value);
-        if (extra != null && !extra.isEmpty()) summary += "\n" + extra;
-        // What the page added after the last build, its "Turn on X first." line, is kept. A row
-        // with a note rebuilds at every draw, which dropped that line from Who to message.
-        CharSequence current = getSummary();
-        String tail = "";
-        if (built != null && current != null && current.toString().startsWith(built)) {
-            tail = current.toString().substring(built.length());
-        }
-        built = summary;
-        super.setSummary(summary + tail);
+        return shown;
     }
 
     /**
@@ -355,45 +364,21 @@ public class InputTextPreference extends EditTextPreference {
                 SettingsUi.textPrimary(),
                 android.graphics.Typeface.BOLD
         );
-        SettingsUi.markDialogHeading(title);
+        SettingsUi.styleEditorTitle(title);
         dialogView.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        // The dialog shows only the description, not the "Current:" line that the row carries.
-        // The editor below already shows the value, and repeating it above it would be two of
-        // the same thing on one surface.
-        if (baseSummary != null && !baseSummary.isEmpty()) {
-            TextView summary = SettingsUi.text(
-                    context,
-                    baseSummary,
-                    SettingsUi.TEXT_BODY_SMALL,
-                    SettingsUi.textSecondary(),
-                    android.graphics.Typeface.NORMAL
-            );
-            // The summary scrolls and gives way, the box does not. A long summary at twice the
-            // system text size used to take the whole dialog and squeeze the field it explains
-            // down to nothing, which is the one part nobody can do without.
-            android.widget.ScrollView scroller = new android.widget.ScrollView(context);
-            scroller.setFillViewport(false);
-            scroller.addView(summary, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            ));
-            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            );
-            summaryParams.setMargins(0, SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 10));
-            dialogView.addView(scroller, summaryParams);
-        }
+        RowMarks.info(title, baseSummary);
+        title.setPaddingRelative(0, 0, 0, SettingsUi.dp(context, 16));
 
         EditText editText = getEditText();
         ViewGroup parent = (ViewGroup) editText.getParent();
         if (parent != null) {
             parent.removeView(editText);
         }
-        SettingsUi.styleEditText(editText);
+        SettingsUi.styleEditorField(editText);
         SettingsUi.labelEditor(title, editText);
         dialogView.addView(editText, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -413,7 +398,7 @@ public class InputTextPreference extends EditTextPreference {
                 sampleBox.setMinLines(2);
                 sampleBox.setMaxLines(5);
                 sampleBox.setFilters(new InputFilter[]{new InputFilter.LengthFilter(sampleMaxChars)});
-                SettingsUi.styleEditText(sampleBox);
+                SettingsUi.styleEditorField(sampleBox);
                 SettingsUi.labelEditor(sampleBox, sampleHint);
                 LinearLayout.LayoutParams sampleParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -484,7 +469,7 @@ public class InputTextPreference extends EditTextPreference {
     @Override
     protected void showDialog(Bundle state) {
         super.showDialog(state);
-        SettingsUi.styleFramedDialog(getDialog());
+        SettingsUi.styleEditorSheet(getDialog());
         SettingsUi.submitOnDone(getEditText(), getDialog());
         SettingsUi.keepOpenOnInvalidInput(getDialog(), new SettingsUi.DialogCheck() {
             @Override public String problem() {

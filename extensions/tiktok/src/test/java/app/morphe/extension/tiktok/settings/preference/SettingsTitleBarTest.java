@@ -209,13 +209,15 @@ public class SettingsTitleBarTest {
         Preference search = page.findPreference("action_search_settings");
         assertTrue(search.getOnPreferenceClickListener().onPreferenceClick(search));
         layoutPage();
-        assertEquals("an empty search is still the page", 1, namesShown());
+        assertEquals("Search settings", barTitle().getText().toString());
+        assertEquals("search hides the large page title", 0, namesShown());
         type("speed");
         assertEquals(View.VISIBLE, barTitle().getVisibility());
         assertEquals("Search settings", barTitle().getText().toString());
         assertEquals("the rows don't move when the title shows", height, bar().getHeight());
         type("");
-        assertEquals("the page is named once after a search is cleared", 1, namesShown());
+        assertEquals("Search settings", barTitle().getText().toString());
+        assertEquals("clearing the query keeps search open", 0, namesShown());
         assertTrue(page.closeInlineSearch());
         layoutPage();
         assertEquals("the page is named once after a search", 1, namesShown());

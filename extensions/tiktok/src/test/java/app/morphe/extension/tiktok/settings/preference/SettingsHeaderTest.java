@@ -119,21 +119,22 @@ public class SettingsHeaderTest {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
     }
 
-    @Test public void theHeaderLeadsTheMainPageAboveSearchAndTakesNoTap() {
+    @Test public void theHeaderLeadsTheMainPageAndSearchLivesInTheToolbar() {
         TikTokPreferenceFragment home = openHome();
         ListView list = list(home);
         Preference header = home.findPreference(SettingsHeader.KEY);
         assertTrue("the main page has no header", header instanceof SettingsHeader);
         assertEquals("the header isn't the first row", 0, position(list, SettingsHeader.KEY));
-        int search = position(list, "action_search_settings");
-        assertTrue("search isn't right under the header", search > 0);
-        for (int position = 1; position < search; position++) {
-            assertFalse("a tappable row sits between the header and search", list.getAdapter().isEnabled(position));
-        }
+        assertEquals(-1, position(list, "action_search_settings"));
+        View search = home.getView().findViewWithTag("metra_toolbar_search");
+        assertTrue(search.isShown());
+        assertTrue(search.isClickable());
+        assertEquals("Search settings", search.getContentDescription().toString());
+        assertTrue(search.getWidth() >= dp(search, 48) && search.getHeight() >= dp(search, 48));
         assertFalse(header.isSelectable());
         assertFalse(header.isPersistent());
         assertFalse(list.getAdapter().isEnabled(0));
-        View column = (View) list.findViewWithTag(SettingsHeader.ICON).getParent();
+        View column = list.findViewWithTag(SettingsHeader.NAME);
         assertFalse(column.isClickable());
         assertFalse(column.isLongClickable());
         assertFalse(column.isFocusable());
@@ -148,62 +149,24 @@ public class SettingsHeaderTest {
         TikTokPreferenceFragment home = openHome();
         assertSame(colors, ScreenColors.current());
         ListView list = list(home);
-        ImageView icon = list.findViewWithTag(SettingsHeader.ICON);
-        assertNotNull("the header isn't on screen at the top", icon);
-        // HushGram's header: the logo at the start of one row, the name over the version beside it.
-        LinearLayout row = (LinearLayout) icon.getParent();
-        assertEquals(LinearLayout.HORIZONTAL, row.getOrientation());
-        assertEquals(Gravity.CENTER_VERTICAL, row.getGravity() & Gravity.VERTICAL_GRAVITY_MASK);
-        assertEquals(32, SettingsHeader.SIDE_DP);
-        assertEquals(dp(row, 32), row.getPaddingStart());
-        assertEquals(dp(row, 12), row.getPaddingTop());
-        assertEquals(dp(row, 32), row.getPaddingEnd());
-        assertEquals(dp(row, 8), row.getPaddingBottom());
-        assertEquals(2, row.getChildCount());
-
-        assertSame(icon, row.getChildAt(0));
-        assertEquals(dp(icon, 44), icon.getWidth());
-        assertEquals(dp(icon, 44), icon.getHeight());
-        assertEquals(ImageView.ScaleType.FIT_CENTER, icon.getScaleType());
-        assertEquals("the icon is decoration", View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
-        assertNotNull(icon.getDrawable());
-        assertEquals("the logo isn't in line with the cards' text", dp(icon, 32), icon.getLeft());
-
-        LinearLayout text = (LinearLayout) row.getChildAt(1);
-        assertEquals(LinearLayout.VERTICAL, text.getOrientation());
-        assertEquals("the name isn't 12 dp past the logo", dp(text, 12), text.getLeft() - icon.getRight());
-        assertEquals("the text doesn't reach the end padding", row.getWidth() - dp(row, 32), text.getRight());
-        assertEquals("the text isn't centred on the logo", icon.getTop() + icon.getHeight() / 2,
-                text.getTop() + text.getHeight() / 2, 1);
-        assertEquals(2, text.getChildCount());
-
-        TextView name = (TextView) text.getChildAt(0);
-        assertSame(name, list.findViewWithTag(SettingsHeader.NAME));
+        TextView name = list.findViewWithTag(SettingsHeader.NAME);
+        assertNotNull(name);
+        assertSame(list.getChildAt(0), name);
+        assertNull(list.findViewWithTag(SettingsHeader.ICON));
+        assertNull(list.findViewWithTag(SettingsHeader.VERSION));
         assertEquals("Metra", name.getText().toString());
-        assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 22,
+        assertEquals(dp(name, 32), name.getPaddingStart());
+        assertEquals(dp(name, 32), name.getPaddingEnd());
+        assertTrue(name.getHeight() >= dp(name, 52));
+        assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 28,
                 name.getResources().getDisplayMetrics()), name.getTextSize(), 0.01f);
-        assertEquals(Typeface.create("sans-serif", Typeface.BOLD), name.getTypeface());
-        assertEquals(View.TEXT_ALIGNMENT_VIEW_START, name.getTextAlignment());
-        assertTrue("the name isn't a heading", name.isAccessibilityHeading());
-        assertFalse("the name wears a gradient", ShimmerTitle.wears(name));
-        assertEquals("the name isn't in the title colour", colors.title, name.getCurrentTextColor());
+        assertEquals(SettingsFont.DISPLAY.get(name.getContext()), name.getTypeface());
+        assertTrue(name.isAccessibilityHeading());
+        assertFalse(ShimmerTitle.wears(name));
+        assertEquals(colors.title, name.getCurrentTextColor());
         assertLettersReadOn(name, colors == ScreenColors.DARK);
-        assertEquals(0, name.getLeft());
-        assertEquals(1, name.getMaxLines());
-        assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
-        assertNotNull(name.getLayout());
-        assertEquals("the name was cut", 1, name.getLineCount());
-
-        TextView version = (TextView) text.getChildAt(1);
-        assertSame(version, list.findViewWithTag(SettingsHeader.VERSION));
-        assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13,
-                version.getResources().getDisplayMetrics()), version.getTextSize(), 0.01f);
-        assertEquals(colors.summary, version.getCurrentTextColor());
-        assertEquals(View.TEXT_ALIGNMENT_VIEW_START, version.getTextAlignment());
-        // A test build has no bundle version, so there's nothing to name and no gap is left for it.
-        assertEquals("", Utils.getPatchesReleaseVersion());
-        assertEquals(View.GONE, version.getVisibility());
-        assertEquals(dp(row, 12) + icon.getHeight() + dp(row, 8), row.getHeight());
+        assertEquals(1, name.getLineCount());
+        assertEquals(0, name.getLayout().getEllipsisCount(0));
     }
 
     /** The name as drawn: light letters on the black page, dark ones on the light page. */
@@ -274,10 +237,9 @@ public class SettingsHeaderTest {
         }
     }
 
-    @Test public void theHeaderStaysWhileSearching() throws Exception {
+    @Test public void searchReplacesTheLargeTitleAndBackRestoresIt() throws Exception {
         TikTokPreferenceFragment home = openHome();
-        Preference search = home.findPreference("action_search_settings");
-        assertTrue(search.getOnPreferenceClickListener().onPreferenceClick(search));
+        assertTrue(home.getView().findViewWithTag("metra_toolbar_search").performClick());
         idle();
         Field input = TikTokPreferenceFragment.class.getDeclaredField("searchInput");
         input.setAccessible(true);
@@ -289,8 +251,8 @@ public class SettingsHeaderTest {
         layout(home);
         ListView list = list(home);
         assertTrue(home.findPreference(SettingsHeader.KEY) instanceof SettingsHeader);
-        assertEquals(0, position(list, SettingsHeader.KEY));
-        assertTrue(position(list, "action_search_settings") > 0);
+        assertEquals(-1, position(list, SettingsHeader.KEY));
+        assertTrue(position(list, "action_search_settings") >= 0);
         assertTrue(home.closeInlineSearch());
         idle();
         assertEquals(0, position(list(home), SettingsHeader.KEY));

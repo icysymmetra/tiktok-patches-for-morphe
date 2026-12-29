@@ -9,11 +9,8 @@ package app.morphe.extension.tiktok.settings.preference;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -107,20 +104,18 @@ final class CategoryStrip {
 
         TextView name = new TextView(context);
         name.setText(chip.title);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        name.setTextColor(colors.title);
+        (chip.current ? SettingsFont.LABEL : SettingsFont.BODY).apply(name, 14);
+        name.setTextColor(chip.current ? colors.title : colors.summary);
         name.setSingleLine(true);
-        name.setTypeface(Typeface.create(chip.current ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         view.addView(name);
 
-        // A 36 dp pill inside a 48 dp touch target: the current page outlined, the rest filled.
+        // Keep the full touch target around the current category.
         GradientDrawable pill = new GradientDrawable();
-        pill.setCornerRadius(SettingsUi.dp(context, 18));
-        pill.setColor(chip.current ? colors.background : colors.card);
-        pill.setStroke(SettingsUi.dp(context, chip.current ? 2 : 1), chip.current ? colors.heading : colors.outline);
+        pill.setCornerRadius(SettingsUi.dp(context, SettingsUi.RADIUS_SETTINGS_FIELD));
+        pill.setColor(chip.current ? colors.card : colors.background);
         int gap = SettingsUi.dp(context, 6);
         InsetDrawable inset = new InsetDrawable(pill, 0, gap, 0, gap);
-        view.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), inset, null));
+        view.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_SETTINGS_FIELD, inset));
         LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         room.setMarginStart(SettingsUi.dp(context, 4));

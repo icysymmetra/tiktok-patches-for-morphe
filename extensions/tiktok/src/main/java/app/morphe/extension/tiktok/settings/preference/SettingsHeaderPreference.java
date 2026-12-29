@@ -81,7 +81,7 @@ public final class SettingsHeaderPreference extends Preference {
     }
 
     private View createMasterHeader() {
-        LinearLayout header = createHeader(getContext(), heading, backAction, true);
+        LinearLayout header = createHeader(getContext(), heading, backAction);
         titleView = header.findViewWithTag("hushfeed_page_title");
         return header;
     }
@@ -111,48 +111,37 @@ public final class SettingsHeaderPreference extends Preference {
      * Shared compact toolbar for settings and the Lab. Back retains its whole 48 dp target.
      */
     public static LinearLayout createHeader(Context context, String title, Runnable onBack) {
-        return createHeader(context, title, onBack, false);
-    }
-
-    private static LinearLayout createHeader(Context context, String title, Runnable onBack, boolean compact) {
         LinearLayout header = new LinearLayout(context);
         header.setTag("hushfeed_page_header");
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPaddingRelative(0, SettingsUi.dp(context, 4), 0, SettingsUi.dp(context, 4));
+        header.setPaddingRelative(0, SettingsUi.dp(context, 2), 0, SettingsUi.dp(context, 2));
         header.setBackgroundColor(SettingsUi.background());
         LinearLayout toolbar = new LinearLayout(context);
         toolbar.setTag("hushfeed_toolbar");
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPaddingRelative(0, 0, SettingsUi.dp(context, 16), 0);
         ImageView back = new ImageView(context);
         back.setContentDescription(L10n.t(context, "Back"));
         SettingsUi.markAsButton(back);
         back.setImageDrawable(new BackDrawable(context));
         back.setOnClickListener(view -> { if (onBack != null) onBack.run(); });
         back.setFocusable(true);
-        android.graphics.drawable.LayerDrawable backSurface = new android.graphics.drawable.LayerDrawable(
-                new Drawable[]{new android.graphics.drawable.ColorDrawable(SettingsUi.background()),
-                        SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL)});
-        back.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_CONTROL, backSurface));
+        back.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_CONTROL,
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)));
         toolbar.addView(back, new LinearLayout.LayoutParams(SettingsUi.dp(context, 48), SettingsUi.dp(context, 48)));
         TextView heading = SettingsUi.text(context, title, headingSizeSp(context, title),
                 SettingsUi.textPrimary(), 1);
         heading.setTag("hushfeed_page_title");
-        heading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        heading.setGravity(Gravity.CENTER);
+        // Balance the 48 dp Back button without shrinking its target.
+        toolbar.setPaddingRelative(SettingsUi.dp(context, 4), 0, SettingsUi.dp(context, 52), 0);
+        SettingsFont.TITLE.apply(heading, 17);
+        heading.setSingleLine(false);
+        heading.setMaxLines(Integer.MAX_VALUE);
+        heading.setEllipsize(null);
         heading.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         SettingsUi.markHeading(heading);
-        ShimmerTitle.wear(heading);
-        boolean stacked = !compact && context.getResources().getConfiguration().fontScale >= 1.3f;
-        if (!stacked) {
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
-            titleParams.setMarginStart(SettingsUi.dp(context, 12));
-            toolbar.addView(heading, titleParams);
-        }
+        toolbar.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         header.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
-        if (stacked) {
-            heading.setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 16), 0);
-            header.addView(heading, new LinearLayout.LayoutParams(-1, -2));
-        }
         return header;
     }
 

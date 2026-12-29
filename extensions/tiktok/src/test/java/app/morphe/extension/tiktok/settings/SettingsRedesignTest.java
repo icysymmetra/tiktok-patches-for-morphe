@@ -111,7 +111,7 @@ public class SettingsRedesignTest {
             assertEquals("Import settings", String.valueOf(home.findPreference("action_import_settings").getTitle()));
             assertTrue("the tools aren't in their order: report " + report + ", export " + export
                             + ", import " + restore + ", suspended " + suspended + ", support " + support,
-                    report < export && export < restore && restore < suspended && suspended < support);
+                    export < restore && restore < report && report < suspended && suspended < support);
         }
     }
 
@@ -123,7 +123,7 @@ public class SettingsRedesignTest {
             ListView list = list(home);
             int notice = positionOf(list, RISK_NOTICE);
             assertTrue("the risk notice isn't on the main page", notice >= 0);
-            assertTrue("the risk notice sits under the search", notice < positionOf(list, "action_search_settings"));
+            assertTrue("the notice precedes the first category", notice < positionOf(list, "section_privacy"));
             View card = rendered(list, notice);
             assertNotNull(findText(card, RISK_TITLE));
             View gotIt = card.findViewWithTag("hushfeed_risk_notice_got_it");
@@ -168,10 +168,8 @@ public class SettingsRedesignTest {
             assertTrue(shown.isShowing());
             assertEquals(RISK_TITLE, String.valueOf(Shadows.shadowOf(shown).getTitle()));
             String message = String.valueOf(Shadows.shadowOf(shown).getMessage());
-            assertTrue("not the notice's words: " + message,
-                    message.startsWith("TikTok's terms don't allow changed versions of its app like this one")
-                            && message.contains("so far nobody has reported an account banned for using Metra.")
-                            && message.endsWith("Leave those off if you'd rather play it safe."));
+            assertEquals("TikTok's terms prohibit modified apps. To reduce the risk to your account, "
+                    + "leave settings with a red warning off.", message);
             assertTrue("reading it again turned the notice back on", Settings.RISK_NOTICE_DISMISSED.get());
             assertNull(home.findPreference(RISK_NOTICE));
             shown.dismiss();
@@ -194,20 +192,20 @@ public class SettingsRedesignTest {
             Utils.setContext(activity);
             TikTokPreferenceFragment page = attach(activity, "PRIVACY");
             ListView list = list(page);
-            View marked = rendered(list, positionOf(list, Settings.STOP_WATCH_HISTORY.key));
+            int topic = positionOf(list, "privacy_topic_tracking");
+            assertTrue(list.performItemClick(rendered(list, topic), topic, list.getAdapter().getItemId(topic)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            View marked = rendered(list, positionOf(list, Settings.DISABLE_ANALYTICS.key));
             TextView summary = marked.findViewById(android.R.id.summary);
-            assertNotNull(summary);
             assertEquals(View.VISIBLE, summary.getVisibility());
-            assertTrue("Keep videos out of Watch history doesn't say TikTok sees it: " + summary.getText(),
-                    String.valueOf(summary.getText()).contains(RISK_LINE));
-            ImageView icon = marked.findViewById(android.R.id.icon);
-            assertNotNull("the marked switch has no mark", icon == null ? null : icon.getDrawable());
-            assertEquals(View.VISIBLE, icon.getVisibility());
-
-            View plain = rendered(list, positionOf(list, Settings.HIDE_VPN.key));
-            TextView plainSummary = plain.findViewById(android.R.id.summary);
-            assertFalse("Hide a VPN connection got the line TikTok-visible switches carry",
-                    plainSummary != null && String.valueOf(plainSummary.getText()).contains(RISK_LINE));
+            assertEquals("only the risk warning stays inline", RISK_LINE, summary.getText().toString());
+            TextView label = marked.findViewById(android.R.id.title);
+            assertNotNull("the explanation is available on tap", label.getCompoundDrawablesRelative()[2]);
+            View plain = rendered(list, positionOf(list, Settings.STOP_AI_PROFILING.key));
+            assertEquals("a description alone does not add a line", View.GONE,
+                    plain.findViewById(android.R.id.summary).getVisibility());
+            TextView plainTitle = plain.findViewById(android.R.id.title);
+            assertNotNull(plainTitle.getCompoundDrawablesRelative()[2]);
         }
     }
 
@@ -306,7 +304,7 @@ public class SettingsRedesignTest {
         }
     }
 
-    @Test public void aPendingRestartIsAGreenTapToApplyButton() throws Exception {
+    @Test public void aPendingRestartFitsInTheExistingToolbar() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -315,21 +313,12 @@ public class SettingsRedesignTest {
             ((TwoStatePreference) page.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key)).setChecked(true);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             ListView list = list(page);
-            int position = positionOf(list, "hushfeed_restart_pending");
-            assertTrue("a restart-gated switch owes no restart", position >= 0);
-            TextView button = rendered(list, position).findViewWithTag("hushfeed_restart_pending_row");
-            assertNotNull(button);
-            assertEquals("Tap to apply changes", String.valueOf(button.getText()));
-            Drawable background = button.getBackground();
-            assertTrue("the button has no ripple", background instanceof RippleDrawable);
-            Drawable surface = ((RippleDrawable) background).getDrawable(0);
-            assertTrue(surface instanceof GradientDrawable);
-            assertEquals("the button isn't green", 0xFF2E7D32,
-                    ((GradientDrawable) surface).getColor().getDefaultColor());
-            Drawable[] ends = button.getCompoundDrawablesRelative();
-            assertNotNull("the button has no restart glyph", ends[0]);
-            assertNotNull("the button has no chevron", ends[2]);
-            assertTrue(String.valueOf(button.getContentDescription()).startsWith("Tap to apply changes"));
+            assertEquals(-1, positionOf(list, "hushfeed_restart_pending"));
+            ImageView button = page.getView().findViewWithTag("hushfeed_restart_pending_row");
+            assertNotNull(button.getDrawable());
+            assertEquals(View.VISIBLE, button.getVisibility());
+            assertTrue(button.isClickable());
+            assertTrue(button.getContentDescription().toString().startsWith("Restart now"));
         } finally {
             Settings.FOLDABLE_SPLIT_VIEW.resetToDefault();
         }

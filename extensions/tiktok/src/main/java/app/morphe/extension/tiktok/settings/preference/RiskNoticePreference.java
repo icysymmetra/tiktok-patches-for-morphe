@@ -9,7 +9,6 @@ package app.morphe.extension.tiktok.settings.preference;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -20,27 +19,18 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.morphe.extension.tiktok.settings.L10n;
 
-/**
- * The card at the top of the main page that says plainly where your TikTok account stands: a red
- * "!", "About your TikTok account" and a short why. Got it takes it off for good. It never shows on
- * a category's page.
- */
+/** First-run warning, also available from About after dismissal. */
 @SuppressWarnings("deprecation")
 public final class RiskNoticePreference extends Preference {
     public static final String KEY = "hushfeed_risk_notice";
     static final String TITLE = "About your TikTok account";
-    // Only what reports show: no Hushfeed user has reported a ban, so it says that, not HushGram's
-    // ban wording. The app and its company are named in words anyone can follow.
-    static final String SUMMARY = "TikTok's terms don't allow changed versions of its app like this one, but so "
-            + "far nobody has reported an account banned for using Metra. Switches with a red ! change what "
-            + "the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off "
-            + "if you'd rather play it safe.";
+    static final String SUMMARY = "TikTok's terms prohibit modified apps. To reduce the risk to your account, "
+            + "leave settings with a red warning off.";
     static final String GOT_IT = "Got it";
     /** Tags the Got it button, for a test to find. */
     static final String BUTTON_TAG = "hushfeed_risk_notice_got_it";
@@ -99,26 +89,14 @@ public final class RiskNoticePreference extends Preference {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout head = new LinearLayout(context);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView bang = new ImageView(context);
-        bang.setId(android.R.id.icon);
-        bang.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = SettingsUi.dp(context, 24);
-        LinearLayout.LayoutParams bangRoom = new LinearLayout.LayoutParams(size, size);
-        bangRoom.setMarginEnd(SettingsUi.dp(context, 12));
-        head.addView(bang, bangRoom);
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(head);
+        SettingsFont.LABEL.apply(title, 16);
+        card.addView(title);
 
         TextView summary = new TextView(context);
         summary.setId(android.R.id.summary);
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        SettingsFont.BODY.apply(summary, 14);
         summary.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams summaryRoom = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -129,13 +107,12 @@ public final class RiskNoticePreference extends Preference {
         Button gotIt = new Button(context);
         gotIt.setTag(BUTTON_TAG);
         gotIt.setAllCaps(false);
-        gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        SettingsFont.LABEL.apply(gotIt, 15);
         gotIt.setMinHeight(SettingsUi.dp(context, 48));
         gotIt.setMinimumHeight(SettingsUi.dp(context, 48));
         gotIt.setMinWidth(SettingsUi.dp(context, 64));
         gotIt.setMinimumWidth(SettingsUi.dp(context, 64));
-        gotIt.setPadding(SettingsUi.dp(context, 12), 0, SettingsUi.dp(context, 12), 0);
+        gotIt.setPadding(0, 0, 0, 0);
         gotIt.setStateListAnimator(null);
         gotIt.setOnClickListener(view -> {
             if (dismiss != null) dismiss.run();
@@ -156,15 +133,11 @@ public final class RiskNoticePreference extends Preference {
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(colors.card);
-        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
         surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
         view.setBackground(new InsetDrawable(surface, side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8)));
         int inside = SettingsUi.dp(context, SettingsHeader.SIDE_DP);
-        view.setPaddingRelative(inside, SettingsUi.dp(context, 18), SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP + 4),
+        view.setPaddingRelative(inside, SettingsUi.dp(context, 18), inside,
                 SettingsUi.dp(context, 10));
-        int red = RowMarks.red(colors);
-        ImageView bang = view.findViewById(android.R.id.icon);
-        if (bang != null) bang.setImageDrawable(new RowMarks.Bang(red, SettingsUi.dp(context, 24)));
         TextView title = view.findViewById(android.R.id.title);
         if (title != null) {
             title.setText(getTitle());
@@ -174,7 +147,7 @@ public final class RiskNoticePreference extends Preference {
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setText(getSummary());
-            summary.setTextColor(colors.summary);
+            summary.setTextColor(colors.light ? 0xFF616161 : colors.summary);
             summary.setVisibility(TextUtils.isEmpty(getSummary()) ? View.GONE : View.VISIBLE);
         }
         Button gotIt = view.findViewWithTag(BUTTON_TAG);

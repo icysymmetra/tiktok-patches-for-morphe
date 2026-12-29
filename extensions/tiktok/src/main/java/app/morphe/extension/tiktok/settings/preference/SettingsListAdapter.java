@@ -61,6 +61,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean startsCard(Object item);
     }
 
+    Map<Preference, String> dependencies = Collections.emptyMap();
     private Shown shown;
     private CardBreaks breaks;
     /** The platform position of each row shown, or null while every row is. */
@@ -158,9 +159,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                 || item instanceof SettingsSearchEntryPreference
                 || item instanceof SettingsHeader
                 || item instanceof RiskNoticePreference
-                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero()
-                // The restart bar is a button on the 18 dp line, not a row of the page.
-                || item instanceof RestartPendingPreference;
+                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero();
     }
 
     /**
@@ -237,7 +236,45 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         return width - list.getPaddingLeft() - list.getPaddingRight();
     }
 
+    // Right-align short values when the title and value can both fit without truncation.
+    private static void bindValue(View row, Preference preference, String current, int width, ScreenColors colors) {
+        TextView summary = row.findViewById(android.R.id.summary);
+        TextView title = row.findViewById(android.R.id.title);
+        View widget = row.findViewById(android.R.id.widget_frame);
+        if (summary == null || title == null || !(widget instanceof android.widget.LinearLayout)) return;
+        android.widget.LinearLayout frame = (android.widget.LinearLayout) widget;
+        frame.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        frame.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.END);
+        TextView value = frame.findViewWithTag("metra_current_value");
+        if (value == null) {
+            value = new TextView(row.getContext());
+            value.setTag("metra_current_value");
+            SettingsFont.BODY.apply(value, 16);
+            value.setPaddingRelative(0, 0, SettingsUi.dp(row.getContext(), 4), 0);
+            frame.addView(value, 0, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        }
+        value.setVisibility(View.GONE);
+        if (current == null || !preference.isEnabled()) return;
+        int available = width - row.getPaddingLeft() - row.getPaddingRight() - SettingsUi.dp(row.getContext(), 52);
+        if (title.getPaint().measureText(title.getText().toString()) + value.getPaint().measureText(current) > available) {
+            summary.setText(current);
+            summary.setVisibility(View.VISIBLE);
+            return;
+        }
+        value.setText(current);
+        value.setTextColor(colors.light ? 0xFF6D6D6D : colors.summary);
+        value.setVisibility(View.VISIBLE);
+        summary.setVisibility(View.GONE);
+    }
+
+    private static final int ROW_OWNER = 0x7f7f67a1;
+
     @Override public View getView(int position, View convertView, ViewGroup parent) {
+        if (convertView != null && convertView.getTag(ROW_OWNER) != getItem(position)) {
+            convertView.setPressed(false);
+            convertView.setSelected(false);
+            convertView.jumpDrawablesToCurrentState();
+        }
         TikTokPreferenceFragment.clearRecycledHighlight(convertView, getItem(position));
         SearchTogglePreference.clearLocationAction(convertView);
         // The platform freezes its view types when attached. Inline search arrives later,
@@ -253,6 +290,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             // platform binds a kind it knows.
             row = ((Preference) getItem(position)).getView(convertView, parent);
         } else row = delegate.getView(rootPosition(position), convertView, parent);
+        row.setTag(ROW_OWNER, getItem(position));
         if (isErrorMessage(getItem(position))) {
             SettingsUi.styleErrorHeading(row);
             return row;
@@ -281,8 +319,25 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean last = position + 1 >= getCount() || !joinsAbove(position + 1);
         ScreenColors colors = ScreenColors.current();
         colors.paintRow(row, preference, !section, first, last, tint(preference));
+        if (preference instanceof NumberInputPreference) {
+            bindValue(row, preference, ((NumberInputPreference) preference).currentLabel(), rowWidth(parent), colors);
+        } else if (preference instanceof InputTextPreference) {
+            bindValue(row, preference, ((InputTextPreference) preference).compactValue(), rowWidth(parent), colors);
+        } else if (preference instanceof ChoicePreference) {
+            CharSequence entry = ((ChoicePreference) preference).getEntry();
+            if (entry != null) bindValue(row, preference, entry.toString(), rowWidth(parent), colors);
+        } else if (preference instanceof RangeValuePreference) {
+            bindValue(row, preference, ((RangeValuePreference) preference).currentLabel(), rowWidth(parent), colors);
+        }
         NewSettingDots.paint(row, preference, SettingsUi.accent());
-        RowMarks.paint(row, preference, colors, section);
+        String dependency = dependencies.get(preference);
+        TextView detail = row.findViewById(android.R.id.summary);
+        if (!preference.isEnabled() && dependency != null && detail != null) {
+            detail.setText(dependency.trim());
+            detail.setVisibility(View.VISIBLE);
+        }
+        // Pending changes use the toolbar and tooltip. The switch track stays put.
+        RowMarks.paint(row, preference, colors, true, owner(preference) == SEARCH_OWNER);
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
         // Both lines start on the icon's side. Hush has no right-to-left translation, so an
         // Arabic or Hebrew phone shows English in a mirrored row, and English left to its own
@@ -306,7 +361,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                     AbstractPreferenceFragment.INITIALIZATION_RETRY_KEY.equals(key));
         }
         TextView summary = row.findViewById(android.R.id.summary);
-        if (summary != null && (preference instanceof ListPreference
+        if (summary != null && !(preference instanceof ChoicePreference) && (preference instanceof ListPreference
                 || preference instanceof DownloadPathPreference)) {
             summary.setTextColor(preference.isEnabled() ? SettingsUi.accent() : SettingsUi.textDisabled());
         }

@@ -153,7 +153,10 @@ public class SettingsActivityRecreationTest {
             assertTrue(activity.initialized);
             TikTokPreferenceFragment page = currentPage(activity);
             assertTrue(group(page, "section_feed_filter").isExpanded());
-            assertNotNull("the page has no chips", page.getView().findViewWithTag("hushfeed_category_strip"));
+            assertNull("feed navigation should be in the list", page.getView().findViewWithTag("hushfeed_category_strip"));
+            TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
+            assertEquals("Feed filter", pinned.getText().toString());
+            assertNotNull(page.findPreference("feed_topic_length"));
             assertSame(container(activity), page.getView().getParent());
             assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
             activity.onBackPressed();
@@ -164,6 +167,35 @@ public class SettingsActivityRecreationTest {
             assertTrue(hasMenu(page, "Downloads"));
             activity.onBackPressed();
             assertTrue(activity.isFinishing());
+        }
+    }
+
+    @Test public void feedTopicSurvivesRecreationAndBackReturnsOneLevelAtATime() {
+        Intent intent = settingsIntent().putExtra("morphe_settings_section", "FEED_FILTER");
+        try (var owner = Robolectric.buildActivity(SettingsActivity.class, intent).setup().visible()) {
+            SettingsActivity before = owner.get();
+            settle(before);
+            Preference link = currentPage(before).findPreference("feed_topic_length");
+            assertNotNull(link);
+            assertTrue(link.getOnPreferenceClickListener().onPreferenceClick(link));
+            settle(before);
+            Configuration largerText = new Configuration(before.getResources().getConfiguration());
+            largerText.fontScale = 1.5f;
+            owner.configurationChange(largerText);
+            SettingsActivity after = owner.get();
+            settle(after);
+            assertNotSame(before, after);
+            TikTokPreferenceFragment page = currentPage(after);
+            TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
+            assertEquals("Video length and age", pinned.getText().toString());
+            after.onBackPressed();
+            settle(after);
+            assertEquals("Feed filter", pinned.getText().toString());
+            assertTrue(group(page, "section_feed_filter").isExpanded());
+            after.onBackPressed();
+            settle(after);
+            assertFalse(group(page, "section_feed_filter").isExpanded());
+            assertFalse(after.isFinishing());
         }
     }
 

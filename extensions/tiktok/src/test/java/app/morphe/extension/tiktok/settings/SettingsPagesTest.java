@@ -57,8 +57,8 @@ public class SettingsPagesTest {
             "# Media and storage", "Playback", "Downloads",
             "# Look", "Feed screen", "Colors and language",
             "# App", "App", "Screen time", "Pause and diagnostics", "Backup and restore", "About Metra",
-            "[status card]", "Report a problem", "Export settings", "Import settings",
-            "If your account gets suspended", "Support"};
+            "Export settings", "Import settings", "Report a problem",
+            "If your account gets suspended", "Support", "[status card]"};
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
     public static class PageActivity extends Activity {
@@ -503,18 +503,18 @@ public class SettingsPagesTest {
             assertEquals(-1, positionOf(list, "download_video_quality"));
 
             openMenu(activity, home, playback.getKey());
-            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) > positionOf(list, playback.getKey()));
-            assertSame("a page's rows are not directly under its head", playback.getPreference(0),
-                    list.getItemAtPosition(positionOf(list, playback.getKey()) + 1));
-
-            View strip = home.getView().findViewWithTag("hushfeed_category_strip");
-            assertNotNull("an open page has no chips", strip);
-            assertTrue(strip.findViewWithTag(downloads.getKey()).performClick());
+            assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) >= 0);
+            assertEquals(-1, positionOf(list, playback.getKey()));
+            assertEquals(playback.getTitle(), menuTitle(home, playback.getKey()).getText());
+            assertSame(playback.getPreference(0), list.getItemAtPosition(0));
+            assertNull(home.getView().findViewWithTag("hushfeed_category_strip"));
+            assertTrue(home.closeInlineSearch());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openMenu(activity, home, downloads.getKey());
             assertTrue(downloads.isExpanded());
             assertFalse("Playback stayed open under the Downloads page", playback.isExpanded());
             assertEquals(-1, positionOf(list, Settings.AUTO_ADVANCE.key));
-            assertTrue(positionOf(list, "download_video_quality") > positionOf(list, downloads.getKey()));
+            assertTrue(positionOf(list, "download_video_quality") >= 0);
             assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
             assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
         }
@@ -740,11 +740,16 @@ public class SettingsPagesTest {
                 UiCapture.save(page.getView(), name + ".png");
                 ListView list = page.getView().findViewById(android.R.id.list);
                 if ("PRIVACY".equals(SECTIONS[i])) {
+                    assertEquals(-1, positionOf(list, Settings.HIDE_ROOT.key));
+                    openTopic(page, "privacy_topic_access");
                     int root = positionOf(list, Settings.HIDE_ROOT.key);
                     assertTrue("the root privacy control is missing", root > 0);
                     list.setSelectionFromTop(Math.max(0, root - 2), 70);
                     Shadows.shadowOf(Looper.getMainLooper()).idle();
                     UiCapture.save(page.getView(), name + "-device.png");
+                    assertTrue(page.closeInlineSearch());
+                    Shadows.shadowOf(Looper.getMainLooper()).idle();
+                    assertTrue(positionOf(list, "privacy_topic_access") >= 0);
                 }
                 if ("SHARE".equals(SECTIONS[i])) {
                     for (int row = 0; row < list.getCount(); row++) {
@@ -781,7 +786,7 @@ public class SettingsPagesTest {
             Activity activity = owner.get();
             Utils.setContext(activity);
             float radius = app.morphe.extension.tiktok.settings.preference.SettingsUi
-                    .dp(activity, 0);
+                    .dp(activity, 8);
 
             for (boolean[] ends : new boolean[][]{{true, false}, {false, true},
                     {true, true}, {false, false}}) {
@@ -789,7 +794,7 @@ public class SettingsPagesTest {
                         app.morphe.extension.tiktok.settings.preference.SettingsUi
                                 .groupRowMask(activity, ends[0], ends[1]);
                 float[] radii = mask.getCornerRadii();
-                assertNotNull("the flat row mask is missing", radii);
+                assertNotNull("the grouped row mask is missing", radii);
                 float top = ends[0] ? radius : 0f;
                 float bottom = ends[1] ? radius : 0f;
                 assertEquals("the top of a first=" + ends[0] + " row", top, radii[0], 0.01f);
@@ -1000,20 +1005,14 @@ public class SettingsPagesTest {
                         android.widget.Button.class.getName(),
                         String.valueOf(info.getClassName()));
 
-                // Weight has to follow rank from whatever face the caller built. The hand-built
-                // actions are made bold and then styled, and setTypeface(tf, NORMAL) keeps the
-                // face it is handed, so a secondary action stayed as heavy as a primary one and
-                // went on reading as the action to take.
-                android.widget.TextView built = app.morphe.extension.tiktok.settings.preference
-                        .SettingsUi.text(activity, "Save", 14, 0xFFFFFFFF,
-                                android.graphics.Typeface.BOLD);
-                assertTrue("the fixture did not start from a bold face",
-                        built.getTypeface().isBold());
+                // The variable font's medium weight is not represented by Typeface.isBold().
+                // A recycled action should receive the same face as a fresh one.
+                android.widget.TextView built = new android.widget.TextView(activity);
+                built.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 app.morphe.extension.tiktok.settings.preference.SettingsUi
                         .styleTextAction(built, primary);
-                assertEquals("a " + (primary ? "primary" : "secondary")
-                                + " action is not the weight its rank calls for",
-                        primary, built.getTypeface().isBold());
+                assertEquals(action.getTypeface(), built.getTypeface());
+                assertEquals(action.getCurrentTextColor(), built.getCurrentTextColor());
                 assertFalse("a secondary action was faked bold instead",
                         !primary && built.getPaint().isFakeBoldText());
             }
@@ -1076,6 +1075,26 @@ public class SettingsPagesTest {
             assertFalse(dialog.isShowing());
         } finally {
             Settings.DEFAULT_SPEED_ENABLED.resetToDefault();
+        }
+    }
+
+    @Test public void typingABurstKeepsTheWholeQueryAndClearCancelsPendingResults() throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachHome(activity);
+            startSearch(page);
+            EditText input = page.getView().findViewWithTag("settings_search_input");
+            for (char letter : "tracking".toCharArray()) input.getText().append(letter);
+            assertNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(180, java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertEquals("tracking", input.getText().toString());
+            assertNotNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
+            input.getText().append("zzz");
+            input.setText("");
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(180, java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertNull(findPreference(page.getPreferenceScreen(), "No matching settings"));
+            assertNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
         }
     }
 
@@ -1296,6 +1315,35 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test public void feedDetailsKeepOriginalControlsAndBackReturnsToTheOverview() throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "FEED_FILTER");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            Preference limit = page.findPreference(Settings.MAX_VIDEO_SECONDS.key);
+            assertNotNull(limit);
+            assertTrue(positionOf(list, Settings.HIDE_SHOP.key) >= 0);
+            assertEquals(-1, positionOf(list, limit.getKey()));
+            Preference link = page.findPreference("feed_topic_length");
+            assertNotNull(link);
+            assertTrue(link.getOnPreferenceClickListener().onPreferenceClick(link));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(positionOf(list, limit.getKey()) >= 0);
+            assertEquals(-1, positionOf(list, Settings.MAX_VIEWS_PER_LIKE.key));
+            assertEquals(-1, positionOf(list, Settings.HIDE_SHOP.key));
+            assertEquals(-1, positionOf(list, "action_reset_page"));
+            assertEquals(-1, positionOf(list, link.getKey()));
+            assertTrue(page.closeInlineSearch());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertSame(limit, page.findPreference(limit.getKey()));
+            assertTrue(positionOf(list, link.getKey()) >= 0);
+            assertEquals(-1, positionOf(list, limit.getKey()));
+            assertTrue(page.closeInlineSearch());
+            assertNull(page.findPreference("feed_topic_length"));
+        }
+    }
+
     @Test public void adControlsStayTogetherBeforeOtherPostKinds() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -1333,6 +1381,7 @@ public class SettingsPagesTest {
             Utils.setContext(activity);
             Settings.LOCAL_HIDDEN_CREATORS.save("alpha, beta");
             TikTokPreferenceFragment page = attachSection(activity, "FEED_FILTER");
+            openFeedTopic(page, "creators");
             Preference preference = page.findPreference("local_hidden_creators");
             assertNotNull(preference);
             ListView list = page.getView().findViewById(android.R.id.list);
@@ -1451,10 +1500,12 @@ public class SettingsPagesTest {
             TikTokPreferenceFragment filterPage = attachSection(activity, "FEED_FILTER");
             layout(filterPage.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openFeedTopic(filterPage, "length");
             assertEditorRowFits(filterPage, "max_video_seconds", activity, 320, 800, 1);
             filterPage = attachSection(activity, "FEED_FILTER");
             layout(filterPage.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openFeedTopic(filterPage, "engagement");
             assertEditorRowFits(filterPage, "min_max_views", activity, 320, 800, 2);
         }
     }
@@ -1821,7 +1872,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
      * the app can relaunch itself. Two of the "this does not work" reports on the tracker are
      * restart-gated switches.
      */
-    @Test public void aRestartGatedChangePinsARowThatRestartsTikTok() throws Exception {
+    @Test public void aRestartGatedChangeShowsAToolbarActionThatRestartsTikTok() throws Exception {
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                 .restartPending.clear();
         java.util.List<android.content.Context> restarted = new java.util.ArrayList<>();
@@ -1843,9 +1894,9 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             toggle.setChecked(!toggle.isChecked());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
 
-            Preference pinned = page.findPreference(key);
-            assertNotNull("the change did not pin a restart row", pinned);
-            assertEquals("the row is not at the top of the page", -950, pinned.getOrder());
+            assertNull("restart must not insert a list row", page.findPreference(key));
+            View row = page.getView().findViewWithTag("hushfeed_restart_pending_row");
+            assertEquals(View.VISIBLE, row.getVisibility());
             // With its full stop: the sentence it replaces sits inside prose on the S22's
             // App behavior page, and without one it read "Restart pending If the old layout".
             assertTrue("the toggled row does not say its change is waiting",
@@ -1853,10 +1904,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             assertFalse("the toggled row still carries the generic sentence",
                     String.valueOf(toggle.getSummary()).contains("Restart TikTok to apply this."));
 
-            View row = pinned.getView(null, null).findViewWithTag("hushfeed_restart_pending_row");
-            assertNotNull("the pinned row draws no button", row);
-            assertEquals("Tap to apply changes",
-                    ((android.widget.TextView) row).getText().toString());
+            assertTrue(row instanceof android.widget.ImageView);
             android.view.accessibility.AccessibilityNodeInfo node =
                     row.createAccessibilityNodeInfo();
             assertEquals("a screen reader would read the restart as text",
@@ -1868,7 +1916,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             // is owed, the row goes, and the switch says what it said before.
             toggle.setChecked(!toggle.isChecked());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertNull("a switch flipped back still owes a restart", page.findPreference(key));
+            assertEquals("switching back hides the action", View.INVISIBLE, row.getVisibility());
             assertTrue("the row kept saying its change was waiting",
                     String.valueOf(toggle.getSummary()).contains("Restart TikTok to apply this."));
             assertFalse(String.valueOf(toggle.getSummary()).contains("Restart pending."));
@@ -1876,21 +1924,17 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             // And on: owed again.
             toggle.setChecked(!toggle.isChecked());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertNotNull(page.findPreference(key));
+            assertEquals(View.VISIBLE, row.getVisibility());
 
             // Back to the master menu: the debt is owed there as well.
             TikTokPreferenceFragment home = attachHome(activity);
-            Preference onHome = home.findPreference(key);
-            assertNotNull("the master menu does not show the restart owed", onHome);
+            View homeRow = home.getView().findViewWithTag("hushfeed_restart_pending_row");
+            assertEquals(View.VISIBLE, homeRow.getVisibility());
 
             // Two changes: the count follows.
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                     .restartPending.add(Settings.REGION_SPOOF.key);
             home.onResume();
-            View homeRow = home.findPreference(key).getView(null, null)
-                    .findViewWithTag("hushfeed_restart_pending_row");
-            // The button says Tap to apply changes; the count is what a screen reader hears after it.
-            assertEquals("Tap to apply changes", ((android.widget.TextView) homeRow).getText().toString());
             assertTrue("the count is not what a screen reader hears: " + homeRow.getContentDescription(),
                     String.valueOf(homeRow.getContentDescription()).endsWith("Restart TikTok to apply 2 changes"));
 
@@ -1919,7 +1963,6 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 .setRestarterForTests(restarted::add);
         android.content.SharedPreferences preferences =
                 app.morphe.extension.shared.settings.Setting.preferences.preferences;
-        String rowKey = app.morphe.extension.tiktok.settings.preference.RestartPendingPreference.KEY;
         try {
             String marker;
             try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -1928,7 +1971,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
                 TikTokPreferenceFragment home = attachHome(activity);
                 layout(home.getView(), 480, 960);
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
-                View restart = home.findPreference(rowKey).getView(null, null)
+                View restart = home.getView()
                         .findViewWithTag("hushfeed_restart_pending_row");
 
                 assertTrue(restart.performClick());
@@ -1988,6 +2031,47 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         }
     }
 
+    @Test public void trackingSwitchAndItsNeighboursDoNotMoveWhenRestartIsPending() throws Exception {
+        var debt = app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending;
+        debt.clear();
+        boolean original = Settings.STOP_AI_PROFILING.get();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "PRIVACY");
+            openTopic(page, "privacy_topic_tracking");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int position = positionOf(list, Settings.STOP_AI_PROFILING.key);
+            int count = list.getCount();
+            android.graphics.Rect before = switchBounds(page, position);
+            android.graphics.Rect neighbour = switchBounds(page, position - 1);
+            for (boolean checked : new boolean[]{!original, original}) {
+                ((android.preference.SwitchPreference) page.findPreference(Settings.STOP_AI_PROFILING.key))
+                        .setChecked(checked);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertEquals(count, list.getCount());
+                assertEquals(before, switchBounds(page, position));
+                assertEquals(neighbour, switchBounds(page, position - 1));
+                assertEquals(checked != original, debt.contains(Settings.STOP_AI_PROFILING.key));
+            }
+        } finally {
+            Settings.STOP_AI_PROFILING.save(original);
+            debt.clear();
+        }
+    }
+
+    private static android.graphics.Rect switchBounds(TikTokPreferenceFragment page, int position) {
+        layout(page.getView(), 480, 960);
+        ListView list = page.getView().findViewById(android.R.id.list);
+        View row = list.getChildAt(position - list.getFirstVisiblePosition());
+        assertNotNull(row);
+        android.view.ViewGroup widget = row.findViewById(android.R.id.widget_frame);
+        View track = widget.getChildAt(0);
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        assertTrue(track.getGlobalVisibleRect(bounds));
+        return bounds;
+    }
+
     @Test public void tabPickerChangesJoinThePersistentRestartDebt() throws Exception {
         String original = Settings.BOTTOM_NAVIGATION_TABS.get();
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
@@ -2013,9 +2097,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             assertTrue("the custom picker bypassed the restart tracker",
                     app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                             .restartPending.contains(Settings.BOTTOM_NAVIGATION_TABS.key));
-            assertNotNull("the change did not pin the restart action",
-                    page.findPreference(app.morphe.extension.tiktok.settings.preference
-                            .RestartPendingPreference.KEY));
+            assertEquals(View.VISIBLE, page.getView().findViewWithTag("hushfeed_restart_pending_row").getVisibility());
         } finally {
             Settings.BOTTOM_NAVIGATION_TABS.save(original);
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
@@ -2086,15 +2168,40 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
     }
 
+    private static void openFeedTopic(TikTokPreferenceFragment page, String id) {
+        openTopic(page, "feed_topic_" + id);
+    }
+
+    private static void openTopic(TikTokPreferenceFragment page, String id) {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        int position = positionOf(list, id);
+        assertTrue("missing topic " + id, position >= 0);
+        list.setSelectionFromTop(position, 0);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
+                position, list.getAdapter().getItemId(position)));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        TextView title = page.getView().findViewWithTag("hushfeed_page_title");
+        assertEquals(page.findPreference(id).getTitle(), title.getText());
+    }
+
     private static void scrollToMenu(TikTokPreferenceFragment page, String key) {
         ListView list = page.getView().findViewById(android.R.id.list);
         int position = positionOf(list, key);
+        if (key.startsWith("section_") && position < 0) {
+            TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
+            assertEquals(page.findPreference(key).getTitle(), pinned.getText());
+            list.setSelection(0);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            return;
+        }
         assertTrue("category is missing from the list " + key, position >= 0);
         list.setSelectionFromTop(position, 0);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static TextView menuTitle(TikTokPreferenceFragment page, String key) {
+        if (key.startsWith("section_") && positionOf(page.getView().findViewById(android.R.id.list), key) < 0) return page.getView().findViewWithTag("hushfeed_page_title");
         ListView list = page.getView().findViewById(android.R.id.list);
         View row = list.getChildAt(positionOf(list, key) - list.getFirstVisiblePosition());
         assertNotNull("the expanded category header is outside the viewport " + key, row);
@@ -2161,6 +2268,12 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
      * screen reader reads, and on the page's chip under the bar.
      */
     private static void assertPageName(TextView name) {
+        if ("hushfeed_page_title".equals(name.getTag())) {
+            // The pinned title wraps at large text sizes. It must remain visible in full.
+            assertTrue(name.isShown());
+            assertTextFits(name);
+            return;
+        }
         assertNotNull(name);
         assertNotNull(name.getLayout());
         assertEquals("the page's name isn't one line", 1, name.getLineCount());
@@ -2173,7 +2286,12 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
 
     /** An open page's head is its tile and name only: the purpose line stays on the main page. */
     private static void assertNoPurposeLine(TikTokPreferenceFragment page, String key) {
-        View head = (View) menuTitle(page, key).getParent();
+        TextView title = menuTitle(page, key);
+        if ("hushfeed_page_title".equals(title.getTag())) {
+            assertNull(((View) title.getParent()).findViewById(android.R.id.summary));
+            return;
+        }
+        View head = (View) title.getParent();
         while (head.getParent() instanceof View && !(head.getParent() instanceof ListView)) {
             head = (View) head.getParent();
         }

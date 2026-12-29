@@ -8,7 +8,6 @@ import app.morphe.extension.tiktok.settings.L10n;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -20,8 +19,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.Button;
-import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -31,7 +28,6 @@ import java.lang.reflect.Proxy;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
-import app.morphe.extension.tiktok.settings.preference.ShimmerTitle;
 
 final class FeatureGateLabUi {
     private FeatureGateLabUi() {
@@ -48,8 +44,8 @@ final class FeatureGateLabUi {
     }
 
     static TextView heading(Context context, String text) {
-        TextView heading = text(context, text, 20, SettingsUi.textPrimary(), Typeface.BOLD);
-        ShimmerTitle.wear(heading);
+        TextView heading = text(context, text, 17, SettingsUi.textPrimary(), Typeface.BOLD);
+        SettingsUi.markHeading(heading);
         return heading;
     }
 
@@ -59,10 +55,14 @@ final class FeatureGateLabUi {
 
     static FrameLayout header(Context context, String title, Runnable onBack, Runnable onMenu) {
         FrameLayout frame = new FrameLayout(context);
-        frame.setPadding(0, 0, 0, dp(context, 8));
+        frame.setPadding(0, 0, 0, dp(context, 4));
         LinearLayout header = app.morphe.extension.tiktok.settings.preference.SettingsHeaderPreference.createHeader(context, title, onBack);
         if (onMenu != null) {
             LinearLayout toolbar = header.findViewWithTag("hushfeed_toolbar");
+            // Balance Back with the overflow action. Pending restart uses the
+            // second slot, mirrored by an equal inset next to Back.
+            toolbar.setPaddingRelative(dp(context, 4), 0, dp(context, 4), 0);
+            toolbar.addView(new View(context), 1, new LinearLayout.LayoutParams(dp(context, 48), 0));
             View menu = iconButton(context, "icon_ellipsis_horizontal", android.R.drawable.ic_menu_more,
                     L10n.t(context, "More options"), onMenu);
             menu.setTag("feature_gate_menu");
@@ -100,7 +100,7 @@ final class FeatureGateLabUi {
                         paint.setColor(SettingsUi.textPrimary());
                         float cx = getBounds().exactCenterX();
                         float cy = getBounds().exactCenterY();
-                        for (int i = -1; i <= 1; i++) canvas.drawCircle(cx, cy + dp(context, 6) * i, dp(context, 2), paint);
+                        for (int i = -1; i <= 1; i++) canvas.drawCircle(cx + dp(context, 6) * i, cy, dp(context, 2), paint);
                     }
                     @Override public int getIntrinsicWidth() { return dp(context, 24); }
                     @Override public int getIntrinsicHeight() { return dp(context, 24); }
@@ -169,26 +169,18 @@ final class FeatureGateLabUi {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(context, 56));
-        row.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        // The row answers the tap and takes focus, so it wears the settings press and focus over
-        // its card. A plain card showed nothing for either.
+        row.setMinimumHeight(dp(context, 52));
+        row.setPadding(dp(context, 24), dp(context, 2), dp(context, 16), dp(context, 2));
         row.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_SETTINGS_CARD,
-                SettingsUi.borderedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false)));
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(body(context, title), matchWrap());
-        if (summary != null && !summary.isEmpty()) {
-            TextView detail = label(context, summary);
-            detail.setPadding(0, dp(context, 4), 0, 0);
-            labels.addView(detail, matchWrap());
-        }
+                SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false)));
+        TextView label = body(context, title);
+        if (summary != null && !summary.isEmpty()) SettingsUi.showInfoOnTap(label, summary);
         // A label long enough to fill its share ran up against the switch, and in a right to
         // left layout an English one sat against it whatever its length.
         LinearLayout.LayoutParams labelParams =
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         labelParams.setMarginEnd(dp(context, 12));
-        row.addView(labels, labelParams);
+        row.addView(label, labelParams);
         // The control draws the state and nothing else: the row answers the tap and the reader.
         control.setClickable(false);
         control.setFocusable(false);
@@ -226,24 +218,15 @@ final class FeatureGateLabUi {
                 SettingsUi.textPrimary(), Typeface.NORMAL);
     }
 
-    static void styleTab(View tab, boolean selected) {
-        Context context = tab.getContext();
-        android.graphics.drawable.GradientDrawable surface = SettingsUi.roundedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_FIELD, selected);
-        surface.setStroke(Math.max(1, dp(context, 1)),
-                selected ? SettingsUi.accent() : SettingsUi.border());
-        tab.setBackground(SettingsUi.pressAndFocusOver(context, SettingsUi.RADIUS_SETTINGS_FIELD, surface));
+    static void styleTab(View tab) {
+        tab.setBackground(SettingsUi.pressAndFocusOver(tab.getContext(), SettingsUi.RADIUS_SETTINGS_FIELD,
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)));
     }
 
     static View notice(Context context, String text, int toneColor) {
         LinearLayout notice = SettingsUi.inlineNotice(context, text, toneColor);
         notice.setBaselineAligned(false);
-        android.graphics.drawable.GradientDrawable surface = SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_CARD, false);
-        surface.setStroke(Math.max(1, dp(context, 1)), toneColor);
-        notice.setBackground(surface);
-        ((TextView) notice.getChildAt(0)).setTextSize(SettingsUi.TEXT_HEADLINE);
-        ((TextView) notice.getChildAt(1)).setTextSize(SettingsUi.TEXT_LABEL);
+        notice.setBackground(SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false));
         return notice;
     }
 
@@ -274,38 +257,7 @@ final class FeatureGateLabUi {
     }
 
     static void styleDialog(AlertDialog dialog) {
-        SettingsUi.styleFramedDialog(dialog);
-        if (dialog.getWindow() != null) {
-            styleDialogTree(dialog.getWindow().getDecorView());
-        }
-    }
-
-    private static void styleDialogTree(View view) {
-        if (view instanceof RadioButton) {
-            RadioButton radio = (RadioButton) view;
-            radio.setTextColor(SettingsUi.textPrimary());
-            radio.setButtonTintList(ColorStateList.valueOf(SettingsUi.accent()));
-        } else if (view instanceof Button) {
-            // Everything except the dialog's own three actions. styleFramedDialog has already
-            // given the positive one the accent and the other two the secondary colour, and
-            // this walk runs after it: repainting them all one shade put Use value and Cancel
-            // on the same footing, which is the opposite of what a destructive-looking pair of
-            // actions needs. It also replaced their state lists with a flat colour, so a
-            // disabled action stopped looking disabled.
-            int id = view.getId();
-            if (id != android.R.id.button1 && id != android.R.id.button2
-                    && id != android.R.id.button3) {
-                ((Button) view).setTextColor(SettingsUi.accent());
-            }
-        } else if (view instanceof TextView) {
-            ((TextView) view).setTextColor(SettingsUi.textPrimary());
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                styleDialogTree(group.getChildAt(i));
-            }
-        }
+        SettingsUi.styleStandardAlertDialog(dialog);
     }
 
     static final class BackInterceptLayout extends LinearLayout {
