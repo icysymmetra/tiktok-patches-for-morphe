@@ -108,16 +108,31 @@ public final class SettingsSearchInputPreference extends Preference {
             editText.setText(query);
             editText.setSelection(query.length());
         }
+        // Rebuilding the ListView can detach the editor mid-keystroke. Let a burst of
+        // in-place edits settle first. Restored queries and Clear still update immediately.
+        EditText input = editText;
+        Runnable refresh = () -> {
+            if (queryListener != null && input == editText && input.isAttachedToWindow())
+                queryListener.onQueryChanged(input.getText().toString());
+        };
         editText.addTextChangedListener(new TextWatcher() {
+            private CharSequence previous;
+
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+                previous = text;
             }
 
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                boolean editing = previous == text;
+                previous = null;
+                if (input != editText) return;
+                input.removeCallbacks(refresh);
                 query = text == null ? "" : text.toString();
                 updateClearButton();
-                if (queryListener != null) {
-                    queryListener.onQueryChanged(query);
-                }
+                if (queryListener == null) return;
+                if (editing && !query.isEmpty() && input.isAttachedToWindow())
+                    input.postDelayed(refresh, 120);
+                else queryListener.onQueryChanged(query);
             }
 
             @Override public void afterTextChanged(Editable text) {

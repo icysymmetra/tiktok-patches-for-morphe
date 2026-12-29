@@ -1084,6 +1084,26 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test public void typingABurstKeepsTheWholeQueryAndClearCancelsPendingResults() throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachHome(activity);
+            startSearch(page);
+            EditText input = page.getView().findViewWithTag("settings_search_input");
+            for (char letter : "tracking".toCharArray()) input.getText().append(letter);
+            assertNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(180, java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertEquals("tracking", input.getText().toString());
+            assertNotNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
+            input.getText().append("zzz");
+            input.setText("");
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(180, java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertNull(findPreference(page.getPreferenceScreen(), "No matching settings"));
+            assertNull(findPreference(page.getPreferenceScreen(), "Stop analytics and tracking"));
+        }
+    }
+
     @Test public void settingsSearchFindsTranslatedControlAndOpensOriginal() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
