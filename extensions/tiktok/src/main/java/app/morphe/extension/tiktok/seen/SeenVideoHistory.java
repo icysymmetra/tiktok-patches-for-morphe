@@ -1124,10 +1124,10 @@ public final class SeenVideoHistory {
     }
 
     /**
-     * With no percent chosen, a tenth of the video held to one to five seconds. With one, that
-     * share of the video, never less than a second and never later than a second before the
-     * end, where the last progress report may not land. A video of unknown length counts after
-     * two seconds either way, since a share of it can't be worked out.
+     * With no percent chosen, a tenth of the video capped at five seconds. With one, that
+     * share of the video, leaving a second before the end where possible. Both rules have a
+     * one-second floor, or half the clip for videos lasting a second or less. A video of
+     * unknown length counts after two seconds either way.
      */
     static boolean hasReachedSeenThreshold(long positionMs, long durationMs) {
         long safePosition = Math.max(0L, positionMs);
@@ -1135,9 +1135,8 @@ public final class SeenVideoHistory {
             return safePosition >= UNKNOWN_DURATION_MARK_MS;
         }
 
-        // A clip shorter than the second itself never reaches it: its position stops at its
-        // length and loops, so the floor is half the clip for those.
-        long floor = durationMs < MIN_MARK_MS ? durationMs / 2L : MIN_MARK_MS;
+        // A one-second clip can loop without reporting its exact end, just like shorter clips.
+        long floor = durationMs <= MIN_MARK_MS ? durationMs / 2L : MIN_MARK_MS;
         int chosen = markPercent();
         if (chosen == 0) {
             long percentThreshold = durationMs * MARK_PERCENT / 100L;
