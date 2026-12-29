@@ -196,7 +196,10 @@ public class NewSettingDotsTest {
             assertTrue(section.getOnPreferenceClickListener().onPreferenceClick(section));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue("the new row has no dot", dotted(page, fresh));
-            assertFalse("the open page's head still has its dot", dotted(page, "section_feed_filter"));
+            TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
+            assertTrue(pinned.isShown());
+            assertEquals(section.getTitle(), pinned.getText());
+            assertNull("the open page's head still has its dot", pinned.getTag(NewSettingDots.TAG));
 
             // Back on the page: the main page again.
             assertTrue(page.closeInlineSearch());

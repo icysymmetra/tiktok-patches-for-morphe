@@ -1296,6 +1296,35 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test public void feedDetailsKeepOriginalControlsAndBackReturnsToTheOverview() throws Exception {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "FEED_FILTER");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            Preference limit = page.findPreference(Settings.MAX_VIDEO_SECONDS.key);
+            assertNotNull(limit);
+            assertTrue(positionOf(list, Settings.HIDE_SHOP.key) >= 0);
+            assertEquals(-1, positionOf(list, limit.getKey()));
+            Preference link = page.findPreference("feed_topic_length");
+            assertNotNull(link);
+            assertTrue(link.getOnPreferenceClickListener().onPreferenceClick(link));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(positionOf(list, limit.getKey()) >= 0);
+            assertEquals(-1, positionOf(list, Settings.MAX_VIEWS_PER_LIKE.key));
+            assertEquals(-1, positionOf(list, Settings.HIDE_SHOP.key));
+            assertEquals(-1, positionOf(list, "action_reset_page"));
+            assertEquals(-1, positionOf(list, link.getKey()));
+            assertTrue(page.closeInlineSearch());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertSame(limit, page.findPreference(limit.getKey()));
+            assertTrue(positionOf(list, link.getKey()) >= 0);
+            assertEquals(-1, positionOf(list, limit.getKey()));
+            assertTrue(page.closeInlineSearch());
+            assertNull(page.findPreference("feed_topic_length"));
+        }
+    }
+
     @Test public void adControlsStayTogetherBeforeOtherPostKinds() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -1333,6 +1362,7 @@ public class SettingsPagesTest {
             Utils.setContext(activity);
             Settings.LOCAL_HIDDEN_CREATORS.save("alpha, beta");
             TikTokPreferenceFragment page = attachSection(activity, "FEED_FILTER");
+            openFeedTopic(page, "creators");
             Preference preference = page.findPreference("local_hidden_creators");
             assertNotNull(preference);
             ListView list = page.getView().findViewById(android.R.id.list);
@@ -1451,10 +1481,12 @@ public class SettingsPagesTest {
             TikTokPreferenceFragment filterPage = attachSection(activity, "FEED_FILTER");
             layout(filterPage.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openFeedTopic(filterPage, "length");
             assertEditorRowFits(filterPage, "max_video_seconds", activity, 320, 800, 1);
             filterPage = attachSection(activity, "FEED_FILTER");
             layout(filterPage.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
+            openFeedTopic(filterPage, "engagement");
             assertEditorRowFits(filterPage, "min_max_views", activity, 320, 800, 2);
         }
     }
@@ -2086,15 +2118,36 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         assertEquals(0, activity.getFragmentManager().getBackStackEntryCount());
     }
 
+    private static void openFeedTopic(TikTokPreferenceFragment page, String id) {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        int position = positionOf(list, "feed_topic_" + id);
+        assertTrue("missing feed topic " + id, position >= 0);
+        list.setSelectionFromTop(position, 0);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
+                position, list.getAdapter().getItemId(position)));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        TextView title = page.getView().findViewWithTag("hushfeed_page_title");
+        assertEquals(page.findPreference("feed_topic_" + id).getTitle(), title.getText());
+    }
+
     private static void scrollToMenu(TikTokPreferenceFragment page, String key) {
         ListView list = page.getView().findViewById(android.R.id.list);
         int position = positionOf(list, key);
+        if ("section_feed_filter".equals(key) && position < 0) {
+            TextView pinned = page.getView().findViewWithTag("hushfeed_page_title");
+            assertEquals(page.findPreference(key).getTitle(), pinned.getText());
+            list.setSelection(0);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            return;
+        }
         assertTrue("category is missing from the list " + key, position >= 0);
         list.setSelectionFromTop(position, 0);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static TextView menuTitle(TikTokPreferenceFragment page, String key) {
+        if ("section_feed_filter".equals(key)) return page.getView().findViewWithTag("hushfeed_page_title");
         ListView list = page.getView().findViewById(android.R.id.list);
         View row = list.getChildAt(positionOf(list, key) - list.getFirstVisiblePosition());
         assertNotNull("the expanded category header is outside the viewport " + key, row);
@@ -2161,6 +2214,12 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
      * screen reader reads, and on the page's chip under the bar.
      */
     private static void assertPageName(TextView name) {
+        if ("hushfeed_page_title".equals(name.getTag())) {
+            // The pinned title wraps at large text sizes. It must remain visible in full.
+            assertTrue(name.isShown());
+            assertTextFits(name);
+            return;
+        }
         assertNotNull(name);
         assertNotNull(name.getLayout());
         assertEquals("the page's name isn't one line", 1, name.getLineCount());

@@ -208,7 +208,10 @@ public final class ScreenColors {
         if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (icon != null && preference.getIcon() != null) {
             int tile = CategoryTiles.color(preference);
-            if (tile != 0) paintTile(icon, tile);
+            // Keep the existing icon geometry and disabled contrast in both themes.
+            if (overview || preference instanceof SettingsMenuPreference)
+                paintIcon(icon, dp(row, 22), this.title);
+            else if (tile != 0) paintTile(icon, tile);
             else paintIcon(icon, dp(row, 24), tint == 0 ? heading : tint);
         }
         paintSurface(row, preference, overview, first, last);

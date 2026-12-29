@@ -90,6 +90,11 @@ public class NumberInputPreference extends EditTextPreference {
         return this;
     }
 
+    // The editor and search index keep the full explanation and valid range.
+    String currentLabel() {
+        return shown(parseAndClamp(getText()));
+    }
+
     public String getValue() {
         return String.valueOf(parseAndClamp(getText()));
     }

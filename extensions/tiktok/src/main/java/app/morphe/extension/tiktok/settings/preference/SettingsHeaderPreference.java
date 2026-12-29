@@ -138,14 +138,21 @@ public final class SettingsHeaderPreference extends Preference {
         TextView heading = SettingsUi.text(context, title, headingSizeSp(context, title),
                 SettingsUi.textPrimary(), 1);
         heading.setTag("hushfeed_page_title");
-        heading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        heading.setGravity(compact ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
+        if (compact) {
+            // Balance the 48 dp Back button without shrinking its target.
+            toolbar.setPaddingRelative(0, 0, SettingsUi.dp(context, 48), 0);
+            heading.setSingleLine(false);
+            heading.setMaxLines(Integer.MAX_VALUE);
+            heading.setEllipsize(null);
+        }
         heading.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         SettingsUi.markHeading(heading);
-        ShimmerTitle.wear(heading);
+        if (!compact) ShimmerTitle.wear(heading);
         boolean stacked = !compact && context.getResources().getConfiguration().fontScale >= 1.3f;
         if (!stacked) {
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
-            titleParams.setMarginStart(SettingsUi.dp(context, 12));
+            if (!compact) titleParams.setMarginStart(SettingsUi.dp(context, 12));
             toolbar.addView(heading, titleParams);
         }
         header.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));

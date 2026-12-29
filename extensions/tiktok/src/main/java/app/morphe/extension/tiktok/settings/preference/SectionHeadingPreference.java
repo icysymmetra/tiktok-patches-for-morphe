@@ -20,6 +20,16 @@ public final class SectionHeadingPreference extends Preference {
         setSelectable(false);
     }
 
+    // Stable across translations. This is navigation metadata, never a stored preference.
+    private String topicId;
+
+    public SectionHeadingPreference topic(String id) {
+        topicId = id;
+        return this;
+    }
+
+    String topicId() { return topicId; }
+
     public static SectionHeadingPreference compact(Context context, String title) {
         return new SectionHeadingPreference(context, title);
     }
@@ -28,7 +38,7 @@ public final class SectionHeadingPreference extends Preference {
     private boolean groupLabel;
 
     /** A group's name over its card of categories on the main page. */
-    static SectionHeadingPreference group(Context context, String title) {
+    public static SectionHeadingPreference group(Context context, String title) {
         SectionHeadingPreference label = new SectionHeadingPreference(context, title);
         label.groupLabel = true;
         return label;

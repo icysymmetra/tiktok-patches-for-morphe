@@ -72,7 +72,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
 
 
     private void addKindsOfPost(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Kinds of post"));
+        addPreference(new SectionHeadingPreference(context, "Post types and search").topic("posts"));
         addPreference(new TogglePreference(
                 context,
                 "Hide TikTok Shop", "Hide TikTok Shop posts from the feed, and the shop buttons under captions.",
@@ -93,14 +93,6 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
                 "Hide LIVE videos", "Hide LIVE videos from the feed.",
                 Settings.HIDE_LIVE
         ));
-        addPreference(new InputTextPreference(context, "Keep LIVEs from these creators",
-                "With Hide LIVE videos on, these creators' LIVEs stay when TikTok sends them. "
-                        + "Separate handles or user IDs with commas.",
-                Settings.LIVE_KEPT_CREATORS)
-                .withCheck(CreatorExceptions::entryProblem)
-                .withNote(CreatorExceptions::conflictNote)
-                .withNameKeyboard());
-        addPreference(new TogglePreference(context, "Hide LIVE replays", "Hide recorded LIVE broadcasts from the feed.", Settings.HIDE_LIVE_REPLAYS));
         addPreference(new TogglePreference(
                 context,
                 "Hide unpersonalized For You videos",
@@ -178,10 +170,19 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         addPreference(new TogglePreference(context, "Filter location-tagged videos",
                 "Hide feed videos with place badges, even when they aren't paid ads. To keep the video and hide only its badge, use Hide location labels in Feed screen.",
                 Settings.FILTER_LOCATION_VIDEOS));
+        addPreference(new SectionHeadingPreference(context, "LIVE exceptions and replays").topic("exceptions"));
+        addPreference(new InputTextPreference(context, "Keep LIVEs from these creators",
+                "With Hide LIVE videos on, these creators' LIVEs stay when TikTok sends them. "
+                        + "Separate handles or user IDs with commas.",
+                Settings.LIVE_KEPT_CREATORS)
+                .withCheck(CreatorExceptions::entryProblem)
+                .withNote(CreatorExceptions::conflictNote)
+                .withNameKeyboard());
+        addPreference(new TogglePreference(context, "Hide LIVE replays", "Hide recorded LIVE broadcasts from the feed.", Settings.HIDE_LIVE_REPLAYS));
     }
 
     private void addAds(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Ads"));
+        addPreference(SectionHeadingPreference.group(context, "In your feed"));
         addPreference(new TogglePreference(
                 context,
                 "Remove feed ads",
@@ -199,12 +200,13 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
     }
 
     private void addLimits(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Limits"));
+        addPreference(new SectionHeadingPreference(context, "Video length and age").topic("length"));
         addPreference(new NumberInputPreference(context, "Minimum video length", "Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.", Settings.MIN_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Maximum video length", "Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.", Settings.MAX_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Maximum post age",
                 "Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",
                 Settings.MAX_PUBLICATION_AGE_DAYS, "%1$s day", "%1$s days").zeroMeansOff());
+        addPreference(new SectionHeadingPreference(context, "Views and engagement").topic("engagement"));
         addPreference(new NumberInputPreference(context, "Maximum views per like", "Hide videos with a lot of views and few likes. Lower numbers are stricter, zero turns the rule off, and one video is kept back if everything the feed just sent would go.", Settings.MAX_VIEWS_PER_LIKE, "%1$s view per like", "%1$s views per like").zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Maximum views per comment", "Hide videos with a lot of views and few comments. Works the same way as views per like. Zero turns it off.", Settings.MAX_VIEWS_PER_COMMENT, "%1$s view per comment", "%1$s views per comment").zeroMeansOff());
         addPreference(new RangeValuePreference(
@@ -235,7 +237,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
     }
 
     private void addCreatorsAndSounds(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Creators and sounds"));
+        addPreference(new SectionHeadingPreference(context, "Creators and sounds").topic("creators"));
         if (SettingsStatus.feedFilterEnabled) {
             addPreference(new InputTextPreference(context, "Blocked creators", "Separate "
                     + "account handles or user IDs with commas. Videos from these accounts are "
@@ -280,7 +282,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
     }
 
     private void addWordsAndCountries(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Words, countries and languages"));
+        addPreference(new SectionHeadingPreference(context, "Words, countries and languages").topic("words"));
         addPreference(new InputTextPreference(context, "Blocked caption words",
                 "Separate words or phrases with commas. Videos whose caption matches are "
                         + "hidden. Capital letters don't matter. Write \"a\" & \"b\" to need "
@@ -344,7 +346,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
 
     /** The LIVE feed you swipe through, a page of rooms at a time (issue #57). */
     private void addLiveFeed(Context context) {
-        addPreference(new SectionHeadingPreference(context, "LIVE feed"));
+        addPreference(new SectionHeadingPreference(context, "LIVE feed").topic("live"));
         addPreference(new TogglePreference(context, "Filter the LIVE feed",
                 "Hides rooms in the LIVE feed you swipe through, using the rules below. Blocked "
                         + "creators, Creators hidden on this phone and Creator exceptions apply "
@@ -382,7 +384,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
     }
 
     private void addSeenVideoRules(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Seen videos"));
+        addPreference(new SectionHeadingPreference(context, "Seen videos").topic("seen"));
         addPreference(new TogglePreference(
                 context,
                 "Hide videos you have already seen",
@@ -439,7 +441,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
     }
 
     private void addAdvanced(Context context) {
-        addPreference(new SectionHeadingPreference(context, "Advanced"));
+        addPreference(new SectionHeadingPreference(context, "Offline videos and filter count").topic("offline"));
         addPreference(new TogglePreference(
                 context,
                 "Keep offline videos out of the feed",

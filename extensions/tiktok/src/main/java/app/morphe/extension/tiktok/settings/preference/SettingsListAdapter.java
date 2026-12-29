@@ -281,6 +281,17 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean last = position + 1 >= getCount() || !joinsAbove(position + 1);
         ScreenColors colors = ScreenColors.current();
         colors.paintRow(row, preference, !section, first, last, tint(preference));
+        SettingsMenuPreference sectionMenu = menuOf(preference);
+        if (sectionMenu != null && sectionMenu.isHero() && "section_feed_filter".equals(sectionMenu.getKey())) {
+            android.widget.ImageView icon = row.findViewById(android.R.id.icon);
+            if (icon != null && preference.getIcon() != null)
+                colors.paintIcon(icon, SettingsUi.dp(row.getContext(), 22), colors.title);
+            if (preference instanceof NumberInputPreference && preference.isEnabled()
+                    && !AbstractPreferenceFragment.restartPending.contains(preference.getKey())) {
+                TextView value = row.findViewById(android.R.id.summary);
+                if (value != null) value.setText(((NumberInputPreference) preference).currentLabel());
+            }
+        }
         NewSettingDots.paint(row, preference, SettingsUi.accent());
         RowMarks.paint(row, preference, colors, section);
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
