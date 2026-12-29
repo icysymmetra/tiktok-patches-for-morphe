@@ -61,17 +61,11 @@ public final class SettingsSearchInputPreference extends Preference {
         root.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(SettingsUi.dp(context, 64));
-        row.setPaddingRelative(SettingsUi.dp(context, 12), SettingsUi.dp(context, 8),
-                SettingsUi.dp(context, 8), SettingsUi.dp(context, 8));
-        row.setAddStatesFromChildren(true);
-        GradientDrawable focused = SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_FIELD, false);
-        focused.setStroke(SettingsUi.dp(context, 1), SettingsUi.accent());
-        StateListDrawable background = new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_focused}, focused);
-        background.addState(new int[]{}, SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_FIELD, false));
+        row.setMinimumHeight(SettingsUi.dp(context, 48));
+        row.setPaddingRelative(SettingsUi.dp(context, 16), 0, SettingsUi.dp(context, 4), 0);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(ScreenColors.current().card);
+        background.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
         row.setBackground(background);
 
         ImageView search = new ImageView(context);
@@ -79,14 +73,14 @@ public final class SettingsSearchInputPreference extends Preference {
         search.setColorFilter(SettingsUi.textSecondary());
         search.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-                SettingsUi.dp(context, 26), SettingsUi.dp(context, 26));
+                SettingsUi.dp(context, 20), SettingsUi.dp(context, 20));
         searchParams.setMarginEnd(SettingsUi.dp(context, 12));
         row.addView(search, searchParams);
 
         editText = new EditText(context);
         editText.setTag("settings_search_input");
         editText.setSingleLine(true);
-        editText.setTextSize(SettingsUi.TEXT_TITLE);
+        SettingsFont.BODY.apply(editText, 16);
         editText.setHint(L10n.t(context, "Search settings"));
         // No content description on a search box. On an editable view it replaces what was
         // typed in the announcement, so "cats" came back as the label. The hint names it.
@@ -148,19 +142,19 @@ public final class SettingsSearchInputPreference extends Preference {
         clearButton = clear;
         row.addView(clear, new LinearLayout.LayoutParams(clearSize, clearSize));
         updateClearButton();
-        // The field's frame sits on the cards' 18 dp side line, as the entry it replaces did.
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
-        frame.setMarginStart(SettingsUi.dp(context, 18));
-        frame.setMarginEnd(SettingsUi.dp(context, 18));
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        frame.setMarginStart(side);
+        frame.setMarginEnd(side);
+        frame.topMargin = frame.bottomMargin = SettingsUi.dp(context, 4);
         root.addView(row, frame);
 
         resultCount = SettingsUi.resultCount(context, "settings_search_result_count");
-        resultCount.setAllCaps(true);
-        resultCount.setLetterSpacing(0.08f);
-        // The home page's group labels: 12sp, and inset 18dp to line up with the text inside the
-        // cards. This one sat on the card's edge, the only label on any page that did.
-        resultCount.setTextSize(SettingsUi.TEXT_CAPTION);
-        int inset = SettingsUi.dp(context, 18);
+        resultCount.setAllCaps(false);
+        resultCount.setLetterSpacing(0);
+        SettingsFont.LABEL.apply(resultCount, 13);
+        resultCount.setTextColor(SettingsUi.isDarkMode() ? 0xFF999999 : 0xFF6A6A6A);
+        int inset = SettingsUi.dp(context, SettingsHeader.SIDE_DP);
         resultCount.setPaddingRelative(inset, SettingsUi.dp(context, 16),
                 inset, SettingsUi.dp(context, 6));
         root.addView(resultCount, new LinearLayout.LayoutParams(-1, -2));

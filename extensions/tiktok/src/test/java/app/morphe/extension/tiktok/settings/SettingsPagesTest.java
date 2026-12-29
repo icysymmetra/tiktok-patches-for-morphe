@@ -57,8 +57,8 @@ public class SettingsPagesTest {
             "# Media and storage", "Playback", "Downloads",
             "# Look", "Feed screen", "Colors and language",
             "# App", "App", "Screen time", "Pause and diagnostics", "Backup and restore", "About Metra",
-            "[status card]", "Report a problem", "Export settings", "Import settings",
-            "If your account gets suspended", "Support"};
+            "Export settings", "Import settings", "Report a problem",
+            "If your account gets suspended", "Support", "[status card]"};
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
     public static class PageActivity extends Activity {
@@ -740,11 +740,16 @@ public class SettingsPagesTest {
                 UiCapture.save(page.getView(), name + ".png");
                 ListView list = page.getView().findViewById(android.R.id.list);
                 if ("PRIVACY".equals(SECTIONS[i])) {
+                    assertEquals(-1, positionOf(list, Settings.HIDE_ROOT.key));
+                    openTopic(page, "privacy_topic_access");
                     int root = positionOf(list, Settings.HIDE_ROOT.key);
                     assertTrue("the root privacy control is missing", root > 0);
                     list.setSelectionFromTop(Math.max(0, root - 2), 70);
                     Shadows.shadowOf(Looper.getMainLooper()).idle();
                     UiCapture.save(page.getView(), name + "-device.png");
+                    assertTrue(page.closeInlineSearch());
+                    Shadows.shadowOf(Looper.getMainLooper()).idle();
+                    assertTrue(positionOf(list, "privacy_topic_access") >= 0);
                 }
                 if ("SHARE".equals(SECTIONS[i])) {
                     for (int row = 0; row < list.getCount(); row++) {
@@ -2119,16 +2124,20 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     }
 
     private static void openFeedTopic(TikTokPreferenceFragment page, String id) {
+        openTopic(page, "feed_topic_" + id);
+    }
+
+    private static void openTopic(TikTokPreferenceFragment page, String id) {
         ListView list = page.getView().findViewById(android.R.id.list);
-        int position = positionOf(list, "feed_topic_" + id);
-        assertTrue("missing feed topic " + id, position >= 0);
+        int position = positionOf(list, id);
+        assertTrue("missing topic " + id, position >= 0);
         list.setSelectionFromTop(position, 0);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
                 position, list.getAdapter().getItemId(position)));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         TextView title = page.getView().findViewWithTag("hushfeed_page_title");
-        assertEquals(page.findPreference("feed_topic_" + id).getTitle(), title.getText());
+        assertEquals(page.findPreference(id).getTitle(), title.getText());
     }
 
     private static void scrollToMenu(TikTokPreferenceFragment page, String key) {

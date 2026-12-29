@@ -237,7 +237,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format	Hareketli çıkartma biçimi
 Save box for chat stickers	Sohbet çıkartmaları için kaydetme kutusu
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.	Sohbette birinin gönderdiği bir çıkartmaya dokununca Medyayı kaydet düğmesi olan bir kutu açılır. Sohbette TikTok'un kendi çıkartmalarından birini basılı tutunca menüsünde de Medyayı kaydet çıkar. İkisini de atlamak için bunu kapatın.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.	TikTok telefonundan hiçbir konum almaz. Bölge ayarları ülkeni ve saat dilimini değiştirir. Bu anahtar tam konumu durdurur.
+Blocks precise location. Change your country and time zone in Region.	TikTok telefonundan hiçbir konum almaz. Bölge ayarları ülkeni ve saat dilimini değiştirir. Bu anahtar tam konumu durdurur.
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.	TikTok seninkinin yerine boş bir kişi listesi görür. Arkadaşlarını bul ve Tanıyor olabileceğin kişiler artık kişilerini kullanamaz.
 TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.	TikTok, telefonundaki uygulamalar yerine boş bir uygulama listesi görür. Belirli bir uygulamayı kontrol etmek, örneğin TikTok'un dokunduğun bir uygulamayı açması, yine çalışır.
 App	Uygulama
@@ -266,7 +266,7 @@ Backup and restore	Yedekleme ve geri yükleme
 Black	Siyah
 Block clipboard reads	Pano okumalarını engelle
 Hide a VPN connection	VPN bağlantısını gizle
-Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.	Android artık TikTok'a VPN'in açık olduğunu söylemez ve VPN tüneli ağ listesinde görünmez. TikTok VPN'in IP adresini yine de görür. VPN kontrolü yapan bir özelliğe ihtiyacın varsa kapalı bırak.
+TikTok can still see your IP address. Features that check for a VPN may stop working.	Android artık TikTok'a VPN'in açık olduğunu söylemez ve VPN tüneli ağ listesinde görünmez. TikTok VPN'in IP adresini yine de görür. VPN kontrolü yapan bir özelliğe ihtiyacın varsa kapalı bırak.
 Block the advertising ID	Reklam kimliğini engelle
 TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.	TikTok boş bir reklam kimliği alır, Android'in seninkini sildikten sonra verdiği gibi. Uygulamalar bununla telefonunu tanıyamaz.
 Block contact list access	Kişi listesine erişimi engelle
@@ -437,7 +437,7 @@ Daily time budget	Günlük süre bütçesi
 Daily video budget	Günlük video bütçesi
 Dark	Koyu
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	Bir videonun kaç gün hatırlanacağı. Sıfır, yaş sınırını kaldırır. Geçmiş en fazla %1$s video tutar.
-Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.	Gün. Sıfır her yaştaki gönderiyi tutar. Gelecek tarihli gönderiler dahil, kullanılabilir bir zaman damgası olmayan gönderiler görünür kalır.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.	Gün. Sıfır her yaştaki gönderiyi tutar. Gelecek tarihli gönderiler dahil, kullanılabilir bir zaman damgası olmayan gönderiler görünür kalır.
 Default	Varsayılan
 Default playback speed	Varsayılan oynatma hızı
 Destination updated	Hedef güncellendi
@@ -1065,8 +1065,8 @@ Search settings	Ayarlarda ara
 Search share actions	Paylaşım eylemlerinde ara
 Search these comments	Bu yorumlarda ara
 Search within comments	Yorumların içinde ara
-Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	Saniye. Sıfır, her uzunluğu tutar. Akışın az önce gönderdiği her şey filtrelenecekse akış boş kalmasın diye sınırına en yakın video tutulur.
-Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	Saniye. Sıfır, her uzunluğu tutar. Fotoğraf gönderileri ve uzunluğu bilinmeyen videolar kalır. Akışın az önce gönderdiği her şey filtrelenecekse sınırına en yakın video tutulur.
+Enter 0 to turn this off. If no video qualifies, the closest match stays.	Saniye. Sıfır, her uzunluğu tutar. Akışın az önce gönderdiği her şey filtrelenecekse akış boş kalmasın diye sınırına en yakın video tutulur.
+Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.	Saniye. Sıfır, her uzunluğu tutar. Fotoğraf gönderileri ve uzunluğu bilinmeyen videolar kalır. Akışın az önce gönderdiği her şey filtrelenecekse sınırına en yakın video tutulur.
 Seek by	Sarma miktarı
 Seek back / forward	Geri / ileri sar
 Double tap seeks by	Çift dokunma sarma miktarı
@@ -1178,7 +1178,7 @@ Still here. Nothing is waiting.	Hâlâ burada. Bekleyen bir şey yok.
 Still reading the record. Tap again in a moment.	Kayıt hâlâ okunuyor. Birazdan yeniden dokun.
 Still saving the last one	Bir önceki hâlâ kaydediliyor
 The last one is still waiting to start	Bir önceki hâlâ başlamayı bekliyor
-Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.	TikTok'un kullanım raporları, reklam takibi ve çökme raporları göndermesini engeller. TikTok'un kendi tanılama araçları da sessizleşir. TikTok'un kendi isteklerini denetlemek için indirdiği ayarlar yine gelir.
+Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.	TikTok'un kullanım raporları, reklam takibi ve çökme raporları göndermesini engeller. TikTok'un kendi tanılama araçları da sessizleşir. TikTok'un kendi isteklerini denetlemek için indirdiği ayarlar yine gelir.
 Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.	TikTok'un ekranını her videonun kare hızına göre yavaşlatmasını engeller. 90 veya 120 Hz'lik bir telefonda bu istek tüm uygulamayı, kaydırma dahil, yavaşlatır.
 Keep the screen's brightness in the camera	Kamerada ekran parlaklığını koru
 Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.	TikTok'un video çekerken, düzenlerken veya paylaşırken ekranını parlatmasını engeller. Ön flaş ekranı yine beyaz yapar, ama senin kendi parlaklığında.
@@ -2149,7 +2149,7 @@ Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos
 Don't decode animated frames ahead	Hareketli kareleri önceden çözme
 Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.	Hareketli çıkartmalar ve GIF'ler her kareyi birkaç kare önceden değil, gösterildiğinde çözer, böylece biraz daha az bellek kullanırlar. Bundan sonra yüklenenlere uygulanır.
 Stop on-device AI profiling	Cihaz üstü yapay zeka profillemesini durdur
-Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	TikTok'un yerleşik yapay zeka motorunun başlamasını engeller, böylece motor TikTok'un kullanımın hakkında kaydettiği her şeyin bir kopyasını almaz. TikTok, motor hiç yokmuş gibi çalışır.
+Prevents the on-device AI engine from processing your activity.	TikTok'un yerleşik yapay zeka motorunun başlamasını engeller, böylece motor TikTok'un kullanımın hakkında kaydettiği her şeyin bir kopyasını almaz. TikTok, motor hiç yokmuş gibi çalışır.
 Allow voice comments	Sesli yorumlara izin ver
 Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	Henüz sahip olmayan hesaplarda TikTok'un sesli yorum kaydetme düğmesini gösterir. Paylaştıklarını başkaları da oynatabilir.
 Sign in without a passkey	Geçiş anahtarı olmadan giriş yap
@@ -2673,7 +2673,7 @@ Watch history cleared	İzleme geçmişi temizlendi
 Couldn't open that video. Try again.	Bu video açılamadı. Tekrar dene.
 Keep the next videos in full screen	Sonraki videoları tam ekranda tut
 Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.	Çoğu sayfada tam ekran yalnızca videonuzu açar, yani kaydıracak bir şey olmaz. Bu, sonraki videoları da getirir.
-Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.	Dokunana kadar kapalı. Bir sonraki açılışta TikTok verilerini bir kez siler ve ona yeni bir Android kimliği ile reklam kimliği verir, böylece tanımadığı bir telefon görür. Oturumunuz kapanır ve taslaklarınızı kaybedersiniz. Metra ayarları kalır.
+Resets TikTok on restart. Signs you out and deletes drafts.	Yeniden başlatıldığında TikTok sıfırlanır. Oturumun kapanır ve taslakların silinir.
 In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.	Kullanımda: TikTok burada oluşturduğunuz kimliği görür ve bu kimlik her açılışta aynı kalır. Başka bir tane oluşturmak için dokunun, bu TikTok verilerini yeniden siler.
 Couldn't finish wiping TikTok's data. Tap to try again.	TikTok verileri tamamen silinemedi. Yeniden denemek için dokunun.
 Use this phone's own IDs	Bu telefonun kendi kimliklerini kullan
@@ -3794,9 +3794,9 @@ Hide Popular LIVE on the search page	Arama sayfasında Popüler LIVE'ı gizle
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	TikTok'un arama sayfasında sen yazmadan önce çıkan, şu anda yayında olan hesapların Popüler LIVE listesini gizle. Arama geçmişin kalır.
 # context: Settings main page, the title of the notice card at the top about what using Metra means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
 About your TikTok account	TikTok hesabınız hakkında
-# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
-TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	TikTok'un koşulları bunun gibi değiştirilmiş uygulama sürümlerine izin vermez, ancak şu ana kadar kimse Metra kullandığı için hesabının yasaklandığını bildirmedi. Kırmızı ! işaretli anahtarlar, uygulamanın TikTok'un arkasındaki şirket olan ByteDance'e ilettiklerini değiştirir, bu yüzden şirket bunların açık olduğunu görebilir. Riske girmek istemiyorsanız bunları kapalı bırakın.
-# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+# context: First-run notice about the red warnings under settings visible to TikTok.
+TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.	TikTok koşulları değiştirilmiş uygulamaları yasaklar. Hesabınız için riski azaltmak adına kırmızı uyarı içeren ayarları kapalı bırakın.
+# context: Red warning under a setting visible to TikTok.
 TikTok can see this.	TikTok bunu görebilir.
 # context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
 Content	İçerik

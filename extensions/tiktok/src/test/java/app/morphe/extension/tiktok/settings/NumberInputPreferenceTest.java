@@ -2,6 +2,7 @@ package app.morphe.extension.tiktok.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotNull;
 
 import android.content.Context;
 import android.preference.PreferenceActivity;
@@ -90,9 +91,10 @@ public class NumberInputPreferenceTest {
             TextView title = (TextView) ((ViewGroup) dialog).getChildAt(0);
             assertEquals("Daily time budget", title.getText().toString());
             assertEquals(true, title.isAccessibilityHeading());
-            assertEquals("a long numeric summary cannot scroll out of the field's way",
-                    android.widget.ScrollView.class,
-                    ((ViewGroup) dialog).getChildAt(1).getClass());
+            assertNotNull("the title exposes the description on tap", title.getCompoundDrawablesRelative()[2]);
+            TextView range = (TextView) ((ViewGroup) dialog).getChildAt(1);
+            assertEquals("only the usable range belongs above the field", "0 to 10 minutes",
+                    range.getText().toString());
         }
     }
 

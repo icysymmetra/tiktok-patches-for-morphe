@@ -232,7 +232,7 @@ Couldn't recover a change. Restore a backup if needed.,无法恢复一项更改�
 An override changes the value TikTok reads from this gate. It doesn't change TikTok's saved copy or prove the named feature changed.,覆盖会更改 TikTok 从此门读取的值。它不会更改 TikTok 的已保存副本或证明指定功能已更改.
 And %1$s more saves,并且 %1$s 更多节省
 And one more save,还有一个保存
-"Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.",Android 停止告诉 TikTok VPN 已打开，并且 VPN 的隧道被排除在网络列表之外。 TikTok 仍然可以看到 VPN 的 IP 地址。如果你需要检查 VPN 的功能，请保留此选项.
+TikTok can still see your IP address. Features that check for a VPN may stop working.,Android 停止告诉 TikTok VPN 已打开，并且 VPN 的隧道被排除在网络列表之外。 TikTok 仍然可以看到 VPN 的 IP 地址。如果你需要检查 VPN 的功能，请保留此选项.
 Animated sticker format,动画贴纸格式
 Save box for chat stickers,聊天贴纸的保存框
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.,点按聊天中别人发来的贴纸会打开一个带有保存媒体的框。在聊天中长按 TikTok 自带的贴纸，它的菜单里也会出现保存媒体。关闭此项即可同时跳过两者.
@@ -500,7 +500,7 @@ Dark,黑暗
 Dark Favorites popup,深色收藏夹弹出窗口
 Dark LIVE panels in dark mode,深色模式下的深色 LIVE 面板
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.,记住视频的日子。零消除了年龄限制。历史最多保留 %1$s 个视频.
-"Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",天。零保留着每个年龄。没有可用时间戳的帖子（包括未来的帖子）保持可见.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.,天。零保留着每个年龄。没有可用时间戳的帖子（包括未来的帖子）保持可见.
 Default,默认
 Default playback speed,默认播放速度
 Deletes %1$s from TikTok's storage.,从 TikTok 的存储中删除 %1$s.
@@ -1586,8 +1586,8 @@ Search share actions,搜索分享操作
 Search these comments,搜索这些评论
 Search within comments,在评论中搜索
 Seconds per photo,每张照片秒数
-"Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.",秒。零保留每个长度。如果刚刚发送的所有内容都将被过滤掉，则最接近限制的视频将被保留，因此信息流不会为空.
-"Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.",秒。零保留每个长度。没有已知停留时间的照片帖子和视频。如果刚刚发送的所有内容都会被过滤掉，则最接近你的限制的视频将被保留.
+"Enter 0 to turn this off. If no video qualifies, the closest match stays.",秒。零保留每个长度。如果刚刚发送的所有内容都将被过滤掉，则最接近限制的视频将被保留，因此信息流不会为空.
+"Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.",秒。零保留每个长度。没有已知停留时间的照片帖子和视频。如果刚刚发送的所有内容都会被过滤掉，则最接近你的限制的视频将被保留.
 See-through bottom bar,透明底栏
 See-through status bar,透视状态栏
 Seek bar on video stories,在视频故事中搜索栏
@@ -1830,7 +1830,7 @@ Stop LIVE previews opening by themselves,停止LIVE预览自行打开
 "Stop TikTok loading upcoming videos ahead of time and setting up notifications. You won't get notifications, messages included, while this is on. Videos may take a moment longer to start.",停止 TikTok 提前加载即将播放的视频并设置通知。开启此功能后，你将不会收到通知（包括消息）。视频可能需要更长的时间才能开始.
 "Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos may take a moment longer to start.",停止 TikTok 提前加载即将播放的视频。它使用的数据较少，但视频可能需要更长的时间才能启动.
 Stop TikTok reading what you copied. Copying a link from TikTok still works.,停止 TikTok 阅读你复制的内容。从 TikTok 复制链接仍然有效.
-"Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.",停止 TikTok 的内置 AI 引擎启动，这样它就不会获得 TikTok 记录的有关你的使用的所有内容的副本。 TikTok 的工作方式就好像引擎不存在一样.
+Prevents the on-device AI engine from processing your activity.,停止 TikTok 的内置 AI 引擎启动，这样它就不会获得 TikTok 记录的有关你的使用的所有内容的副本。 TikTok 的工作方式就好像引擎不存在一样.
 Stop TikTok's speed tests,停止 TikTok 的速度测试
 Stop a long press on Like from opening TikTok's repost action.,停止长按“赞”以打开 TikTok 的转发操作.
 Stop a long press on Share from opening TikTok's quick share action.,停止长按“分享”以打开 TikTok 的快速分享操作.
@@ -1860,7 +1860,7 @@ Stopped waiting for the file app. Nothing was imported.,停止等待文件应用
 Stopping after this file,在此文件后停止
 Stops TikTok from reading your phone's motion and compass sensors. Apps can use them to recognize your phone.,阻止 TikTok 读取手机的运动和指南针传感器。应用程序可以使用它们来识别你的手机.
 "Stops TikTok from reporting the videos you watch, so they don't get added to Watch history in Activity center. Your views won't count and For You learns less. Likes, follows and searches are still seen.",阻止 TikTok 报告你观看的视频，这样它们就不会添加到活动中心的观看历史记录中。你的观点不会起作用，而 For You 学到的东西会更少。点赞、关注和搜索仍然可见.
-"Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.",阻止 TikTok 发送使用报告、广告跟踪和崩溃报告。 TikTok 自己的诊断工具也变得安静。 TikTok 为检查自身请求而下载的设置仍会照常送达.
+"Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.",阻止 TikTok 发送使用报告、广告跟踪和崩溃报告。 TikTok 自己的诊断工具也变得安静。 TikTok 为检查自身请求而下载的设置仍会照常送达.
 "Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.",阻止 TikTok 减慢屏幕速度以匹配每个视频的帧速率。在 90 或 120 Hz 手机上，该请求会使整个应用程序（包括滚动）运行速度变慢.
 Keep the screen's brightness in the camera,在相机中保持屏幕亮度
 "Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.",阻止 TikTok 在你拍摄、编辑或发布视频时调亮屏幕。前置闪光灯仍会让屏幕变白，但使用你自己的亮度.
@@ -2109,7 +2109,7 @@ TikTok didn't block %1$s. Try again in a moment.,TikTok 没有阻止 %1$s。稍�
 TikTok didn't unblock %1$s. Try again in a moment.,TikTok 未解锁 %1$s。稍后再试一次.
 TikTok forgets the LIVE quality you picked when it closes. This starts rooms at that quality again after a restart. A room whose stream doesn't have it opens at TikTok's choice.,TikTok 会忘记你在关闭时选择的 LIVE 质量。这会在重新启动后再次以该质量启动房间。没有该流的房间由 TikTok 选择打开.
 "TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.",TikTok 获得一个空白广告 ID，就像 Android 在删除广告 ID 后给出的那样。应用程序无法使用它来识别你的手机.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.,TikTok 无法从你的手机获取位置信息。“地区”设置会更改你的国家/地区和时区。这个开关会阻止获取精确位置.
+Blocks precise location. Change your country and time zone in Region.,TikTok 无法从你的手机获取位置信息。“地区”设置会更改你的国家/地区和时区。这个开关会阻止获取精确位置.
 "TikTok hasn't loaded this setting yet. Open the part of the app that uses it, then come back.",TikTok 尚未加载此设置。打开使用它的应用程序部分，然后返回.
 TikTok is locked,TikTok 已锁定
 TikTok can't lock without a phone screen lock,手机没有锁屏，TikTok 无法锁定
@@ -2609,7 +2609,7 @@ Watch history cleared,观看历史已清除
 Couldn't open that video. Try again.,无法打开该视频。请重试.
 Keep the next videos in full screen,全屏时保留后面的视频
 "Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.",在大多数页面上，全屏只打开当前视频，无处可滑。开启后会带上它后面的视频.
-"Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.","点按前不会生效. 在下次启动时清除一次 TikTok 的数据,并给它新的 Android ID 和广告 ID,让它看到一部没见过的手机. 你会退出登录并丢失草稿. Metra 的设置会保留."
+Resets TikTok on restart. Signs you out and deletes drafts.,重启时重置 TikTok。你的账号会退出登录，草稿也会被删除。
 "In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.","使用中: TikTok 看到的是你在这里创建的身份,每次启动都保持不变. 点按可再创建一个,这会再次清除 TikTok 的数据."
 Couldn't finish wiping TikTok's data. Tap to try again.,未能清除完 TikTok 的数据. 点按重试.
 Use this phone's own IDs,使用这部手机自己的 ID
@@ -3374,7 +3374,7 @@ Moves Animated text's colors along the view counts on profile grids.,让“动�
 Hide Popular LIVE on the search page,在搜索页面上隐藏热门 LIVE
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,在 TikTok 的搜索页面上键入内容之前，隐藏正在直播的账号组成的“热门 LIVE”列表。你的搜索历史记录会保留.
 About your TikTok account,关于你的 TikTok 账号
-"TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.",TikTok 的条款不允许使用像这样修改过的应用版本，但到目前为止，还没有人报告过账号因使用 Metra 而被封禁。标有红色 ! 的开关会改变应用告诉 ByteDance（TikTok 背后的公司）的内容，因此它能看出这些开关已打开。如果你想稳妥一些，请保持关闭.
+"TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.",TikTok 的条款禁止使用修改版应用。为降低账号风险，请勿开启带有红色警告的设置。
 TikTok can see this.,TikTok 能看到这一点.
 Content,内容
 Media and storage,媒体和存储

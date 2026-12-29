@@ -246,7 +246,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format	รูปแบบสติกเกอร์เคลื่อนไหว
 Save box for chat stickers	หน้าต่างบันทึกสำหรับสติกเกอร์แชท
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.	การแตะสติกเกอร์ที่คนอื่นส่งให้คุณในแชทจะเปิดหน้าต่างพร้อมตัวเลือกบันทึกสื่อ และการกดค้างที่สติกเกอร์ของ TikTok เองในแชทจะเพิ่มบันทึกสื่อลงในเมนูของสติกเกอร์นั้นด้วย ปิดการทำงานนี้เพื่อข้ามทั้งสองอย่าง
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.	TikTok จะไม่ได้รับตำแหน่งจากโทรศัพท์ของคุณ การตั้งค่าภูมิภาคจะเปลี่ยนประเทศและเขตเวลาของคุณ สวิตช์นี้จะหยุดการระบุตำแหน่งที่แน่นอน
+Blocks precise location. Change your country and time zone in Region.	TikTok จะไม่ได้รับตำแหน่งจากโทรศัพท์ของคุณ การตั้งค่าภูมิภาคจะเปลี่ยนประเทศและเขตเวลาของคุณ สวิตช์นี้จะหยุดการระบุตำแหน่งที่แน่นอน
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.	TikTok จะมองเห็นรายชื่อผู้ติดต่อที่ว่างเปล่าแทนรายชื่อของคุณ "ค้นหาเพื่อน" และ "คนที่คุณอาจรู้จัก" จะไม่สามารถใช้รายชื่อผู้ติดต่อของคุณได้อีกต่อไป
 TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.	TikTok จะมองเห็นรายการแอปที่ว่างเปล่าแทนแอปในโทรศัพท์ของคุณ การตรวจสอบแอปใดแอปหนึ่งโดยเฉพาะ เช่น เมื่อ TikTok เปิดแอปที่คุณแตะ จะยังคงทำงานได้
 App	แอป
@@ -273,7 +273,7 @@ Backup and restore	สำรองข้อมูลและกู้คืน
 Black	สีดำ
 Block clipboard reads	บล็อกการอ่านคลิปบอร์ด
 Hide a VPN connection	ซ่อนการเชื่อมต่อ VPN
-Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.	Android จะหยุดแจ้ง TikTok ว่ามีการเปิดใช้งาน VPN และทันเนลของ VPN จะไม่ถูกรวมในรายการเครือข่าย ทั้งนี้ TikTok ยังคงมองเห็นที่อยู่ IP ของ VPN ได้ ให้ปิดตัวเลือกนี้ไว้หากคุณต้องการใช้ฟีเจอร์ที่มีการตรวจสอบ VPN
+TikTok can still see your IP address. Features that check for a VPN may stop working.	Android จะหยุดแจ้ง TikTok ว่ามีการเปิดใช้งาน VPN และทันเนลของ VPN จะไม่ถูกรวมในรายการเครือข่าย ทั้งนี้ TikTok ยังคงมองเห็นที่อยู่ IP ของ VPN ได้ ให้ปิดตัวเลือกนี้ไว้หากคุณต้องการใช้ฟีเจอร์ที่มีการตรวจสอบ VPN
 Block the advertising ID	บล็อกรหัสโฆษณา
 TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.	TikTok จะได้รับรหัสโฆษณาที่ว่างเปล่า เหมือนกับที่ Android มอบให้หลังจากที่คุณลบรหัสของคุณ แอปต่างๆ จะไม่สามารถใช้รหัสนี้เพื่อระบุโทรศัพท์ของคุณได้
 Block contact list access	บล็อกการเข้าถึงรายชื่อผู้ติดต่อ
@@ -439,7 +439,7 @@ Daily time budget	ขีดจำกัดเวลารายวัน
 Daily video budget	ขีดจำกัดจำนวนวิดีโอรายวัน
 Dark	มืด
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	จำนวนวันที่ให้จำวิดีโอ ค่าศูนย์จะลบขีดจำกัดอายุออก ประวัติจะเก็บวิดีโอไว้ได้สูงสุด %1$s รายการ
-Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.	วัน ค่าศูนย์จะเก็บทุกช่วงอายุ โพสต์ที่ไม่มีการประทับเวลาที่ใช้งานได้ รวมถึงโพสต์ในอนาคต จะยังคงแสดงให้เห็น
+Enter 0 to turn this off. Posts with missing or future dates stay visible.	วัน ค่าศูนย์จะเก็บทุกช่วงอายุ โพสต์ที่ไม่มีการประทับเวลาที่ใช้งานได้ รวมถึงโพสต์ในอนาคต จะยังคงแสดงให้เห็น
 Default	ค่าเริ่มต้น
 Default playback speed	ความเร็วในการเล่นเริ่มต้น
 Device access	การเข้าถึงอุปกรณ์
@@ -1046,8 +1046,8 @@ Search within comments	ค้นหาในความคิดเห็น
 Search these comments	ค้นหาความคิดเห็นเหล่านี้
 Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.	ขอผลการค้นหาจาก TikTok ที่ไม่ได้ปรับให้เหมาะกับบัญชีของคุณ การดำเนินการนี้จะเปลี่ยนผลลัพธ์ ไม่ใช่ปุ่มค้นหาหรือคำแนะนำ
 Search by name or gate key	ค้นหาตามชื่อหรือคีย์เกต
-Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	วินาที ค่าศูนย์จะเก็บความยาวทุกระดับไว้ หากทุกอย่างที่ฟีดเพิ่งส่งมาถูกกรองออก วิดีโอที่มีความยาวใกล้เคียงกับขีดจำกัดของคุณมากที่สุดจะถูกเก็บไว้เพื่อไม่ให้ฟีดว่างเปล่า
-Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	วินาที ค่าศูนย์จะเก็บความยาวทุกระดับไว้ โพสต์รูปภาพและวิดีโอที่ไม่ทราบความยาวจะยังคงอยู่ หากทุกอย่างที่ฟีดเพิ่งส่งมาถูกกรองออก วิดีโอที่มีความยาวใกล้เคียงกับขีดจำกัดของคุณมากที่สุดจะถูกเก็บไว้
+Enter 0 to turn this off. If no video qualifies, the closest match stays.	วินาที ค่าศูนย์จะเก็บความยาวทุกระดับไว้ หากทุกอย่างที่ฟีดเพิ่งส่งมาถูกกรองออก วิดีโอที่มีความยาวใกล้เคียงกับขีดจำกัดของคุณมากที่สุดจะถูกเก็บไว้เพื่อไม่ให้ฟีดว่างเปล่า
+Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.	วินาที ค่าศูนย์จะเก็บความยาวทุกระดับไว้ โพสต์รูปภาพและวิดีโอที่ไม่ทราบความยาวจะยังคงอยู่ หากทุกอย่างที่ฟีดเพิ่งส่งมาถูกกรองออก วิดีโอที่มีความยาวใกล้เคียงกับขีดจำกัดของคุณมากที่สุดจะถูกเก็บไว้
 Seek by	ข้ามทีละ
 Seek back / forward	ข้ามถอยหลัง / ไปข้างหน้า
 Double tap seeks by	ข้ามทีละเมื่อแตะสองครั้ง
@@ -1156,7 +1156,7 @@ Still here. Nothing is waiting.	ยังอยู่ที่นี่ ไม�
 Still reading the record. Tap again in a moment.	กำลังอ่านบันทึกอยู่ โปรดแตะอีกครั้งในอีกสักครู่
 Still saving the last one	กำลังบันทึกรายการล่าสุด
 The last one is still waiting to start	รายการสุดท้ายยังคงรอเริ่มต้น
-Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.	หยุด TikTok ไม่ให้ส่งรายงานการใช้งาน การติดตามโฆษณา และรายงานข้อขัดข้อง เครื่องมือวินิจฉัยของ TikTok เองก็จะหยุดทำงานด้วยเช่นกัน การตั้งค่าที่ TikTok ดาวน์โหลดมาเพื่อตรวจสอบคำขอของตัวเองยังคงโหลดตามปกติ
+Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.	หยุด TikTok ไม่ให้ส่งรายงานการใช้งาน การติดตามโฆษณา และรายงานข้อขัดข้อง เครื่องมือวินิจฉัยของ TikTok เองก็จะหยุดทำงานด้วยเช่นกัน การตั้งค่าที่ TikTok ดาวน์โหลดมาเพื่อตรวจสอบคำขอของตัวเองยังคงโหลดตามปกติ
 Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.	หยุด TikTok ไม่ให้ปรับลดความเร็วหน้าจอลงเพื่อให้ตรงกับอัตราเฟรมของแต่ละวิดีโอ บนโทรศัพท์ 90 หรือ 120 Hz คำขอดังกล่าวทำให้ทั้งแอปทำงานช้าลง รวมถึงการเลื่อนหน้าจอด้วย
 Keep the screen's brightness in the camera	รักษาความสว่างหน้าจอไว้ในกล้อง
 Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.	หยุด TikTok ไม่ให้ปรับหน้าจอให้สว่างขึ้นขณะที่คุณถ่าย แก้ไข หรือโพสต์วิดีโอ แฟลชหน้าจะยังคงเปลี่ยนหน้าจอเป็นสีขาว แต่จะอยู่ในระดับความสว่างของคุณเอง
@@ -2152,7 +2152,7 @@ Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos
 Don't decode animated frames ahead	ไม่ถอดรหัสเฟรมภาพเคลื่อนไหวล่วงหน้า
 Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.	สติกเกอร์ภาพเคลื่อนไหวและ GIF จะถอดรหัสทีละเฟรมเมื่อแสดงผล แทนที่จะถอดรหัสล่วงหน้าสองสามเฟรม จึงใช้หน่วยความจำน้อยลงเล็กน้อย มีผลกับรายการถัดไปที่โหลด
 Stop on-device AI profiling	หยุดการสร้างโปรไฟล์ด้วย AI บนอุปกรณ์
-Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	หยุดการทำงานของเอนจิน AI ในตัวของ TikTok ไม่ให้เริ่มต้นขึ้น เพื่อไม่ให้ได้รับสำเนาบันทึกข้อมูลการใช้งานทั้งหมดของคุณ TikTok จะทำงานเสมือนว่าไม่มีเอนจินดังกล่าวอยู่
+Prevents the on-device AI engine from processing your activity.	หยุดการทำงานของเอนจิน AI ในตัวของ TikTok ไม่ให้เริ่มต้นขึ้น เพื่อไม่ให้ได้รับสำเนาบันทึกข้อมูลการใช้งานทั้งหมดของคุณ TikTok จะทำงานเสมือนว่าไม่มีเอนจินดังกล่าวอยู่
 Allow voice comments	อนุญาตความคิดเห็นด้วยเสียง
 Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	แสดงปุ่มของ TikTok สำหรับบันทึกความคิดเห็นด้วยเสียง สำหรับบัญชีที่ยังไม่มีปุ่มนี้ คนอื่นเล่นสิ่งที่คุณโพสต์ได้
 Sign in without a passkey	เข้าสู่ระบบโดยไม่ใช้พาสคีย์
@@ -2676,7 +2676,7 @@ Watch history cleared	ล้างประวัติการรับชม�
 Couldn't open that video. Try again.	ไม่สามารถเปิดวิดีโอนั้นได้ โปรดลองอีกครั้ง
 Keep the next videos in full screen	คงวิดีโอถัดไปในโหมดเต็มหน้าจอ
 Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.	ในหน้าส่วนใหญ่โหมดเต็มหน้าจอจะเปิดขึ้นมาเฉพาะวิดีโอของคุณ จึงไม่มีสิ่งใดให้ปัดไปดู การเปิดใช้ตัวเลือกนี้จะนำวิดีโอถัดไปตามมาด้วย
-Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.	ปิดอยู่จนกว่าคุณจะแตะ ล้างข้อมูลของ TikTok หนึ่งครั้งในการเริ่มต้นครั้งถัดไป และกำหนด Android ID รวมถึง ID โฆษณาใหม่ เพื่อให้ระบบเห็นว่าเป็นโทรศัพท์เครื่องใหม่ คุณจะถูกลงชื่อออกและฉบับร่างของคุณจะหายไป แต่การตั้งค่าของ Metra จะยังคงอยู่
+Resets TikTok on restart. Signs you out and deletes drafts.	รีเซ็ต TikTok เมื่อเปิดใหม่ คุณจะออกจากระบบและฉบับร่างจะถูกลบ
 In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.	กำลังใช้งาน: TikTok จะเห็นข้อมูลระบุตัวตนที่คุณสร้างไว้ที่นี่ และจะคงเดิมทุกครั้งที่เริ่มต้น แตะเพื่อสร้างข้อมูลใหม่ ซึ่งจะล้างข้อมูลของ TikTok อีกครั้ง
 Couldn't finish wiping TikTok's data. Tap to try again.	การล้างข้อมูลของ TikTok ไม่สำเร็จ แตะเพื่อลองอีกครั้ง
 Use this phone's own IDs	ใช้ ID จริงของโทรศัพท์เครื่องนี้
@@ -3797,9 +3797,9 @@ Hide Popular LIVE on the search page	ซ่อน LIVE ยอดนิยมใ�
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	ซ่อนรายการ LIVE ยอดนิยมของบัญชีที่กำลังไลฟ์อยู่ในหน้าค้นหาของ TikTok ก่อนที่คุณจะพิมพ์ ประวัติการค้นหาของคุณจะยังคงอยู่
 # context: Settings main page, the title of the notice card at the top about what using Metra means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
 About your TikTok account	เกี่ยวกับบัญชี TikTok ของคุณ
-# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
-TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	ข้อกำหนดของ TikTok ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลงแบบนี้ แต่จนถึงตอนนี้ยังไม่มีใครรายงานว่าบัญชีถูกแบนเพราะใช้ Metra สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ ByteDance บริษัทเจ้าของ TikTok ทราบ บริษัทจึงเห็นได้ว่าสวิตช์เปิดอยู่ ปิดไว้หากคุณอยากระวังไว้ก่อน
-# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+# context: First-run notice about the red warnings under settings visible to TikTok.
+TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.	ข้อกำหนดของ TikTok ห้ามใช้แอปที่ผ่านการดัดแปลง เพื่อลดความเสี่ยงต่อบัญชีของคุณ อย่าเปิดการตั้งค่าที่มีคำเตือนสีแดง
+# context: Red warning under a setting visible to TikTok.
 TikTok can see this.	TikTok มองเห็นสิ่งนี้ได้
 # context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
 Content	เนื้อหา

@@ -246,7 +246,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format	Formato sticker animati
 Save box for chat stickers	Finestra di salvataggio per gli sticker in chat
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.	Toccando uno sticker che qualcuno ti ha inviato in chat si apre una finestra con Salva i media. Se tieni premuto in chat uno degli sticker propri di TikTok, anche il suo menu mostra Salva i media. Disattiva questa opzione per saltare entrambi.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.	TikTok non riceve alcuna posizione dal tuo telefono. Le impostazioni Regione cambiano il tuo paese e il fuso orario. Questo interruttore blocca la posizione esatta.
+Blocks precise location. Change your country and time zone in Region.	TikTok non riceve alcuna posizione dal tuo telefono. Le impostazioni Regione cambiano il tuo paese e il fuso orario. Questo interruttore blocca la posizione esatta.
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.	TikTok vede una lista contatti vuota al posto della tua. Trova amici e Persone che potresti conoscere non possono più usare i tuoi contatti.
 TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.	TikTok vede un elenco di app vuoto invece delle app del tuo telefono. I controlli su una singola app, per esempio quando TikTok apre un'app che tocchi, funzionano ancora.
 App	App
@@ -273,7 +273,7 @@ Backup and restore	Backup e ripristino
 Black	Nero
 Block clipboard reads	Blocca le letture degli appunti
 Hide a VPN connection	Nascondi una connessione VPN
-Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.	Android smette di dire a TikTok che una VPN è attiva, e il tunnel della VPN non compare nell'elenco delle reti. TikTok vede comunque l'indirizzo IP della VPN. Lascialo disattivato se ti serve una funzione che controlla la presenza di una VPN.
+TikTok can still see your IP address. Features that check for a VPN may stop working.	Android smette di dire a TikTok che una VPN è attiva, e il tunnel della VPN non compare nell'elenco delle reti. TikTok vede comunque l'indirizzo IP della VPN. Lascialo disattivato se ti serve una funzione che controlla la presenza di una VPN.
 Block the advertising ID	Blocca l'ID pubblicitario
 TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.	TikTok riceve un ID pubblicitario vuoto, come quello che Android assegna dopo averlo eliminato. Le app non possono usarlo per riconoscere il tuo telefono.
 Block contact list access	Blocca l'accesso alla lista contatti
@@ -439,7 +439,7 @@ Daily time budget	Budget di tempo giornaliero
 Daily video budget	Budget di video giornaliero
 Dark	Scuro
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	Giorni per ricordare un video. Zero rimuove il limite di età. La cronologia conserva al massimo %1$s video.
-Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.	Giorni. Zero mantiene qualsiasi età. I post senza una data utilizzabile, compresi quelli futuri, restano visibili.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.	Giorni. Zero mantiene qualsiasi età. I post senza una data utilizzabile, compresi quelli futuri, restano visibili.
 Default	Predefinito
 Default playback speed	Velocità di riproduzione predefinita
 Device access	Accesso al dispositivo
@@ -1046,8 +1046,8 @@ Search within comments	Cerca nei commenti
 Search these comments	Cerca in questi commenti
 Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.	Chiede a TikTok risultati di ricerca non personalizzati per il tuo account. Questo cambia i risultati, non i pulsanti di ricerca o i suggerimenti.
 Search by name or gate key	Cerca per nome o chiave del gate
-Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.	Secondi. Zero mantiene ogni durata. Se tutto quello che il feed ha appena inviato verrebbe filtrato, viene mantenuto il video più vicino al tuo limite, così il feed non resta vuoto.
-Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.	Secondi. Zero mantiene ogni durata. I post di foto e i video senza una durata nota restano. Se tutto quello che il feed ha appena inviato verrebbe filtrato, viene mantenuto il video più vicino al tuo limite.
+Enter 0 to turn this off. If no video qualifies, the closest match stays.	Secondi. Zero mantiene ogni durata. Se tutto quello che il feed ha appena inviato verrebbe filtrato, viene mantenuto il video più vicino al tuo limite, così il feed non resta vuoto.
+Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.	Secondi. Zero mantiene ogni durata. I post di foto e i video senza una durata nota restano. Se tutto quello che il feed ha appena inviato verrebbe filtrato, viene mantenuto il video più vicino al tuo limite.
 Seek by	Intervallo di salto
 Seek back / forward	Indietro / avanti
 Double tap seeks by	Salto con doppio tocco
@@ -1156,7 +1156,7 @@ Still here. Nothing is waiting.	Ancora qui. Non c'è nulla in attesa.
 Still reading the record. Tap again in a moment.	Lettura della cronologia ancora in corso. Tocca di nuovo tra poco.
 Still saving the last one	L'ultimo è ancora in fase di salvataggio
 The last one is still waiting to start	L'ultimo è ancora in attesa di iniziare
-Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.	Impedisce a TikTok di inviare report di utilizzo, tracciamento pubblicitario e report di arresto anomalo. Anche gli strumenti diagnostici di TikTok restano muti. Le impostazioni che TikTok scarica per controllare le proprie richieste continuano ad arrivare.
+Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.	Impedisce a TikTok di inviare report di utilizzo, tracciamento pubblicitario e report di arresto anomalo. Anche gli strumenti diagnostici di TikTok restano muti. Le impostazioni che TikTok scarica per controllare le proprie richieste continuano ad arrivare.
 Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.	Impedisce a TikTok di rallentare lo schermo per adeguarlo al frame rate di ogni video. Su un telefono a 90 o 120 Hz, quella richiesta rallenta tutta l'app, scorrimento compreso.
 Keep the screen's brightness in the camera	Mantieni la luminosità dello schermo nella fotocamera
 Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.	Impedisce a TikTok di aumentare la luminosità dello schermo mentre giri, modifichi o pubblichi un video. Il flash frontale rende ancora bianco lo schermo, ma con la tua luminosità.
@@ -2149,7 +2149,7 @@ Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos
 Don't decode animated frames ahead	Non decodificare in anticipo i fotogrammi animati
 Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.	Sticker animati e GIF decodificano ogni fotogramma quando viene mostrato invece di alcuni in anticipo, così usano un po' meno memoria. Vale per i prossimi che vengono caricati.
 Stop on-device AI profiling	Ferma la profilazione IA sul dispositivo
-Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	Impedisce l'avvio del motore IA integrato di TikTok, così non riceve una copia di tutto ciò che TikTok registra sul tuo utilizzo. TikTok funziona come se il motore non ci fosse.
+Prevents the on-device AI engine from processing your activity.	Impedisce l'avvio del motore IA integrato di TikTok, così non riceve una copia di tutto ciò che TikTok registra sul tuo utilizzo. TikTok funziona come se il motore non ci fosse.
 Allow voice comments	Consenti i commenti vocali
 Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	Mostra il pulsante di TikTok per registrare un commento vocale sugli account che non lo hanno ancora. Gli altri possono riprodurre ciò che pubblichi.
 Sign in without a passkey	Accedi senza passkey
@@ -2673,7 +2673,7 @@ Watch history cleared	Cronologia visualizzazioni cancellata
 Couldn't open that video. Try again.	Impossibile aprire il video. Riprova.
 Keep the next videos in full screen	Mantieni i video successivi a schermo intero
 Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.	Nella maggior parte delle pagine, lo schermo intero apre solo il tuo video, quindi non c'è nulla da scorrere. Così arrivano anche i video successivi.
-Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.	Spento finché non lo tocchi. Cancella i dati di TikTok una volta, al prossimo avvio, e gli dà un nuovo ID Android e un nuovo ID pubblicitario, così vede un telefono che non conosce. Verrai disconnesso e perderai le bozze. Le impostazioni di Metra restano.
+Resets TikTok on restart. Signs you out and deletes drafts.	Ripristina TikTok al riavvio. Uscirai dal tuo account e perderai le bozze.
 In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.	In uso: TikTok vede l'identità che hai creato qui, e resta la stessa a ogni avvio. Tocca per crearne un'altra, cosa che cancella di nuovo i dati di TikTok.
 Couldn't finish wiping TikTok's data. Tap to try again.	Impossibile finire di cancellare i dati di TikTok. Tocca per riprovare.
 Use this phone's own IDs	Usa gli ID di questo telefono
@@ -3794,9 +3794,9 @@ Hide Popular LIVE on the search page	Nascondi LIVE popolari nella pagina di rice
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	Nascondi l'elenco LIVE popolari degli account in diretta ora nella pagina di ricerca di TikTok prima che tu digiti. La tua cronologia delle ricerche resta.
 # context: Settings main page, the title of the notice card at the top about what using Metra means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
 About your TikTok account	Il tuo account TikTok
-# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
-TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	I termini di TikTok non consentono versioni modificate della sua app come questa, ma finora nessuno ha segnalato un account bannato per aver usato Metra. Gli interruttori con un ! rosso cambiano ciò che l'app comunica a ByteDance, l'azienda dietro TikTok, quindi può vedere quando sono attivi. Lasciali disattivati se preferisci andare sul sicuro.
-# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+# context: First-run notice about the red warnings under settings visible to TikTok.
+TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.	I termini di TikTok vietano le app modificate. Per ridurre il rischio per il tuo account, lascia disattivate le impostazioni con un avviso in rosso.
+# context: Red warning under a setting visible to TikTok.
 TikTok can see this.	TikTok può vederlo.
 # context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
 Content	Contenuti

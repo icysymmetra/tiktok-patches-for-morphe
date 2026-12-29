@@ -210,7 +210,7 @@ public final class ScreenColors {
             // TikTok uses leading glyphs on the index, with text-only controls inside pages.
             boolean show = overview && preference.getIcon() != null;
             ((View) icon.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) paintIcon(icon, dp(row, 18), light ? 0xFF686868 : 0xFF787878);
+            if (show) paintIcon(icon, dp(row, 18), light ? 0xFFA8A8A8 : 0xFF787878);
         }
         paintSurface(row, preference, overview, first, last);
     }
@@ -303,15 +303,14 @@ public final class ScreenColors {
             row.setTag(TAG_SURFACE, look);
         }
         boolean toggle = preference instanceof TwoStatePreference;
-        int horizontal = overview || toggle || preference instanceof SettingsMenuPreference
-                ? SettingsHeader.SIDE_DP : CARD_SIDE_DP + 16;
+        int horizontal = SettingsHeader.SIDE_DP;
         int vertical = toggle ? 8 : 6;
         int top = first ? 10 : 0;
         int bottom = last ? 10 : 0;
         int end = opensSomething(preference) ? horizontal - 4 : horizontal;
         row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + top),
                 dp(row, end), dp(row, vertical + bottom));
-        row.setMinimumHeight(dp(row, (toggle ? 65 : 52) + top + bottom));
+        row.setMinimumHeight(dp(row, 52 + top + bottom));
     }
 
     /** Section labels sit just above the group and follow the start of its content. */

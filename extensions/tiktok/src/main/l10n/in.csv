@@ -229,7 +229,7 @@ An override changes the value TikTok reads from this gate. It doesn't change Tik
 Animated sticker format,Format stiker animasi
 Save box for chat stickers,Kotak simpan untuk stiker obrolan
 Tapping a sticker someone sent you in a chat opens a box with Save media. Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn this off to skip both.,Mengetuk stiker yang dikirim seseorang di obrolan membuka kotak dengan Simpan media. Menahan salah satu stiker bawaan TikTok di obrolan juga menambahkan Simpan media ke menunya. Matikan ini untuk melewati keduanya.
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.,TikTok tidak mendapat lokasi dari ponselmu. Pengaturan Wilayah mengubah negara dan zona waktumu. Sakelar ini menghentikan posisi yang tepat.
+Blocks precise location. Change your country and time zone in Region.,TikTok tidak mendapat lokasi dari ponselmu. Pengaturan Wilayah mengubah negara dan zona waktumu. Sakelar ini menghentikan posisi yang tepat.
 TikTok sees an empty contact list instead of yours. Find Friends and People you may know can no longer use your contacts.,"TikTok melihat daftar kontak kosong, bukan daftar kontakmu. Find Friends dan People you may know tidak bisa lagi memakai kontakmu."
 "TikTok sees an empty list of apps instead of the apps on your phone. Checks for one specific app, such as when TikTok opens an app you tap, still work.","TikTok melihat daftar aplikasi kosong, bukan aplikasi di ponselmu. Pengecekan satu aplikasi tertentu, misalnya saat TikTok membuka aplikasi yang kamu ketuk, tetap berfungsi."
 App,Aplikasi
@@ -256,7 +256,7 @@ Backup and restore,Cadangkan dan pulihkan
 Black,Hitam
 Block clipboard reads,Blokir pembacaan papan klip
 Hide a VPN connection,Sembunyikan koneksi VPN
-"Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.","Android tidak lagi memberi tahu TikTok bahwa VPN menyala, dan terowongan VPN tidak muncul di daftar jaringan. TikTok tetap bisa melihat alamat IP VPN. Biarkan mati jika kamu butuh fitur yang memeriksa VPN."
+TikTok can still see your IP address. Features that check for a VPN may stop working.,"Android tidak lagi memberi tahu TikTok bahwa VPN menyala, dan terowongan VPN tidak muncul di daftar jaringan. TikTok tetap bisa melihat alamat IP VPN. Biarkan mati jika kamu butuh fitur yang memeriksa VPN."
 Block the advertising ID,Blokir ID iklan
 "TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.","TikTok mendapat ID iklan kosong, seperti yang diberikan Android setelah kamu menghapusnya. Aplikasi tidak bisa memakainya untuk mengenali ponselmu."
 Block contact list access,Blokir akses ke daftar kontak
@@ -421,7 +421,7 @@ Daily time budget,Anggaran waktu harian
 Daily video budget,Anggaran video harian
 Dark,Gelap
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.,Jumlah hari sebuah video diingat. Nol menghapus batas usia. Riwayat menyimpan paling banyak %1$s video.
-"Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.","Hari. Nol menampilkan semua umur. Kiriman tanpa stempel waktu yang bisa dipakai, termasuk kiriman mendatang, tetap ditampilkan."
+Enter 0 to turn this off. Posts with missing or future dates stay visible.,"Hari. Nol menampilkan semua umur. Kiriman tanpa stempel waktu yang bisa dipakai, termasuk kiriman mendatang, tetap ditampilkan."
 Default,Bawaan
 Default playback speed,Kecepatan pemutaran bawaan
 Device access,Akses perangkat
@@ -1029,8 +1029,8 @@ Search within comments,Cari dalam komentar
 Search these comments,Cari di komentar ini
 "Ask TikTok for search results that aren't personalized to your account. This changes results, not search buttons or suggestions.","Minta hasil pencarian TikTok yang tidak dipersonalisasi untuk akunmu. Ini mengubah hasil, bukan tombol atau saran pencarian."
 Search by name or gate key,Cari berdasarkan nama atau kunci gate
-"Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.","Detik. Nol menyimpan semua durasi. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada agar feed tidak kosong."
-"Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.","Detik. Nol menyimpan semua durasi. Postingan foto dan video yang durasinya tidak diketahui tetap ada. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada."
+"Enter 0 to turn this off. If no video qualifies, the closest match stays.","Detik. Nol menyimpan semua durasi. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada agar feed tidak kosong."
+"Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.","Detik. Nol menyimpan semua durasi. Postingan foto dan video yang durasinya tidak diketahui tetap ada. Kalau semua yang baru dikirim feed akan tersaring habis, video yang paling dekat dengan batasmu tetap ada."
 Seek by,Jarak lompatan
 Seek back / forward,Mundur / maju
 Double tap seeks by,Jarak lompatan ketuk dua kali
@@ -1139,7 +1139,7 @@ Still here. Nothing is waiting.,Masih di sini. Tidak ada yang menunggu.
 Still reading the record. Tap again in a moment.,Catatannya masih dibaca. Ketuk lagi sebentar lagi.
 Still saving the last one,Yang sebelumnya masih disimpan
 The last one is still waiting to start,Yang sebelumnya masih menunggu untuk dimulai
-"Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.","Menghentikan TikTok mengirim laporan penggunaan, pelacakan iklan, dan laporan error. Alat diagnostik TikTok sendiri juga ikut diam. Pengaturan yang diunduh TikTok untuk memeriksa permintaannya sendiri tetap masuk."
+"Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.","Menghentikan TikTok mengirim laporan penggunaan, pelacakan iklan, dan laporan error. Alat diagnostik TikTok sendiri juga ikut diam. Pengaturan yang diunduh TikTok untuk memeriksa permintaannya sendiri tetap masuk."
 "Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.","Menghentikan TikTok memperlambat layarmu agar sesuai frame rate tiap video. Di ponsel 90 atau 120 Hz, permintaan itu membuat seluruh aplikasi, termasuk menggulir, berjalan lebih lambat."
 Keep the screen's brightness in the camera,Pertahankan kecerahan layar di kamera
 "Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.","Mencegah TikTok membuat layarmu lebih terang saat kamu merekam, mengedit, atau memposting video. Flash depan tetap membuat layar putih, tetapi dengan kecerahanmu sendiri."
@@ -2105,7 +2105,7 @@ Limit background traffic,Batasi lalu lintas latar belakang
 Don't decode animated frames ahead,Jangan dekode bingkai animasi lebih dulu
 "Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.","Stiker animasi dan GIF mendekode setiap bingkai saat ditampilkan, bukan beberapa sebelumnya, agar memakai sedikit lebih sedikit memori. Berlaku untuk yang dimuat berikutnya."
 Stop on-device AI profiling,Hentikan profiling AI di perangkat
-"Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.","Cegah mesin AI bawaan TikTok berjalan, sehingga mesin itu tidak mendapat salinan semua yang dicatat TikTok tentang penggunaanmu. TikTok berjalan seolah mesin itu tidak ada."
+Prevents the on-device AI engine from processing your activity.,"Cegah mesin AI bawaan TikTok berjalan, sehingga mesin itu tidak mendapat salinan semua yang dicatat TikTok tentang penggunaanmu. TikTok berjalan seolah mesin itu tidak ada."
 Allow voice comments,Izinkan komentar suara
 "Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.",Tampilkan tombol TikTok untuk merekam komentar suara di akun yang belum memilikinya. Orang lain bisa memutar yang kamu kirim.
 Sign in without a passkey,Masuk tanpa kunci sandi
@@ -2611,7 +2611,7 @@ Watch history cleared,Riwayat tontonan dihapus
 Couldn't open that video. Try again.,Video itu tidak bisa dibuka. Coba lagi.
 Keep the next videos in full screen,Simpan video berikutnya saat layar penuh
 "Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.","Di sebagian besar halaman, layar penuh hanya membuka video Anda, jadi tidak ada yang bisa digeser. Ini membawa serta video setelahnya."
-"Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.","Mati sampai Anda mengetuknya. Menghapus data TikTok sekali, saat mulai berikutnya, dan memberinya Android ID serta ID iklan baru, jadi TikTok melihat ponsel yang belum dikenalnya. Anda akan keluar dan kehilangan draf. Pengaturan Metra tetap ada."
+Resets TikTok on restart. Signs you out and deletes drafts.,Mereset TikTok saat dimulai ulang. Kamu akan keluar dari akun dan draf akan dihapus.
 "In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.","Sedang dipakai: TikTok melihat identitas yang Anda buat di sini, dan tetap sama setiap kali mulai. Ketuk untuk membuat yang lain, yang menghapus data TikTok lagi."
 Couldn't finish wiping TikTok's data. Tap to try again.,Tidak bisa menyelesaikan penghapusan data TikTok. Ketuk untuk mencoba lagi.
 Use this phone's own IDs,Pakai ID asli ponsel ini
@@ -3376,7 +3376,7 @@ Moves Animated text's colors along the view counts on profile grids.,Menggerakka
 Hide Popular LIVE on the search page,Sembunyikan LIVE Populer di halaman pencarian
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Sembunyikan daftar LIVE Populer berisi akun yang sedang siaran di halaman pencarian TikTok sebelum mengetik. Riwayat pencarian tetap ada.
 About your TikTok account,Tentang akun TikTok-mu
-"TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.","Ketentuan TikTok tidak mengizinkan versi aplikasinya yang diubah seperti ini, tapi sejauh ini belum ada yang melaporkan akun diblokir karena memakai Metra. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke ByteDance, perusahaan di balik TikTok, jadi mereka bisa melihat saat sakelar itu aktif. Biarkan mati kalau kamu ingin main aman."
+"TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.","Ketentuan TikTok melarang aplikasi yang dimodifikasi. Untuk mengurangi risiko bagi akunmu, biarkan pengaturan dengan peringatan merah tetap nonaktif."
 TikTok can see this.,TikTok bisa melihat ini.
 Content,Konten
 Media and storage,Media dan penyimpanan

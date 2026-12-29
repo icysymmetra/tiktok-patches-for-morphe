@@ -133,10 +133,10 @@ public class RangeValuePreference extends DialogPreference {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
+        RowMarks.info(title, TogglePreference.withRestartNote(context, baseSummary, setting));
         TextView helper = SettingsUi.text(
                 context,
-                TogglePreference.withRestartNote(context, baseSummary, setting) + "\n"
-                        + L10n.t(context, "Leave maximum empty to keep it unlimited."),
+                L10n.t(context, "Leave maximum empty to keep it unlimited."),
                 SettingsUi.TEXT_BODY_SMALL,
                 SettingsUi.textSecondary(),
                 Typeface.NORMAL

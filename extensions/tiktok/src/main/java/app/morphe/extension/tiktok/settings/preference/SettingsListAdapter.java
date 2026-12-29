@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
-import app.morphe.extension.tiktok.settings.Settings;
 
 /** Adds presentation to the platform adapter without changing preference binding or persistence. */
 @SuppressWarnings("deprecation")
@@ -62,6 +61,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         boolean startsCard(Object item);
     }
 
+    Map<Preference, String> dependencies = Collections.emptyMap();
     private Shown shown;
     private CardBreaks breaks;
     /** The platform position of each row shown, or null while every row is. */
@@ -238,13 +238,6 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         return width - list.getPaddingLeft() - list.getPaddingRight();
     }
 
-    private static boolean compactFilter(Preference preference) {
-        String key = preference.getKey();
-        return Settings.REMOVE_ADS.key.equals(key) || Settings.HIDE_PAID_PARTNERSHIP.key.equals(key)
-                || Settings.HIDE_PROMOTIONAL_MUSIC.key.equals(key) || Settings.HIDE_SHOP.key.equals(key)
-                || Settings.HIDE_LIVE.key.equals(key) || Settings.HIDE_AI_GENERATED.key.equals(key);
-    }
-
     // Right-align short values when the title and value can both fit without truncation.
     private static void bindValue(View row, Preference preference, String current, int width, ScreenColors colors) {
         TextView summary = row.findViewById(android.R.id.summary);
@@ -325,26 +318,21 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             bindValue(row, preference, ((NumberInputPreference) preference).currentLabel(), rowWidth(parent), colors);
         } else if (preference instanceof InputTextPreference) {
             bindValue(row, preference, ((InputTextPreference) preference).compactValue(), rowWidth(parent), colors);
+        } else if (preference instanceof ChoicePreference) {
+            CharSequence entry = ((ChoicePreference) preference).getEntry();
+            if (entry != null) bindValue(row, preference, entry.toString(), rowWidth(parent), colors);
         } else if (preference instanceof RangeValuePreference) {
             bindValue(row, preference, ((RangeValuePreference) preference).currentLabel(), rowWidth(parent), colors);
         }
         NewSettingDots.paint(row, preference, SettingsUi.accent());
-        // Keep dependency guidance, restart notices and risk warnings inline.
-        RowMarks.paint(row, preference, colors, false);
-        TextView label = row.findViewById(android.R.id.title);
-        if (label != null && preference instanceof TogglePreference) label.setContentDescription(null);
-        SettingsMenuPreference owner = menuOf(preference);
-        if (owner != null && owner.isHero() && "section_feed_filter".equals(owner.getKey())
-                && preference instanceof TogglePreference && preference.isEnabled()
-                && !((TogglePreference) preference).summaryIsStatus()
-                && !AbstractPreferenceFragment.restartPending.contains(preference.getKey())
-                && !RowMarks.marked(preference) && compactFilter(preference)) {
-            TextView summary = row.findViewById(android.R.id.summary);
-            if (summary != null) {
-                summary.setVisibility(View.GONE);
-                if (label != null) label.setContentDescription(preference.getTitle() + ". " + preference.getSummary());
-            }
+        String dependency = dependencies.get(preference);
+        TextView detail = row.findViewById(android.R.id.summary);
+        if (!preference.isEnabled() && dependency != null && detail != null) {
+            detail.setText(dependency.trim());
+            detail.setVisibility(View.VISIBLE);
         }
+        boolean pending = AbstractPreferenceFragment.restartPending.contains(preference.getKey());
+        RowMarks.paint(row, preference, colors, !pending, owner(preference) == SEARCH_OWNER);
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
         // Both lines start on the icon's side. Hush has no right-to-left translation, so an
         // Arabic or Hebrew phone shows English in a mirrored row, and English left to its own
@@ -368,7 +356,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                     AbstractPreferenceFragment.INITIALIZATION_RETRY_KEY.equals(key));
         }
         TextView summary = row.findViewById(android.R.id.summary);
-        if (summary != null && (preference instanceof ListPreference
+        if (summary != null && !(preference instanceof ChoicePreference) && (preference instanceof ListPreference
                 || preference instanceof DownloadPathPreference)) {
             summary.setTextColor(preference.isEnabled() ? SettingsUi.accent() : SettingsUi.textDisabled());
         }

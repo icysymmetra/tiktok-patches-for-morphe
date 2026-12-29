@@ -73,7 +73,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
     @Override
     public void addPreferences(Context context) {
         if (SettingsStatus.appLockEnabled) {
-            addPreference(new SectionHeadingPreference(context, "App lock"));
+            addPreference(new SectionHeadingPreference(context, "App lock").topic("lock"));
             addPreference(new TogglePreference(
                     context,
                     "Lock TikTok",
@@ -87,16 +87,14 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     new String[]{"Right away", "After 1 minute", "After 5 minutes", "After 15 minutes"},
                     new String[]{"0", "1", "5", "15"}));
         }
-        if (hasTracking()) {
-            addPreference(new SectionHeadingPreference(context, "Tracking"));
+        if (SettingsStatus.disableTelemetryEnabled || SettingsStatus.aiProfilingEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Tracking").topic("tracking"));
         }
         if (SettingsStatus.disableTelemetryEnabled) {
             addPreference(new TogglePreference(
                     context,
                     "Stop analytics and tracking",
-                    "Stops TikTok from sending usage reports, ad tracking and crash reports. "
-                            + "TikTok's own diagnostic tools go quiet too. The settings TikTok "
-                            + "downloads to check its own requests still come through.",
+                    "Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.",
                     Settings.DISABLE_ANALYTICS
             ));
         }
@@ -104,13 +102,12 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             addPreference(new TogglePreference(
                     context,
                     "Stop on-device AI profiling",
-                    "Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of "
-                            + "everything TikTok logs about your use. TikTok works as if the engine "
-                            + "weren't there.",
+                    "Prevents the on-device AI engine from processing your activity.",
                     Settings.STOP_AI_PROFILING
             ));
         }
         if (SettingsStatus.ghostModeEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Ghost mode").topic("ghost"));
             addPreference(new GhostModePreference(context));
             addPreference(new TogglePreference(
                     context,
@@ -183,6 +180,9 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             diagnostics.setTitle(L10n.t(context, "Ghost mode diagnostics"));
             addPreference(diagnostics);
         }
+        if (SettingsStatus.searchHistoryEnabled || SettingsStatus.watchHistoryEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Search and watch history").topic("history"));
+        }
         if (SettingsStatus.searchHistoryEnabled) {
             addPreference(new TogglePreference(
                     context,
@@ -205,7 +205,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
         }
 
         if (hasDeviceAccess()) {
-            addPreference(new SectionHeadingPreference(context, "Device access"));
+            addPreference(new SectionHeadingPreference(context, "Device access").topic("access"));
         }
         if (SettingsStatus.contactListBlockerEnabled) {
             addPreference(new TogglePreference(
@@ -230,8 +230,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             addPreference(new TogglePreference(
                     context,
                     "Block location",
-                    "TikTok gets no location from your phone. The Region settings change your "
-                            + "country and time zone. This switch stops the exact position.",
+                    "Blocks precise location. Change your country and time zone in Region.",
                     Settings.BLOCK_LOCATION
             ));
         }
@@ -245,9 +244,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             addPreference(new TogglePreference(
                     context,
                     "Hide a VPN connection",
-                    "Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out "
-                            + "of the network list. TikTok can still see the VPN's IP address. "
-                            + "Leave this off if you need a feature that checks for a VPN.",
+                    "TikTok can still see your IP address. Features that check for a VPN may stop working.",
                     Settings.HIDE_VPN
             ));
             addPreference(new TogglePreference(
@@ -263,8 +260,6 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     "Hide root status and details about root tools from TikTok.",
                     Settings.HIDE_ROOT
             ));
-            addPreference(new DeviceIdentityPreference(context));
-            if (DeviceIdentity.hasIdentity(context)) addPreference(DeviceIdentityPreference.ownIds(context));
         }
         if (SettingsStatus.resourceGovernorEnabled) {
             addPreference(new TogglePreference(
@@ -298,8 +293,13 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
             ));
         }
 
+        if (SettingsStatus.devicePrivacyGuardEnabled) {
+            addPreference(new DeviceIdentityPreference(context));
+            if (DeviceIdentity.hasIdentity(context)) addPreference(DeviceIdentityPreference.ownIds(context));
+        }
+
         if (hasLinks()) {
-            addPreference(new SectionHeadingPreference(context, "Links"));
+            addPreference(new SectionHeadingPreference(context, "Links").topic("links"));
         }
         if (SettingsStatus.sanitizeShareUrlsEnabled) {
             addPreference(new TogglePreference(
@@ -347,7 +347,7 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
         }
         if (SettingsStatus.accountCleanupEnabled) {
             // Actions, not switches: each tap counts down with Cancel, then runs (#332).
-            addPreference(new SectionHeadingPreference(context, "Clean up your account"));
+            addPreference(new SectionHeadingPreference(context, "Clean up your account").topic("cleanup"));
             // Which items the whole-list removals take, by date (#598).
             addPreference(new CleanupRangePreference(context));
             addPreference(new AccountCleanupPreference(context, Kind.REPOSTS));

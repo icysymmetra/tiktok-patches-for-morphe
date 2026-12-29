@@ -111,7 +111,7 @@ public class SettingsRedesignTest {
             assertEquals("Import settings", String.valueOf(home.findPreference("action_import_settings").getTitle()));
             assertTrue("the tools aren't in their order: report " + report + ", export " + export
                             + ", import " + restore + ", suspended " + suspended + ", support " + support,
-                    report < export && export < restore && restore < suspended && suspended < support);
+                    export < restore && restore < report && report < suspended && suspended < support);
         }
     }
 
@@ -123,7 +123,7 @@ public class SettingsRedesignTest {
             ListView list = list(home);
             int notice = positionOf(list, RISK_NOTICE);
             assertTrue("the risk notice isn't on the main page", notice >= 0);
-            assertTrue("the risk notice sits under the search", notice < positionOf(list, "action_search_settings"));
+            assertTrue("the notice precedes the first category", notice < positionOf(list, "section_privacy"));
             View card = rendered(list, notice);
             assertNotNull(findText(card, RISK_TITLE));
             View gotIt = card.findViewWithTag("hushfeed_risk_notice_got_it");
@@ -168,10 +168,8 @@ public class SettingsRedesignTest {
             assertTrue(shown.isShowing());
             assertEquals(RISK_TITLE, String.valueOf(Shadows.shadowOf(shown).getTitle()));
             String message = String.valueOf(Shadows.shadowOf(shown).getMessage());
-            assertTrue("not the notice's words: " + message,
-                    message.startsWith("TikTok's terms don't allow changed versions of its app like this one")
-                            && message.contains("so far nobody has reported an account banned for using Metra.")
-                            && message.endsWith("Leave those off if you'd rather play it safe."));
+            assertEquals("TikTok's terms prohibit modified apps. To reduce the risk to your account, "
+                    + "leave settings with a red warning off.", message);
             assertTrue("reading it again turned the notice back on", Settings.RISK_NOTICE_DISMISSED.get());
             assertNull(home.findPreference(RISK_NOTICE));
             shown.dismiss();
@@ -194,20 +192,20 @@ public class SettingsRedesignTest {
             Utils.setContext(activity);
             TikTokPreferenceFragment page = attach(activity, "PRIVACY");
             ListView list = list(page);
-            View marked = rendered(list, positionOf(list, Settings.STOP_WATCH_HISTORY.key));
+            int topic = positionOf(list, "privacy_topic_tracking");
+            assertTrue(list.performItemClick(rendered(list, topic), topic, list.getAdapter().getItemId(topic)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            View marked = rendered(list, positionOf(list, Settings.DISABLE_ANALYTICS.key));
             TextView summary = marked.findViewById(android.R.id.summary);
-            assertNotNull(summary);
             assertEquals(View.VISIBLE, summary.getVisibility());
-            assertTrue("Keep videos out of Watch history doesn't say TikTok sees it: " + summary.getText(),
-                    String.valueOf(summary.getText()).contains(RISK_LINE));
-            ImageView icon = marked.findViewById(android.R.id.icon);
-            assertNotNull("the marked switch has no mark", icon == null ? null : icon.getDrawable());
-            assertEquals(View.VISIBLE, icon.getVisibility());
-
-            View plain = rendered(list, positionOf(list, Settings.HIDE_VPN.key));
-            TextView plainSummary = plain.findViewById(android.R.id.summary);
-            assertFalse("Hide a VPN connection got the line TikTok-visible switches carry",
-                    plainSummary != null && String.valueOf(plainSummary.getText()).contains(RISK_LINE));
+            assertEquals("only the risk warning stays inline", RISK_LINE, summary.getText().toString());
+            TextView label = marked.findViewById(android.R.id.title);
+            assertNotNull("the explanation is available on tap", label.getCompoundDrawablesRelative()[2]);
+            View plain = rendered(list, positionOf(list, Settings.STOP_AI_PROFILING.key));
+            assertEquals("a description alone does not add a line", View.GONE,
+                    plain.findViewById(android.R.id.summary).getVisibility());
+            TextView plainTitle = plain.findViewById(android.R.id.title);
+            assertNotNull(plainTitle.getCompoundDrawablesRelative()[2]);
         }
     }
 

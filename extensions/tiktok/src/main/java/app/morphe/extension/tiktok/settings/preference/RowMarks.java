@@ -2,13 +2,12 @@
  * Copyright 2026 Hushfeed contributors
  * https://github.com/SysAdminDoc/hushfeed
  *
- * The red risk mark follows HushGram's MetaSees, and the "?" badge its DescriptionInfo
+ * The red risk mark follows HushGram's MetaSees, and the info icon its DescriptionInfo
  * (SysAdminDoc/HushGram), the shared settings look of the Hush packages.
  */
 package app.morphe.extension.tiktok.settings.preference;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -18,16 +17,23 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.preference.Preference;
 import android.preference.TwoStatePreference;
+import android.preference.DialogPreference;
+import android.preference.ListPreference;
+import android.preference.EditTextPreference;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
+import android.widget.PopupWindow;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Arrays;
@@ -44,13 +50,13 @@ import app.morphe.extension.tiktok.settings.Settings;
  * <p>The red "!" and red line go on the switches that change what the app tells TikTok's servers,
  * so TikTok can see the difference when they're on: on their page, in the list view and in search.
  *
- * <p>The "?" badge goes after a switch's title on a page, and the description waits behind it in a
- * help sheet, so a page reads as a list of switches. A screen reader keeps the description in the
+ * <p>The info icon goes after a switch's title on a page, and the description waits behind it in a
+ * tooltip, so a page reads as a list of switches. A screen reader keeps the description in the
  * row, where it's read with the title.
  */
 @SuppressWarnings("deprecation")
 final class RowMarks {
-    /** Tags the "?" badge a title wears, so a reused row can have it taken off. */
+    /** Tags the info icon a title wears, so a reused row can have it taken off. */
     static final String HELP_TAG = "hushfeed_help_badge";
 
     /** The switches TikTok can see, by setting key. */
@@ -100,7 +106,7 @@ final class RowMarks {
     }
 
     /** Paints the marks [preference] earns on its [row], and takes off those it doesn't. */
-    static void paint(View row, Preference preference, ScreenColors colors, boolean onPage) {
+    static void paint(View row, Preference preference, ScreenColors colors, boolean compact, boolean searchResult) {
         Context context = row.getContext();
         boolean marked = marked(preference);
         int red = preference.isEnabled() ? red(colors) : ScreenColors.half(red(colors));
@@ -116,20 +122,45 @@ final class RowMarks {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         CharSequence own = summary == null || summary.getVisibility() != View.VISIBLE ? null : summary.getText();
-        // A switch on a page, which takes taps, with a description to tell: behind its badge. A
-        // greyed one keeps its line in sight, since that's where it says what to turn on first,
-        // and so does one whose line is its state right now, like a Ghost mode problem.
-        boolean behind = onPage && preference instanceof TwoStatePreference && preference.isEnabled()
-                && !TextUtils.isEmpty(preference.getSummary()) && !saysItsState(preference)
-                && wanted(context);
-        badge(title, behind ? preference.getTitle() : null, behind ? preference.getSummary() : null, colors);
-        if (summary == null) return;
-        if (marked) {
-            summary.setText(behind ? withLine(null, red, context) : withLine(own, red, context));
-            summary.setVisibility(View.VISIBLE);
-        } else if (behind) {
-            summary.setVisibility(View.GONE);
+        CharSequence help = null;
+        // Keep the category in search, live state on dynamic controls and the reason a
+        // setting is unavailable. A screen reader gets the full description directly.
+        if (compact && preference.isEnabled() && wanted(context) && !saysItsState(preference)) {
+            if (searchResult && own != null) {
+                int split = own.toString().indexOf(" · ");
+                if (split >= 0) {
+                    help = own.subSequence(split + 3, own.length());
+                    own = own.subSequence(0, split);
+                }
+            } else if (preference instanceof SwitchListPreference && own != null) {
+                int split = own.toString().indexOf('\n');
+                if (split >= 0) {
+                    help = own.subSequence(0, split);
+                    own = own.subSequence(split + 1, own.length());
+                }
+            } else if (preference instanceof TwoStatePreference || hasPickerInstructions(preference)) {
+                help = own;
+                own = null;
+            } else if (preference instanceof ChoicePreference) {
+                CharSequence full = preference.getSummary();
+                int split = full == null ? -1 : full.toString().indexOf('\n');
+                if (split >= 0) help = full.subSequence(split + 1, full.length());
+            }
         }
+        info(title, help);
+        if (summary == null) return;
+        if (marked) own = withLine(own, red, context);
+        if (!TextUtils.isEmpty(own)) summary.setText(own);
+        summary.setVisibility(TextUtils.isEmpty(own) ? View.GONE : View.VISIBLE);
+    }
+
+    // Editable values, dates, tab choices and paths keep their current value.
+    private static boolean hasPickerInstructions(Preference preference) {
+        return (preference instanceof DialogPreference && !(preference instanceof ListPreference)
+                && !(preference instanceof EditTextPreference) && !(preference instanceof RangeValuePreference)
+                && !(preference instanceof DownloadPathPreference))
+                || preference instanceof LocalWatchHistoryPreference || preference instanceof CommentPickerPreference
+                || preference instanceof SavedVideoMemoryPreference || preference instanceof ShowActivityLogPreference;
     }
 
     private static boolean saysItsState(Preference preference) {
@@ -153,16 +184,21 @@ final class RowMarks {
     }
 
     /**
-     * Puts the "?" badge at the end of [title], beside a new row's dot when it has one, and opens
-     * [description] in a help sheet when it's tapped. A null description takes the badge off.
+     * Puts the info icon at the end of [title], beside a new row's dot when it has one, and opens
+     * [description] in a tooltip when it's tapped. A null description takes the badge off.
      */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader gets the description in the row instead.
-    private static void badge(TextView title, CharSequence name, CharSequence description, ScreenColors colors) {
+    @SuppressLint("ClickableViewAccessibility") // Screen readers get the description directly.
+    static void info(TextView title, CharSequence description) {
         if (title == null) return;
+        ScreenColors colors = ScreenColors.current();
+        if (!TextUtils.isEmpty(description) && !wanted(title.getContext())) {
+            title.setContentDescription(title.getText() + ". " + description);
+            description = null;
+        }
         Drawable[] drawables = title.getCompoundDrawablesRelative();
         Drawable end = drawables[2];
         Drawable dot = end instanceof Beside ? ((Beside) end).first : end instanceof Mark ? null : end;
-        if (description == null) {
+        if (TextUtils.isEmpty(description)) {
             if (end instanceof Beside || end instanceof Mark) {
                 title.setCompoundDrawablesRelative(drawables[0], drawables[1], dot, drawables[3]);
             }
@@ -170,15 +206,16 @@ final class RowMarks {
             return;
         }
         int size = Math.max(SettingsUi.dp(title.getContext(), 16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(Mark.blend(colors.heading, colors.card, 0.2f), colors.heading, size);
+        Mark mark = new Mark(colors.light ? 0xFF767676 : 0xFFABABAB, size);
         mark.setBounds(0, 0, size, size);
         int gap = SettingsUi.dp(title.getContext(), 6);
         title.setCompoundDrawablesRelative(drawables[0], drawables[1],
                 dot != null ? new Beside(dot, mark, gap) : mark, drawables[3]);
         if (dot == null) title.setCompoundDrawablePadding(gap);
+        CharSequence tip = description;
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
-            if (event.getActionMasked() == MotionEvent.ACTION_UP) show(view.getContext(), name, description);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) show((TextView) view, tip);
             return true;
         });
     }
@@ -194,15 +231,51 @@ final class RowMarks {
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
     }
 
-    /** The help sheet: the row's name over its description, and Close. */
-    static AlertDialog show(Context context, CharSequence name, CharSequence description) {
-        AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(name)
-                .setMessage(description)
-                .setPositiveButton(L10n.t(context, "Close"), null)
-                .show();
-        SettingsUi.styleStandardAlertDialog(dialog);
-        return dialog;
+    /** A focusable popup consumes the dismissing tap, even directly over a switch. */
+    private static void show(TextView anchor, CharSequence description) {
+        if (!anchor.isAttachedToWindow()) return;
+        Context context = anchor.getContext();
+        Rect screen = new Rect();
+        anchor.getWindowVisibleDisplayFrame(screen);
+        int gutter = SettingsUi.dp(context, 16);
+        int width = Math.min(SettingsUi.dp(context, 304), screen.width() - 2 * gutter);
+        if (width <= 0) return;
+        TextView text = new TextView(context);
+        SettingsFont.BODY.apply(text, 14);
+        text.setText(description);
+        text.setLineSpacing(0, 1.12f);
+        text.setTextColor(Color.WHITE);
+        int inset = SettingsUi.dp(context, 12);
+        text.setPadding(gutter, inset, gutter, inset);
+        ScrollView content = new ScrollView(context);
+        content.addView(text);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(0xFF38383B);
+        surface.setCornerRadius(SettingsUi.dp(context, 10));
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        int gap = SettingsUi.dp(context, 8);
+        int above = location[1] - screen.top - gap;
+        int below = screen.bottom - location[1] - anchor.getHeight() - gap;
+        int available = Math.max(above, below) - gutter;
+        if (available <= 0) return;
+        content.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST));
+        int height = content.getMeasuredHeight();
+        PopupWindow popup = new PopupWindow(content, width, height, true);
+        popup.setBackgroundDrawable(surface);
+        popup.setElevation(SettingsUi.dp(context, 5));
+        popup.setOutsideTouchable(true);
+        popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
+        text.setOnClickListener(v -> popup.dismiss());
+        int edge = location[0] + (anchor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                ? anchor.getPaddingLeft() : anchor.getWidth() - anchor.getPaddingRight());
+        int x = Math.max(screen.left + gutter, Math.min(edge - width / 2, screen.right - gutter - width));
+        int y = above >= height ? location[1] - gap - height : location[1] + anchor.getHeight() + gap;
+        int[] window = new int[2];
+        anchor.getLocationInWindow(window);
+        popup.showAtLocation(anchor, Gravity.TOP | Gravity.LEFT,
+                x + window[0] - location[0], y + window[1] - location[1]);
     }
 
     /** Two end marks side by side: a new row's dot, then the badge. */
@@ -245,26 +318,20 @@ final class RowMarks {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The "?" badge: a soft disc of the heading colour with the mark in it, as tall as the title's letters. */
+    /** The info icon: a ring in the heading colour with the mark in it, as tall as the title's letters. */
     static final class Mark extends Drawable {
-        static final String GLYPH = "?";
+        static final String GLYPH = "i";
         private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int fill, int color, int size) {
-            disc.setStyle(Paint.Style.FILL);
-            disc.setColor(fill);
+        Mark(int color, int size) {
+            disc.setStyle(Paint.Style.STROKE);
+            disc.setStrokeWidth(size * 0.08f);
+            disc.setColor(color);
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.66f);
+            letter.setTextSize(size * 0.65f);
             letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        }
-
-        static int blend(int over, int under, float amount) {
-            int r = Math.round(Color.red(over) * amount + Color.red(under) * (1 - amount));
-            int g = Math.round(Color.green(over) * amount + Color.green(under) * (1 - amount));
-            int b = Math.round(Color.blue(over) * amount + Color.blue(under) * (1 - amount));
-            return Color.rgb(r, g, b);
         }
 
         @Override
@@ -272,7 +339,7 @@ final class RowMarks {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) / 2f, disc);
+            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) * 0.44f, disc);
             Paint.FontMetrics metrics = letter.getFontMetrics();
             canvas.drawText(GLYPH, x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }

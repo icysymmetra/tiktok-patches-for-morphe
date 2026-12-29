@@ -219,28 +219,19 @@ public class NumberInputPreference extends EditTextPreference {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        if (getSummary() != null && getSummary().length() > 0) {
-            TextView summary = SettingsUi.text(
-                    context,
-                    getSummary().toString(),
-                    SettingsUi.TEXT_BODY_SMALL,
-                    SettingsUi.textSecondary(),
-                    android.graphics.Typeface.NORMAL
-            );
-            SettingsFont.BODY.apply(summary, 14);
-            summary.setLineSpacing(SettingsUi.dp(context, 2), 1f);
-            android.widget.ScrollView scroller = new android.widget.ScrollView(context);
-            scroller.setFillViewport(false);
-            scroller.addView(summary, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            ));
-            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            );
-            summaryParams.setMargins(0, SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 10));
-            dialogView.addView(scroller, summaryParams);
+        RowMarks.info(title, L10n.t(context, baseSummary));
+        String hint = showsRange() ? L10n.f(context, "%1$s to %2$s",
+                displayValue(minValue), withUnit(maxValue, displayValue(maxValue))) : "";
+        String extra = extraSummaryLine();
+        if (extra != null) hint = hint.isEmpty() ? extra : hint + "\n" + extra;
+        if (!hint.isEmpty()) {
+            TextView range = SettingsUi.text(context, hint, SettingsUi.TEXT_BODY_SMALL,
+                    SettingsUi.textSecondary(), android.graphics.Typeface.NORMAL);
+            SettingsFont.BODY.apply(range, 14);
+            range.setPadding(0, SettingsUi.dp(context, 8), 0, SettingsUi.dp(context, 12));
+            dialogView.addView(range);
         }
+        title.setPaddingRelative(0, 0, 0, hint.isEmpty() ? SettingsUi.dp(context, 12) : 0);
 
         EditText editText = getEditText();
         ViewGroup parent = (ViewGroup) editText.getParent();

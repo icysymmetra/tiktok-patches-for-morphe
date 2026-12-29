@@ -370,34 +370,8 @@ public class InputTextPreference extends EditTextPreference {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        // The dialog shows only the description, not the "Current:" line that the row carries.
-        // The editor below already shows the value, and repeating it above it would be two of
-        // the same thing on one surface.
-        if (baseSummary != null && !baseSummary.isEmpty()) {
-            TextView summary = SettingsUi.text(
-                    context,
-                    baseSummary,
-                    SettingsUi.TEXT_BODY_SMALL,
-                    SettingsUi.textSecondary(),
-                    android.graphics.Typeface.NORMAL
-            );
-            SettingsFont.BODY.apply(summary, 14);
-            summary.setLineSpacing(SettingsUi.dp(context, 2), 1f);
-            // The summary scrolls and gives way, the box does not. A long summary at twice the
-            // system text size used to take the whole dialog and squeeze the field it explains
-            // down to nothing, which is the one part nobody can do without.
-            android.widget.ScrollView scroller = new android.widget.ScrollView(context);
-            scroller.setFillViewport(false);
-            scroller.addView(summary, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            ));
-            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            );
-            summaryParams.setMargins(0, SettingsUi.dp(context, 14), 0, SettingsUi.dp(context, 10));
-            dialogView.addView(scroller, summaryParams);
-        }
+        RowMarks.info(title, baseSummary);
+        title.setPaddingRelative(0, 0, 0, SettingsUi.dp(context, 16));
 
         EditText editText = getEditText();
         ViewGroup parent = (ViewGroup) editText.getParent();

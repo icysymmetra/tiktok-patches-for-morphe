@@ -232,7 +232,7 @@ Amazon Appstore,Kho ứng dụng Amazon
 An override changes the value TikTok reads from this gate. It doesn't change TikTok's saved copy or prove the named feature changed.,Ghi đè làm thay đổi giá trị mà TikTok đọc từ cổng này. Nó không làm thay đổi bản sao đã lưu của TikTok hoặc chứng minh tính năng được đặt tên đã thay đổi.
 And %1$s more saves,Và thêm %1$s lượt lưu
 And one more save,Và thêm 1 lượt lưu
-"Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.",Android ngừng thông báo cho TikTok rằng VPN đang bật và đường hầm của VPN bị loại khỏi danh sách mạng. TikTok vẫn có thể thấy địa chỉ IP của VPN. Hãy tắt tùy chọn này nếu bạn cần tính năng kiểm tra VPN.
+TikTok can still see your IP address. Features that check for a VPN may stop working.,Android ngừng thông báo cho TikTok rằng VPN đang bật và đường hầm của VPN bị loại khỏi danh sách mạng. TikTok vẫn có thể thấy địa chỉ IP của VPN. Hãy tắt tùy chọn này nếu bạn cần tính năng kiểm tra VPN.
 Animated sticker format,Định dạng nhãn dán động
 "Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.","Nhãn dán động và GIF giải mã từng khung hình khi chúng hiển thị thay vì tải trước một vài khung, nhờ đó dùng ít bộ nhớ hơn một chút. Áp dụng cho các nội dung tải tiếp theo."
 App,Ứng dụng
@@ -516,7 +516,7 @@ Dark,Tối
 Dark Favorites popup,Cửa sổ bật lên Yêu mục thích dạng tối
 Dark LIVE panels in dark mode,Bảng LIVE tối trong chế độ tối
 Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.,Số ngày ghi nhớ video. Đặt bằng 0 sẽ gỡ bỏ giới hạn thời gian. Lịch sử lưu giữ tối đa %1$s video.
-"Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",Số ngày. Đặt bằng 0 sẽ giữ lại mọi thời điểm. Các bài đăng không có dấu thời gian hợp lệ (bao gồm cả bài đăng trong tương lai) vẫn hiển thị.
+Enter 0 to turn this off. Posts with missing or future dates stay visible.,Số ngày. Đặt bằng 0 sẽ giữ lại mọi thời điểm. Các bài đăng không có dấu thời gian hợp lệ (bao gồm cả bài đăng trong tương lai) vẫn hiển thị.
 Default,Mặc định
 Default playback speed,Tốc độ phát mặc định
 Delete recording files,Xóa tệp ghi hình
@@ -1770,8 +1770,8 @@ Search share actions,Tìm kiếm thao tác chia sẻ
 Search these comments,Tìm kiếm trong các bình luận này
 Search within comments,Tìm kiếm trong bình luận
 Seconds per photo,Số giây cho mỗi bức ảnh
-"Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.","Số giây. Đặt bằng 0 sẽ giữ lại mọi độ dài. Nếu tất cả video bảng tin vừa gửi đều bị lọc mất, video gần nhất với giới hạn của bạn sẽ được giữ lại để bảng tin không bị trống."
-"Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.","Số giây. Đặt bằng 0 sẽ giữ lại mọi độ dài. Các bài đăng ảnh và video không rõ độ dài vẫn sẽ được giữ lại. Nếu tất cả nội dung bảng tin vừa gửi đều bị lọc mất, video gần nhất với giới hạn của bạn sẽ được giữ lại."
+"Enter 0 to turn this off. If no video qualifies, the closest match stays.","Số giây. Đặt bằng 0 sẽ giữ lại mọi độ dài. Nếu tất cả video bảng tin vừa gửi đều bị lọc mất, video gần nhất với giới hạn của bạn sẽ được giữ lại để bảng tin không bị trống."
+"Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.","Số giây. Đặt bằng 0 sẽ giữ lại mọi độ dài. Các bài đăng ảnh và video không rõ độ dài vẫn sẽ được giữ lại. Nếu tất cả nội dung bảng tin vừa gửi đều bị lọc mất, video gần nhất với giới hạn của bạn sẽ được giữ lại."
 See-through bottom bar,Thanh dưới cùng trong suốt
 See-through status bar,Thanh trạng thái trong suốt
 Seek bar on sound previews,Thanh tìm kiếm trên bản xem trước âm thanh
@@ -2022,7 +2022,7 @@ Stop LIVE previews opening by themselves,Ngăn các bản xem trước LIVE tự
 "Stop TikTok loading upcoming videos ahead of time and setting up notifications. You won't get notifications, messages included, while this is on. Videos may take a moment longer to start.",Ngăn TikTok tải trước các video tiếp theo và thiết lập thông báo. Bạn sẽ không nhận được thông báo (bao gồm cả tin nhắn) khi bật tính năng này. Video có thể mất nhiều thời gian hơn một chút để bắt đầu phát.
 "Stop TikTok loading upcoming videos ahead of time. It uses less data, but videos may take a moment longer to start.",Ngăn TikTok tải trước các video tiếp theo. Tính năng này sử dụng ít dữ liệu hơn nhưng video có thể mất thêm một chút thời gian để bắt đầu phát.
 Stop TikTok reading what you copied. Copying a link from TikTok still works.,Ngăn TikTok đọc nội dung bạn đã sao chép. Thao tác sao chép liên kết từ TikTok vẫn hoạt động bình thường.
-"Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.","Ngăn trình AI tích hợp của TikTok khởi động, nhờ đó nó không lấy được bản sao dữ liệu nhật ký sử dụng của bạn. TikTok hoạt động như thể không có công cụ AI đó."
+Prevents the on-device AI engine from processing your activity.,"Ngăn trình AI tích hợp của TikTok khởi động, nhờ đó nó không lấy được bản sao dữ liệu nhật ký sử dụng của bạn. TikTok hoạt động như thể không có công cụ AI đó."
 Stop TikTok's speed tests,Ngăn các bài kiểm tra tốc độ mạng của TikTok
 Stop a long press on Like from opening TikTok's repost action.,Ngăn thao tác nhấn giữ nút Thích mở tính năng đăng lại của TikTok.
 Stop a long press on Share from opening TikTok's quick share action.,Ngăn thao tác nhấn giữ nút Chia sẻ mở tính năng chia sẻ nhanh của TikTok.
@@ -2052,7 +2052,7 @@ Stopped waiting for the file app. Nothing was imported.,Đã dừng chờ ứng 
 Stopping after this file,Đang dừng sau tệp này
 Stops TikTok from reading your phone's motion and compass sensors. Apps can use them to recognize your phone.,Ngăn TikTok đọc cảm biến chuyển động và la bàn của điện thoại. Các ứng dụng có thể dùng chúng để định danh thiết bị của bạn.
 "Stops TikTok from reporting the videos you watch, so they don't get added to Watch history in Activity center. Your views won't count and For You learns less. Likes, follows and searches are still seen.","Ngăn TikTok báo cáo các video bạn xem, nhờ đó chúng không bị ghi vào Lịch sử xem trong Trung tâm hoạt động. Lượt xem của bạn sẽ không được tính và mục Dành cho bạn sẽ học ít dữ liệu hơn. Lượt thích, theo dõi và tìm kiếm vẫn hoạt động."
-"Stops TikTok from sending usage reports, ad tracking and crash reports. TikTok's own diagnostic tools go quiet too. The settings TikTok downloads to check its own requests still come through.","Ngăn TikTok gửi báo cáo sử dụng, theo dõi quảng cáo và báo cáo sự cố. Các công cụ chẩn đoán riêng của TikTok cũng sẽ bị tắt. Các cài đặt mà TikTok tải về để kiểm tra yêu cầu của chính nó vẫn được tải."
+"Blocks usage, advertising and crash reports. TikTok can still download its diagnostic settings.","Ngăn TikTok gửi báo cáo sử dụng, theo dõi quảng cáo và báo cáo sự cố. Các công cụ chẩn đoán riêng của TikTok cũng sẽ bị tắt. Các cài đặt mà TikTok tải về để kiểm tra yêu cầu của chính nó vẫn được tải."
 "Stops TikTok from slowing your screen to match each video's frame rate. On a 90 or 120 Hz phone, that request makes the whole app, scrolling too, run slower.","Ngăn TikTok giảm tốc độ làm mới màn hình theo tốc độ khung hình của từng video. Trên điện thoại 90Hz hoặc 120Hz, yêu cầu đó làm cho toàn bộ ứng dụng (kể cả cuộn) bị chậm đi."
 "Stops TikTok from turning your screen brighter while you film, edit or post a video. The front flash still turns the screen white, but at your own brightness.","Ngăn TikTok tự động tăng độ sáng màn hình khi bạn quay, chỉnh sửa hoặc đăng video. Đèn flash trước vẫn làm trắng màn hình nhưng giữ theo độ sáng bạn cài đặt."
 "Stops the bedtime wind-down, the breathing exercise and the daily limit screen TikTok puts over the feed. Works only on accounts TikTok knows belong to adults. Teen accounts, and ones a parent links with Family Pairing, keep them. With Leave when TikTok says time is up on, the daily limit screen still shows so that switch can work.","Tắt màn hình thư giãn trước khi ngủ, bài tập hít thở và giới hạn hàng ngày mà TikTok hiển thị trên bảng tin. Chỉ hoạt động trên các tài khoản TikTok xác định là của người lớn. Tài khoản thanh thiếu niên và tài khoản liên kết Gia đình vẫn giữ nguyên. Nếu bật Thoát ra khi TikTok thông báo hết giờ, màn hình giới hạn vẫn hiển thị để công tắc hoạt động."
@@ -2284,7 +2284,7 @@ TikTok didn't block %1$s. Try again in a moment.,TikTok chưa chặn %1$s. Thử
 TikTok didn't unblock %1$s. Try again in a moment.,TikTok chưa bỏ chặn %1$s. Thử lại sau giây lát.
 TikTok forgets the LIVE quality you picked when it closes. This starts rooms at that quality again after a restart. A room whose stream doesn't have it opens at TikTok's choice.,TikTok sẽ quên chất lượng LIVE bạn đã chọn khi đóng ứng dụng. Tùy chọn này sẽ tự động mở các phòng LIVE ở chất lượng đó sau khi khởi động lại. Phòng không hỗ trợ mức chất lượng đó sẽ mở theo lựa chọn của TikTok.
 "TikTok gets a blank advertising ID, like the one Android gives after you delete yours. Apps can't use it to recognize your phone.","TikTok nhận một ID quảng cáo trống, giống như ID mà Android cung cấp sau khi bạn xóa ID của mình. Các ứng dụng không thể dùng nó để nhận diện điện thoại của bạn."
-TikTok gets no location from your phone. The Region settings change your country and time zone. This switch stops the exact position.,TikTok không lấy vị trí từ điện thoại của bạn. Cài đặt Khu vực sẽ thay đổi quốc gia và múi giờ. Công tắc này sẽ ngăn việc lấy vị trí chính xác.
+Blocks precise location. Change your country and time zone in Region.,TikTok không lấy vị trí từ điện thoại của bạn. Cài đặt Khu vực sẽ thay đổi quốc gia và múi giờ. Công tắc này sẽ ngăn việc lấy vị trí chính xác.
 "TikTok hasn't loaded this setting yet. Open the part of the app that uses it, then come back.",TikTok chưa tải cài đặt này. Hãy mở phần ứng dụng có sử dụng cài đặt đó rồi quay lại.
 TikTok is locked,TikTok đã bị khóa
 "TikTok isn't ready yet. Open your Inbox, then try again.",TikTok chưa sẵn sàng. Vui lòng mở Hộp thư đến rồi thử lại.
@@ -2609,7 +2609,7 @@ Watch history cleared,Đã xóa lịch sử xem
 Couldn't open that video. Try again.,Không mở được video này. Hãy thử lại.
 Keep the next videos in full screen,Giữ các video tiếp theo ở chế độ toàn màn hình
 "Full screen opens with just your video on most pages, so there's nothing to swipe to. This brings the videos after it along.","Ở hầu hết các trang, chế độ toàn màn hình chỉ mở video của bạn nên không có gì để vuốt tiếp. Tùy chọn này mang theo các video sau đó."
-"Off until you tap it. Wipes TikTok's data once, on the next start, and gives it a new Android ID and advertising ID, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. Metra's settings stay.","Tắt cho đến khi bạn nhấn. Xóa dữ liệu TikTok một lần ở lần khởi động tiếp theo và cấp Android ID cùng ID quảng cáo mới, để TikTok thấy một điện thoại nó chưa gặp. Bạn sẽ bị đăng xuất và mất bản nháp. Cài đặt Metra vẫn còn."
+Resets TikTok on restart. Signs you out and deletes drafts.,Đặt lại TikTok khi khởi động lại. Bạn sẽ bị đăng xuất và mất bản nháp.
 "In use: TikTok sees the identity you made here, and it stays the same on every start. Tap to make another one, which wipes TikTok's data again.","Đang dùng: TikTok thấy danh tính bạn tạo ở đây, và nó giữ nguyên ở mỗi lần khởi động. Nhấn để tạo cái khác, việc này lại xóa dữ liệu TikTok."
 Couldn't finish wiping TikTok's data. Tap to try again.,Không thể xóa xong dữ liệu TikTok. Nhấn để thử lại.
 Use this phone's own IDs,Dùng ID của chính điện thoại này
@@ -3374,7 +3374,7 @@ Moves Animated text's colors along the view counts on profile grids.,Làm màu c
 Hide Popular LIVE on the search page,Ẩn LIVE phổ biến trên trang tìm kiếm
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Ẩn danh sách LIVE phổ biến gồm các tài khoản đang phát trực tiếp trên trang tìm kiếm của TikTok trước khi bạn nhập. Lịch sử tìm kiếm của bạn được giữ lại.
 About your TikTok account,Về tài khoản TikTok của bạn
-"TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Metra. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.","Điều khoản của TikTok không cho phép các phiên bản ứng dụng đã bị thay đổi như bản này, nhưng đến nay chưa ai báo tài khoản bị cấm vì dùng Metra. Các công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng gửi cho ByteDance, công ty đứng sau TikTok, nên họ có thể thấy khi chúng đang bật. Hãy để chúng tắt nếu bạn muốn an toàn."
+"TikTok's terms prohibit modified apps. To reduce the risk to your account, leave settings with a red warning off.","Điều khoản của TikTok cấm dùng ứng dụng đã sửa đổi. Để giảm rủi ro cho tài khoản, hãy để các cài đặt có cảnh báo màu đỏ ở trạng thái tắt."
 TikTok can see this.,TikTok có thể thấy điều này.
 Content,Nội dung
 Media and storage,Phương tiện và bộ nhớ

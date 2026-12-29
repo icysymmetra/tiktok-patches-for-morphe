@@ -201,10 +201,10 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
 
     private void addLimits(Context context) {
         addPreference(new SectionHeadingPreference(context, "Video length and age").topic("length"));
-        addPreference(new NumberInputPreference(context, "Minimum video length", "Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.", Settings.MIN_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
-        addPreference(new NumberInputPreference(context, "Maximum video length", "Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.", Settings.MAX_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
+        addPreference(new NumberInputPreference(context, "Minimum video length", "Enter 0 to turn this off. Photos and videos with unknown lengths stay. If nothing qualifies, the closest match stays.", Settings.MIN_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
+        addPreference(new NumberInputPreference(context, "Maximum video length", "Enter 0 to turn this off. If no video qualifies, the closest match stays.", Settings.MAX_VIDEO_SECONDS, "%1$s second", "%1$s seconds").zeroMeansOff());
         addPreference(new NumberInputPreference(context, "Maximum post age",
-                "Days. Zero keeps every age. Posts without a usable timestamp, including future posts, stay visible.",
+                "Enter 0 to turn this off. Posts with missing or future dates stay visible.",
                 Settings.MAX_PUBLICATION_AGE_DAYS, "%1$s day", "%1$s days").zeroMeansOff());
         addPreference(new SectionHeadingPreference(context, "Views and engagement").topic("engagement"));
         addPreference(new NumberInputPreference(context, "Maximum views per like", "Hide videos with a lot of views and few likes. Lower numbers are stricter, zero turns the rule off, and one video is kept back if everything the feed just sent would go.", Settings.MAX_VIEWS_PER_LIKE, "%1$s view per like", "%1$s views per like").zeroMeansOff());
