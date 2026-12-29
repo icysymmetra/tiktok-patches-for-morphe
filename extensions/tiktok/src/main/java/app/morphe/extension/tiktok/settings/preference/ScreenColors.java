@@ -304,7 +304,9 @@ public final class ScreenColors {
         }
         boolean toggle = preference instanceof TwoStatePreference;
         int horizontal = SettingsHeader.SIDE_DP;
-        int vertical = toggle ? 8 : 6;
+        // A disabled control can carry a one-line prerequisite. Keep it inside
+        // the same 52 dp row as the enabled switch or value at default text size.
+        int vertical = !preference.isEnabled() ? 4 : toggle ? 8 : 6;
         int top = first ? 10 : 0;
         int bottom = last ? 10 : 0;
         int end = opensSomething(preference) ? horizontal - 4 : horizontal;

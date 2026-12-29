@@ -159,9 +159,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
                 || item instanceof SettingsSearchEntryPreference
                 || item instanceof SettingsHeader
                 || item instanceof RiskNoticePreference
-                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero()
-                // The restart bar is a button on the 18 dp line, not a row of the page.
-                || item instanceof RestartPendingPreference;
+                || item instanceof SettingsMenuPreference && ((SettingsMenuPreference) item).isHero();
     }
 
     /**
@@ -256,8 +254,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             frame.addView(value, 0, new android.widget.LinearLayout.LayoutParams(-2, -2));
         }
         value.setVisibility(View.GONE);
-        if (current == null || !preference.isEnabled()
-                || AbstractPreferenceFragment.restartPending.contains(preference.getKey())) return;
+        if (current == null || !preference.isEnabled()) return;
         int available = width - row.getPaddingLeft() - row.getPaddingRight() - SettingsUi.dp(row.getContext(), 52);
         if (title.getPaint().measureText(title.getText().toString()) + value.getPaint().measureText(current) > available) {
             summary.setText(current);
@@ -331,8 +328,8 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             detail.setText(dependency.trim());
             detail.setVisibility(View.VISIBLE);
         }
-        boolean pending = AbstractPreferenceFragment.restartPending.contains(preference.getKey());
-        RowMarks.paint(row, preference, colors, !pending, owner(preference) == SEARCH_OWNER);
+        // Pending changes use the toolbar and tooltip. The switch track stays put.
+        RowMarks.paint(row, preference, colors, true, owner(preference) == SEARCH_OWNER);
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
         // Both lines start on the icon's side. Hush has no right-to-left translation, so an
         // Arabic or Hebrew phone shows English in a mirrored row, and English left to its own

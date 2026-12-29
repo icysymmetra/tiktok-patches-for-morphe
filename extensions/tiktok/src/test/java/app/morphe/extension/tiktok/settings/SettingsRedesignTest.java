@@ -304,7 +304,7 @@ public class SettingsRedesignTest {
         }
     }
 
-    @Test public void aPendingRestartIsAGreenTapToApplyButton() throws Exception {
+    @Test public void aPendingRestartFitsInTheExistingToolbar() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -313,21 +313,12 @@ public class SettingsRedesignTest {
             ((TwoStatePreference) page.findPreference(Settings.FOLDABLE_SPLIT_VIEW.key)).setChecked(true);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             ListView list = list(page);
-            int position = positionOf(list, "hushfeed_restart_pending");
-            assertTrue("a restart-gated switch owes no restart", position >= 0);
-            TextView button = rendered(list, position).findViewWithTag("hushfeed_restart_pending_row");
-            assertNotNull(button);
-            assertEquals("Tap to apply changes", String.valueOf(button.getText()));
-            Drawable background = button.getBackground();
-            assertTrue("the button has no ripple", background instanceof RippleDrawable);
-            Drawable surface = ((RippleDrawable) background).getDrawable(0);
-            assertTrue(surface instanceof GradientDrawable);
-            assertEquals("the button isn't green", 0xFF2E7D32,
-                    ((GradientDrawable) surface).getColor().getDefaultColor());
-            Drawable[] ends = button.getCompoundDrawablesRelative();
-            assertNotNull("the button has no restart glyph", ends[0]);
-            assertNotNull("the button has no chevron", ends[2]);
-            assertTrue(String.valueOf(button.getContentDescription()).startsWith("Tap to apply changes"));
+            assertEquals(-1, positionOf(list, "hushfeed_restart_pending"));
+            ImageView button = page.getView().findViewWithTag("hushfeed_restart_pending_row");
+            assertNotNull(button.getDrawable());
+            assertEquals(View.VISIBLE, button.getVisibility());
+            assertTrue(button.isClickable());
+            assertTrue(button.getContentDescription().toString().startsWith("Restart now"));
         } finally {
             Settings.FOLDABLE_SPLIT_VIEW.resetToDefault();
         }

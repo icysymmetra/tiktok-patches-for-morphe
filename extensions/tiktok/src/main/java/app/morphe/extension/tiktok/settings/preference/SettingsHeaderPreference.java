@@ -149,7 +149,7 @@ public final class SettingsHeaderPreference extends Preference {
         }
         heading.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         SettingsUi.markHeading(heading);
-        if (!compact) ShimmerTitle.wear(heading);
+        if (!compact) SettingsFont.TITLE.apply(heading, 17);
         boolean stacked = !compact && context.getResources().getConfiguration().fontScale >= 1.3f;
         if (!stacked) {
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);

@@ -102,8 +102,6 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
     private static final String PAGE_SECTION = "section:";
     // Volatile: a file read or write's worker looks it up to report in the page open now.
     private static volatile TikTokPreferenceFragment activeFragment;
-    /** Pinned to the top of this page while a restart is owed; off the page otherwise. */
-    private RestartPendingPreference restartPending;
     /** Rows on this page whose sentence was swapped for "Restart pending.", to swap back. */
     private final java.util.Set<Preference> pendingSummaries =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -685,8 +683,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         // settings screen is being built and a context is at hand.
         savedMessage = L10n.t(context, "Saved. Restart TikTok to apply this.");
         AbstractPreferenceFragment.setRestartFeedbackPresenter((feedbackContext, ignored) ->
-                SettingsActionBanner.showRestart(feedbackContext,
-                        RestartPendingPreference.label(feedbackContext)));
+                SettingsActionBanner.showPendingChange(feedbackContext));
         app.morphe.extension.shared.settings.preference.LogBufferManager.clearedMessage =
                 L10n.t(context, "Diagnostic data cleared. Tap again to put it back.");
         app.morphe.extension.shared.settings.preference.LogBufferManager.nothingToClearMessage =
@@ -773,7 +770,6 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 : arguments != null && arguments.getBoolean(ARG_SEARCH, false)) {
             createSearchMenu(context, preferenceScreen);
         }
-        restartPending = new RestartPendingPreference(context);
         refreshRestartPending();
         barHeader = masterHeader;
         pinBar();
@@ -947,21 +943,13 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
     private void refreshRestartPending() {
         PreferenceScreen screen = getPreferenceScreen();
         Context context = getActivity();
-        if (screen == null || restartPending == null || context == null) return;
-        boolean owed = !restartPendingKeys().isEmpty();
-        boolean shown = screen.findPreference(RestartPendingPreference.KEY) != null;
-        // Only touched while something is owed or shown. removePreference notifies the
-        // hierarchy whether or not the row was there, which rebuilt every page's list once
-        // more at open and moved twenty captures by a switch frame. While owed, the row is
-        // taken out and put back so the list rebinds the count.
-        if (shown) screen.removePreference(restartPending);
-        if (owed) screen.addPreference(restartPending);
+        if (screen == null || context == null) return;
+        java.util.List<String> owedKeys = restartPendingKeys();
+        updateRestartAction();
+        if (owedKeys.isEmpty()) SettingsActionBanner.dismissPendingChange();
 
         String generic = L10n.t(context, TogglePreference.RESTART_SENTENCE);
-        // The sentence it replaces ends in a full stop and sits inside prose ("... Restart
-        // pending. If the old layout is still there, unfold again."), so this keeps one.
         String pending = L10n.t(context, "Restart pending") + ".";
-        java.util.List<String> owedKeys = restartPendingKeys();
         for (Preference row : allRows(screen)) {
             if (!owedKeys.contains(row.getKey())) continue;
             CharSequence summary = row == null ? null : row.getSummary();
@@ -1049,7 +1037,31 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 SettingsUi.focusRing(context, SettingsUi.RADIUS_CONTROL)));
         int target = SettingsUi.dp(context, 48);
         toolbar.addView(search, new android.widget.LinearLayout.LayoutParams(target, target));
+        // The action shares Search's space on detail pages. As an overlay it never
+        // remeasures the title or pushes a changed switch down the screen.
+        View restart = RestartPendingPreference.button(context,
+                v -> RestartPendingPreference.restart(v.getContext()));
+        barSlot.addView(restart, new android.widget.FrameLayout.LayoutParams(target, target,
+                android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL));
         showTitle();
+    }
+
+    private void updateRestartAction() {
+        if (barSlot == null) return;
+        View restart = barSlot.findViewWithTag(RestartPendingPreference.ROW_TAG);
+        if (restart == null) return;
+        boolean owed = !AbstractPreferenceFragment.restartPending.isEmpty();
+        restart.setVisibility(owed ? View.VISIBLE : View.INVISIBLE);
+        if (!owed) return;
+        RestartPendingPreference.refresh(restart);
+        boolean besideSearch = searchScreen == null && openPage == null;
+        android.widget.FrameLayout.LayoutParams params =
+                (android.widget.FrameLayout.LayoutParams) restart.getLayoutParams();
+        int end = SettingsUi.dp(restart.getContext(), besideSearch ? 52 : 4);
+        if (params.getMarginEnd() != end) {
+            params.setMarginEnd(end);
+            restart.setLayoutParams(params);
+        }
     }
 
     /** The pinned title follows the active search, topic or category. */
@@ -1064,6 +1076,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         else if (topic != null) title = topic.getTitle();
         else if (openPage != null) title = sectionMenus.get(openPage).getTitle();
         barHeader.showTitle(title, headerNameShown());
+        updateRestartAction();
     }
 
     /**
@@ -2220,12 +2233,11 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
 
     /** Search lives in the toolbar. The field itself stays in the list while editing. */
     private boolean shownOnPage(Object item) {
-        if (searchScreen != null) return item == searchInput || item == restartPending || searchRows.contains(item);
+        if (searchScreen != null) return item == searchInput || searchRows.contains(item);
         if (item == searchEntry) return false;
         Section page = openPage;
         if (page == null) return true;
         SettingsMenuPreference menu = sectionMenus.get(page);
-        if (item == restartPending) return true;
         if (item == menu) return false;
         if (hasTopics(page)) {
             if (currentTopic != null) return currentTopic.equals(topicOwners.get(item));

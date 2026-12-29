@@ -176,7 +176,7 @@ public final class FeatureGateLabFragment extends Fragment {
     private TextView filterButton;
     private Switch master;
     /** The settings pages' restart row, shown here while a Lab change waits on a restart. */
-    private TextView restartRow;
+    private android.widget.ImageView restartRow;
     private ListView list;
     private LinearLayout selectionBar;
     private TextView selectionCount;
@@ -280,9 +280,10 @@ public final class FeatureGateLabFragment extends Fragment {
         // left nothing to press. This lands back on the Lab after the restart.
         restartRow = RestartPendingPreference.button(context, view ->
                 RestartPendingPreference.restartTo(view.getContext(), TikTokPreferenceFragment.PAGE_LAB));
-        LinearLayout.LayoutParams restartParams = FeatureGateLabUi.matchWrap();
-        restartParams.bottomMargin = FeatureGateLabUi.dp(context, 8);
-        controls.addView(restartRow, restartParams);
+        LinearLayout toolbar = header.findViewWithTag("hushfeed_toolbar");
+        int target = FeatureGateLabUi.dp(context, 48);
+        toolbar.addView(restartRow, toolbar.getChildCount() - 1,
+                new LinearLayout.LayoutParams(target, target));
         refreshRestartRow();
 
         master = new Switch(context);
@@ -1079,7 +1080,7 @@ public final class FeatureGateLabFragment extends Fragment {
     private void refreshRestartRow() {
         if (restartRow == null) return;
         boolean owed = FeatureGateLabSession.restartNeeded();
-        restartRow.setVisibility(owed ? View.VISIBLE : View.GONE);
+        restartRow.setVisibility(owed ? View.VISIBLE : View.INVISIBLE);
         if (owed) RestartPendingPreference.refresh(restartRow);
     }
 

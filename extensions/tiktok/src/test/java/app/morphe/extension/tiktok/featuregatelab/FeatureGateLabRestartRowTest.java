@@ -91,18 +91,17 @@ public class FeatureGateLabRestartRowTest {
             FeatureGateLabFragment lab = attach(owner.get());
             settle();
             assertEquals("a restart is offered before anything changed",
-                    View.GONE, row(lab).getVisibility());
+                    View.INVISIBLE, row(lab).getVisibility());
 
             assertTrue(lab.runLabChangeForTests(() -> {
                 FeatureGateLabUndo.forceBoolean(List.of(entry("gate")), true);
                 return "";
             }));
             settle();
-            TextView row = row(lab);
+            View row = row(lab);
             assertTrue(FeatureGateLabSession.restartNeeded());
             assertEquals("the forced gate offers no restart", View.VISIBLE, row.getVisibility());
-            // The same green button the settings pages show, with what's owed for a screen reader.
-            assertEquals("Tap to apply changes", row.getText().toString());
+            assertTrue(row instanceof android.widget.ImageView);
             assertTrue(String.valueOf(row.getContentDescription())
                     .endsWith("Restart TikTok to apply this change"));
 
@@ -127,7 +126,7 @@ public class FeatureGateLabRestartRowTest {
             assertFalse("the preset wrote nothing", FeatureGateLabStore.rules().isEmpty());
             assertFalse(FeatureGateLabStore.masterEnabled());
             assertFalse("rules TikTok never read owe a restart", FeatureGateLabSession.restartNeeded());
-            assertEquals(View.GONE, row(lab).getVisibility());
+            assertEquals(View.INVISIBLE, row(lab).getVisibility());
 
             // Turning overrides on hands those rules to TikTok, which does owe one.
             assertTrue(lab.runLabChangeForTests(() -> {
@@ -153,7 +152,7 @@ public class FeatureGateLabRestartRowTest {
             assertTrue("the settings screen didn't open on the Lab: " + open,
                     open instanceof FeatureGateLabFragment);
             assertEquals(1, activity.getFragmentManager().getBackStackEntryCount());
-            assertEquals(View.GONE, row((FeatureGateLabFragment) open).getVisibility());
+            assertEquals(View.INVISIBLE, row((FeatureGateLabFragment) open).getVisibility());
 
             activity.onBackPressed();
             settle();
@@ -164,10 +163,10 @@ public class FeatureGateLabRestartRowTest {
         }
     }
 
-    private static TextView row(FeatureGateLabFragment lab) {
+    private static View row(FeatureGateLabFragment lab) {
         View row = lab.getView().findViewWithTag(RestartPendingPreference.ROW_TAG);
         assertNotNull("the Lab has no restart row", row);
-        return (TextView) row;
+        return row;
     }
 
     /** The shipped 48.1.3 entries the hashtag preset writes, as FeatureGateCommentAndPublishPresetsTest reads them. */

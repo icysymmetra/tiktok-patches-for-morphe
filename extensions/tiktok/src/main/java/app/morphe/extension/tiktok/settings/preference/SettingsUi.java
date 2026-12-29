@@ -382,7 +382,7 @@ public final class SettingsUi {
             title.setMaxLines(Integer.MAX_VALUE);
             title.setEllipsize(null);
             markHeading(title);
-            ShimmerTitle.wear(title);
+            SettingsFont.DISPLAY.apply(title, 28);
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
@@ -1022,8 +1022,12 @@ public final class SettingsUi {
         textView.setText(value);
         textView.setIncludeFontPadding(true);
         textView.setTextColor(enabledTextColors(color));
-        textView.setTextSize(sizeSp);
-        textView.setTypeface(textView.getTypeface(), style);
+        if (style == Typeface.NORMAL || style == Typeface.BOLD) {
+            (style == Typeface.BOLD ? SettingsFont.TITLE : SettingsFont.BODY).apply(textView, Math.round(sizeSp));
+        } else {
+            textView.setTextSize(sizeSp);
+            textView.setTypeface(textView.getTypeface(), style);
+        }
         return textView;
     }
 
@@ -1035,13 +1039,10 @@ public final class SettingsUi {
         return title;
     }
 
-    /**
-     * Marks a title in a hand-built dialog as a heading for accessibility services, and puts it
-     * in the moving cyan and red every Hushfeed title wears.
-     */
+    /** Hand-built dialogs and native choice sheets share a static title. */
     public static void markDialogHeading(TextView title) {
-        markHeading(title);
-        ShimmerTitle.wear(title);
+        styleEditorTitle(title);
+        title.setTextColor(textPrimary());
     }
 
     /**
@@ -1299,11 +1300,14 @@ public final class SettingsUi {
         Window window = dialog.getWindow();
         int corner = dp(context, 16);
         GradientDrawable sheet = new GradientDrawable();
-        sheet.setColor(ScreenColors.current().dialog);
+        sheet.setColor(ScreenColors.current().card);
         sheet.setCornerRadii(new float[]{corner, corner, corner, corner, 0, 0, 0, 0});
         window.setBackgroundDrawable(sheet);
-        window.setGravity(Gravity.BOTTOM);
-        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int maxWidth = dp(context, 560);
+        int width = context.getResources().getDisplayMetrics().widthPixels;
+        window.setLayout(width > maxWidth ? maxWidth : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         window.setDimAmount(0.5f);
         resizeForKeyboard(window);
         if (dialog instanceof AlertDialog) {
@@ -1314,25 +1318,10 @@ public final class SettingsUi {
                 int inset = dp(context, 18);
                 actions.setPaddingRelative(inset, dp(context, 8), inset, dp(context, 16));
             }
-            sheetButton(alert.getButton(DialogInterface.BUTTON_NEGATIVE), false);
-            sheetButton(alert.getButton(DialogInterface.BUTTON_POSITIVE), true);
-            sheetButton(alert.getButton(DialogInterface.BUTTON_NEUTRAL), false);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_NEGATIVE), false);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_POSITIVE), true);
+            styleActionButton(alert.getButton(DialogInterface.BUTTON_NEUTRAL), false);
         }
-    }
-
-    private static void sheetButton(Button button, boolean primary) {
-        if (button == null) return;
-        styleActionButton(button, primary);
-        Context context = button.getContext();
-        SettingsFont.LABEL.apply(button, 16);
-        button.setTextColor(enabledTextColors(primary ? Color.WHITE : textPrimary()));
-        GradientDrawable surface = new GradientDrawable();
-        surface.setCornerRadius(dp(context, 8));
-        surface.setColor(primary ? ACCENT : isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
-        RippleDrawable ripple = new RippleDrawable(ScreenColors.interactionRipple(textPrimary()), surface, null);
-        int inset = dp(context, 4);
-        ripple.setLayerInset(0, inset, 0, inset, 0);
-        button.setBackground(ripple);
     }
 
     static void styleEditorTitle(TextView title) {
@@ -1343,47 +1332,22 @@ public final class SettingsUi {
 
     static void styleEditorField(EditText field) {
         styleEditText(field);
-        field.setBackgroundTintList(null);
-        GradientDrawable fill = new GradientDrawable();
-        fill.setCornerRadius(dp(field.getContext(), 8));
-        fill.setColor(isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
-        field.setBackground(fill);
-        SettingsFont.BODY.apply(field, 16);
     }
 
     public static void styleFramedDialog(Dialog dialog) {
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(dialogPanel(dialog.getContext()));
-            // Glass sheets and menus (#549) turns the panel to glass of the same color.
-            app.morphe.extension.tiktok.feed.GlassSheets.ownDialog(window, liftedSurface());
-            constrainDialogWindow(dialog, window);
-            resizeForKeyboard(window);
-        }
-
+        styleEditorSheet(dialog);
         if (dialog instanceof AlertDialog) {
-            AlertDialog alertDialog = (AlertDialog) dialog;
-            View content = alertDialog.findViewById(android.R.id.content);
-            if (content != null) {
-                content.setBackgroundColor(Color.TRANSPARENT);
-            }
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_POSITIVE), true);
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEGATIVE), false);
-            styleActionButton(alertDialog.getButton(DialogInterface.BUTTON_NEUTRAL), false);
+            View content = dialog.findViewById(android.R.id.content);
+            if (content != null) content.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
-    /**
-     * A dialog's panel: the lifted surface inside a hairline, on the settings cards' radius. It
-     * stays a step up from the black page, so the panel's fields, buttons and choice cards,
-     * which are drawn in the page's own colour, read as controls set into it.
-     */
+    /** Surface for callers that supply their own floating dialog content. */
     static GradientDrawable dialogPanel(Context context) {
-        ScreenColors colors = ScreenColors.current();
         GradientDrawable panel = new GradientDrawable();
-        panel.setColor(liftedSurface());
+        panel.setColor(ScreenColors.current().card);
         panel.setCornerRadius(dp(context, RADIUS_SETTINGS_CARD));
-        panel.setStroke(Math.max(1, dp(context, 1)), colors.outline);
+
         return panel;
     }
 
@@ -1522,10 +1486,8 @@ public final class SettingsUi {
                 DialogChoices.swap(list,
                         new DialogChoices(list.getAdapter(), ScreenColors.current(), radio));
             }
-            // Each row is its own card now, and the divider is the gap between two of them:
-            // clear, so two picked rows of a checklist don't run together into one block.
             list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-            list.setDividerHeight(dp(dialog.getContext(), 4));
+            list.setDividerHeight(0);
             list.post(() -> {
                 styleDialogText(list, radio);
                 list.postDelayed(() -> styleDialogText(list, radio), 50);
@@ -1551,11 +1513,7 @@ public final class SettingsUi {
         styleActionButton(dialog.getButton(DialogInterface.BUTTON_NEUTRAL), false);
     }
 
-    /**
-     * Puts a shown AlertDialog's own title in the moving cyan and red. The title takes this
-     * theme's text colour first, so the gradient is picked for the surface the frame painted
-     * rather than for TikTok's dialog theme.
-     */
+    /** Style the title provided by the platform dialog theme. */
     public static void wearDialogTitle(Dialog dialog) {
         Window window = dialog.getWindow();
         if (window == null) return;
@@ -1565,14 +1523,16 @@ public final class SettingsUi {
         TextView text = (TextView) title;
         // The platform title is one line cut short with an ellipsis, so a long German title
         // lost its end. It wraps instead, at the size the settings page's header steps down to.
-        text.setTextSize(TEXT_HEADLINE);
-        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        ViewGroup.LayoutParams titleParams = text.getLayoutParams();
+        if (titleParams != null) {
+            titleParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            text.setLayoutParams(titleParams);
+        }
+        text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         text.setSingleLine(false);
         text.setMaxLines(Integer.MAX_VALUE);
         text.setEllipsize(null);
-        if (ShimmerTitle.wears(text)) return;
-        text.setTextColor(textPrimary());
-        ShimmerTitle.wear(text);
+        markDialogHeading(text);
     }
 
     public static int dialogListHeight(Context context, int preferredDp) {
@@ -1624,9 +1584,9 @@ public final class SettingsUi {
             // The message explains the title, so it reads one step quieter than it.
             TextView message = (TextView) view;
             message.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().summary));
-            message.setTextSize(TEXT_BODY_SMALL);
+            SettingsFont.BODY.apply(message, 15);
             message.setLineSpacing(dp(message.getContext(), 2), 1f);
-        } else if (view instanceof TextView && !ShimmerTitle.wears((TextView) view)) {
+        } else if (view instanceof TextView) {
             ((TextView) view).setTextColor(textPrimary());
         }
 
@@ -1644,6 +1604,7 @@ public final class SettingsUi {
      * builds the mark once per row.
      */
     static void styleChoiceRow(CheckedTextView checkedTextView, boolean radio) {
+        SettingsFont.BODY.apply(checkedTextView, 16);
         checkedTextView.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().title));
         // The platform row starts nearer the edge than the dialog's title, so the marks sat
         // out to the left of every heading above them. The title is inset by the theme's
@@ -1702,11 +1663,9 @@ public final class SettingsUi {
             return;
         }
         Context context = button.getContext();
-        ScreenColors colors = ScreenColors.current();
-        button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
         button.setAllCaps(false);
-        button.setTypeface(Typeface.create("sans-serif-medium", primary ? Typeface.BOLD : Typeface.NORMAL));
-        button.setTextSize(TEXT_TITLE);
+        SettingsFont.LABEL.apply(button, 16);
+        button.setTextColor(enabledTextColors(primary ? Color.WHITE : textPrimary()));
         button.setSingleLine(false);
         button.setMaxLines(Integer.MAX_VALUE);
         button.setEllipsize(null);
@@ -1717,15 +1676,14 @@ public final class SettingsUi {
         button.setMinWidth(dp(context, 64));
         button.setMinimumWidth(dp(context, 64));
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? colors.dialog : colors.card));
-        surface.setCornerRadius(dp(context, RADIUS_SETTINGS_FIELD));
-        surface.setStroke(Math.max(2, dp(context, FOCUS_RING_DP)),
-                colors.interactionOutline(primary ? colors.accent : colors.outline));
+        surface.setCornerRadius(dp(context, 8));
+        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? ACCENT
+                : isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2));
         button.setBackgroundTintList(null);
-        RippleDrawable background = (RippleDrawable) new RippleDrawable(
-                ScreenColors.interactionRipple(colors.heading), surface, null).mutate();
-        background.setLayerInsetRelative(0, dp(context, 4), dp(context, 6), dp(context, 4), dp(context, 6));
-        button.setBackground(background);
+        RippleDrawable ripple = new RippleDrawable(ScreenColors.interactionRipple(textPrimary()), surface, null);
+        int inset = dp(context, 4);
+        ripple.setLayerInset(0, inset, 0, inset, 0);
+        button.setBackground(ripple);
         button.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
     }
 
@@ -1739,12 +1697,7 @@ public final class SettingsUi {
      */
     public static void styleTextAction(TextView button, boolean primary) {
         button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
-        // From the typeface's plain face, not from whatever the button already wears.
-        // setTypeface(tf, NORMAL) takes the else branch and keeps the face it is handed, so a
-        // button built bold and then styled secondary stayed bold and went on reading as the
-        // action to take. The two callers that do want a bold secondary say so afterwards.
-        button.setTypeface(Typeface.create(button.getTypeface(), Typeface.NORMAL),
-                primary ? Typeface.BOLD : Typeface.NORMAL);
+        (primary ? SettingsFont.LABEL : SettingsFont.BODY).apply(button, 16);
         button.setMinimumHeight(dp(button.getContext(), 48));
         button.setMinimumWidth(dp(button.getContext(), 48));
         button.setGravity(android.view.Gravity.CENTER);
@@ -2052,12 +2005,15 @@ public final class SettingsUi {
      */
     public static void styleEditText(EditText editText) {
         tintField(editText);
-        // A frame of its own rather than the platform's underline: the dialog's fill inside a
-        // rounded 2dp outline, coloured by the tint above.
         Context context = editText.getContext();
-        editText.setBackground(new FieldFrame(context));
+        editText.setBackgroundTintList(null);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(dp(context, 8));
+        fill.setColor(isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
+        // A keyboard user still needs a visible focus cue. Touch uses the caret.
+        editText.setBackground(new LayerDrawable(new Drawable[]{fill, focusRing(context, 8)}));
         editText.setPaddingRelative(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
-        editText.setTextSize(TEXT_TITLE);
+        SettingsFont.BODY.apply(editText, 16);
         editText.setMinimumHeight(Math.max(editText.getMinimumHeight(), dp(context, 48)));
         editText.setHighlightColor(ScreenColors.half(accent()));
     }

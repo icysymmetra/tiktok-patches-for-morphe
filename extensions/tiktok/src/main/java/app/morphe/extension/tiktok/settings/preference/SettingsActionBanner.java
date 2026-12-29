@@ -10,6 +10,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Typeface;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,6 +57,19 @@ public final class SettingsActionBanner {
     }
 
     private static int generation;
+    private static int pendingChangeGeneration = -1;
+
+    /** A brief confirmation. The toolbar keeps the action available after it fades. */
+    static void showPendingChange(Context context) {
+        show(context, L10n.t(context, "Saved"), L10n.t(context, "Restart now"),
+                () -> RestartPendingPreference.restart(context),
+                L10n.t(context, "Couldn't restart TikTok. Close it and open it again."), true);
+    }
+
+    static void dismissPendingChange() {
+        if (generation == pendingChangeGeneration) dismissCurrent();
+    }
+
     private static WeakReference<View> current = new WeakReference<>(null);
     /** The last job banner shown by {@link #showProgress}, and the action that names its job. */
     private static WeakReference<View> progress = new WeakReference<>(null);
@@ -102,6 +117,11 @@ public final class SettingsActionBanner {
      */
     private static void show(Context context, String message, String actionLabel, Runnable action,
             String failure) {
+        show(context, message, actionLabel, action, failure, false);
+    }
+
+    private static void show(Context context, String message, String actionLabel, Runnable action,
+            String failure, boolean pendingChange) {
         Utils.runOnMainThreadNowOrLater(() -> {
             try {
                 Activity activity = activityFrom(context);
@@ -112,9 +132,10 @@ public final class SettingsActionBanner {
                 }
                 addBanner(activity, root, message, actionLabel, action, failure);
                 final int token = ++generation;
+                if (pendingChange) pendingChangeGeneration = token;
                 Utils.runOnMainThreadDelayed(() -> {
                     if (token == generation) dismissCurrent();
-                }, SettingsUi.feedbackTimeout(activity, (int) visibleMs(message), action != null));
+                }, SettingsUi.feedbackTimeout(activity, pendingChange ? 4000 : (int) visibleMs(message), action != null));
             } catch (Throwable throwable) {
                 Logger.printException(() -> "Could not show the settings action banner", throwable);
                 Utils.showToastShort(message);
@@ -189,14 +210,16 @@ public final class SettingsActionBanner {
         dismissCurrent();
         LinearLayout banner = new LinearLayout(activity);
         banner.setTag(BANNER_TAG);
-        banner.setOrientation(LinearLayout.HORIZONTAL);
-        banner.setGravity(Gravity.CENTER_VERTICAL);
-        int vertical = SettingsUi.dp(activity, 10);
         int horizontal = SettingsUi.dp(activity, 16);
-        banner.setPaddingRelative(horizontal, vertical, SettingsUi.dp(activity, 8), vertical);
-        banner.setBackground(SettingsUi.borderedSurface(
-                activity, SettingsUi.RADIUS_SETTINGS_CARD, true));
-        banner.setElevation(SettingsUi.dp(activity, 8));
+        int vertical = SettingsUi.dp(activity, action == null ? 14 : 4);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPaddingRelative(horizontal, vertical,
+                action == null ? horizontal : SettingsUi.dp(activity, 6), vertical);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(0xFF38383B);
+        surface.setCornerRadius(SettingsUi.dp(activity, 10));
+        banner.setBackground(surface);
+        banner.setElevation(SettingsUi.dp(activity, 4));
         banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         // The banner sits over the bottom rows for up to half a minute. It wasn't
         // clickable, so a tap on it went through to the row it covered and could flip a
@@ -214,10 +237,17 @@ public final class SettingsActionBanner {
 
         TextView label = SettingsUi.text(activity, message, SettingsUi.TEXT_BODY_SMALL,
                 SettingsUi.textPrimary(), Typeface.NORMAL);
+        SettingsFont.BODY.apply(label, 15);
+        label.setTextColor(Color.WHITE);
         label.setTag(MESSAGE_TAG);
         label.setLineSpacing(SettingsUi.dp(activity, 2), 1f);
+        int width = activity.getResources().getDisplayMetrics().widthPixels;
+        boolean stack = action != null && (activity.getResources().getConfiguration().fontScale > 1.3f
+                || label.getPaint().measureText(actionLabel) > (width - SettingsUi.dp(activity, 80)) * .44f);
+        banner.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (stack) label.setPaddingRelative(0, SettingsUi.dp(activity, 10), horizontal, 0);
         banner.addView(label, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                stack ? -1 : 0, ViewGroup.LayoutParams.WRAP_CONTENT, stack ? 0 : 1f));
 
         if (action != null) addAction(activity, banner, actionLabel, action, failure);
 
@@ -243,8 +273,9 @@ public final class SettingsActionBanner {
         button.setPadding(SettingsUi.dp(activity, 12), 0,
                 SettingsUi.dp(activity, 12), 0);
         SettingsUi.styleTextAction(button, true);
-        button.setBackground(SettingsUi.pressAndFocusOver(activity, SettingsUi.RADIUS_SETTINGS_FIELD,
-                SettingsUi.borderedSurface(activity, SettingsUi.RADIUS_SETTINGS_FIELD, false)));
+        SettingsFont.TITLE.apply(button, 15);
+        button.setTextColor(Color.WHITE);
+        button.setBackground(SettingsUi.pressAndFocusOver(activity, 8, SettingsUi.focusRing(activity, 8)));
 
         final boolean[] used = {false};
         button.setOnClickListener(view -> {
@@ -259,8 +290,9 @@ public final class SettingsActionBanner {
                 if (failure != null) Utils.showToastShort(failure);
             }
         });
-        banner.addView(button, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        banner.addView(button, params);
     }
 
     private static Activity activityFrom(Context context) {

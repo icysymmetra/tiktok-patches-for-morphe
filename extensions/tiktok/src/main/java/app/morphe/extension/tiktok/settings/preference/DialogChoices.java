@@ -82,19 +82,14 @@ final class DialogChoices extends BaseAdapter {
             // The mark, the text colour and the start padding that puts the mark under the
             // title's first letter are the dialog's own, shared with rows outside a list.
             SettingsUi.styleChoiceRow(choice, radio);
-            choice.setTextSize(SettingsUi.TEXT_TITLE);
-            choice.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             choice.setSingleLine(false);
             choice.setMaxLines(Integer.MAX_VALUE);
             choice.setMinHeight(Math.round(48 * density));
             choice.setMinimumHeight(Math.round(48 * density));
             GradientDrawable background = new GradientDrawable();
-            background.setColor(colors.choiceFill(Color.TRANSPARENT));
-            background.setStroke(Math.max(1, Math.round(density)), colors.interactionOutline(Color.TRANSPARENT));
+            background.setColor(Color.TRANSPARENT);
             background.setCornerRadius(Math.round(SettingsUi.RADIUS_FIELD * density));
-            // The picked row's tint sits inside the panel's rounded corners instead of running
-            // into its edges, and the mark keeps its place. The press shows in the same shape:
-            // masked by the clear background of a row that isn't picked, it didn't show at all.
+            // The radio or check mark alone carries selection. Keep a visible press ripple.
             int inset = Math.round(12 * density);
             GradientDrawable press = new GradientDrawable();
             press.setColor(Color.WHITE);
@@ -118,8 +113,7 @@ final class DialogChoices extends BaseAdapter {
                 choice.setTextSize(SettingsUi.TEXT_HEADLINE);
                 choice.setTypeface((Typeface) choice.getTag());
             } else {
-                choice.setTextSize(SettingsUi.TEXT_TITLE);
-                choice.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                SettingsFont.BODY.apply(choice, 16);
             }
             choice.setSingleLine(false);
             choice.setMaxLines(Integer.MAX_VALUE);
@@ -127,12 +121,11 @@ final class DialogChoices extends BaseAdapter {
             choice.setMinHeight(Math.round(48 * density));
             choice.setMinimumHeight(Math.round(48 * density));
             GradientDrawable surface = new GradientDrawable();
-            surface.setColor(colors.choiceFill(colors.card));
-            surface.setStroke(Math.max(1, Math.round(density)), colors.interactionOutline(colors.outline));
-            surface.setCornerRadius(Math.round(SettingsUi.RADIUS_SETTINGS_CARD * density));
-            // The list's divider is the gap between two cards, so a card fills its row's height.
+            surface.setColor(colors.choiceFill(Color.TRANSPARENT));
+            surface.setCornerRadius(Math.round(8 * density));
             choice.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading),
-                    new InsetDrawable(surface, side, 0, side, 0), null).mutate());
+                    new InsetDrawable(surface, side, 0, side, 0),
+                    new android.graphics.drawable.ColorDrawable(Color.WHITE)).mutate());
             // Rounding both sides up at densities such as 450dpi exceeds the measured 48dp row.
             int verticalPadding = (int) (12 * density);
             choice.setPaddingRelative(side + Math.round(16 * density), verticalPadding,

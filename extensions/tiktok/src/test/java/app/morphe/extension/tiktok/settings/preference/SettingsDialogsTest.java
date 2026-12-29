@@ -62,13 +62,13 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void darkPanelIsTheDialogColourInsideAHairline() {
+    public void darkSheetHasRoundedTopCornersAndAFlatSurface() {
         assertPanel();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightPanelIsTheDialogColourInsideAHairline() {
+    public void lightSheetHasRoundedTopCornersAndAFlatSurface() {
         assertPanel();
     }
 
@@ -82,27 +82,29 @@ public class SettingsDialogsTest {
             Drawable panel = dialog.getWindow().getDecorView().getBackground();
             assertTrue(panel instanceof GradientDrawable);
             GradientDrawable shape = (GradientDrawable) panel;
-            assertEquals(SettingsUi.liftedSurface(), shape.getColor().getDefaultColor());
-            assertEquals(SettingsUi.dp(activity, 12), shape.getCornerRadius(), 0.01f);
+            assertEquals(colors.card, shape.getColor().getDefaultColor());
+            assertEquals(android.view.Gravity.BOTTOM, dialog.getWindow().getAttributes().gravity
+                    & android.view.Gravity.VERTICAL_GRAVITY_MASK);
 
             Bitmap drawn = Bitmap.createBitmap(120, 80, Bitmap.Config.ARGB_8888);
             Drawable copy = shape.getConstantState().newDrawable().mutate();
             copy.setBounds(0, 0, 120, 80);
             copy.draw(new Canvas(drawn));
-            assertNear("the panel's edge", colors.outline, drawn.getPixel(0, 40));
-            assertNear("the panel's middle", SettingsUi.liftedSurface(), drawn.getPixel(60, 40));
+            assertEquals(Color.TRANSPARENT, drawn.getPixel(0, 0));
+            assertNear("square bottom", colors.card, drawn.getPixel(0, 79));
+            assertNear("the panel's edge", colors.card, drawn.getPixel(0, 40));
+            assertNear("the panel's middle", colors.card, drawn.getPixel(60, 40));
         }
     }
 
     @Test
     @Config(qualifiers = "w300dp-h640dp-night-mdpi")
-    public void aNarrowScreenKeepsSixteenDpEitherSideOfThePanel() {
+    public void aNarrowScreenGetsAFullWidthSheet() {
         try (var owner = Robolectric.buildActivity(DialogActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             AlertDialog dialog = confirm(activity);
-            int screen = activity.getResources().getDisplayMetrics().widthPixels;
-            assertEquals(screen - SettingsUi.dp(activity, 32), dialog.getWindow().getAttributes().width);
+            assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, dialog.getWindow().getAttributes().width);
         }
     }
 
@@ -118,7 +120,7 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void theTitleWrapsAtTwentySpInTheGradient() {
+    public void theTitleWrapsAndUsesTheSameFaceAsTheToolbar() {
         try (var owner = Robolectric.buildActivity(DialogActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -126,15 +128,16 @@ public class SettingsDialogsTest {
             int id = activity.getResources().getIdentifier("alertTitle", "id", "android");
             TextView title = dialog.getWindow().getDecorView().findViewById(id);
             assertNotNull(title);
-            assertEquals(20f, title.getTextSize(), 0.01f);
+            assertEquals(17f, title.getTextSize(), 0.01f);
             assertEquals(Integer.MAX_VALUE, title.getMaxLines());
             assertNull(title.getEllipsize());
-            assertTrue(ShimmerTitle.wears(title));
+            assertFalse(ShimmerTitle.wears(title));
+            assertEquals(SettingsFont.TITLE.get(activity), title.getTypeface());
         }
     }
 
     @Test
-    public void theMessageIsTheSummaryColourAtFourteenSpWithRoomBetweenLines() {
+    public void theMessageUsesTheBodyFontWithRoomBetweenLines() {
         try (var owner = Robolectric.buildActivity(DialogActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
@@ -142,7 +145,7 @@ public class SettingsDialogsTest {
             TextView message = dialog.getWindow().getDecorView().findViewById(android.R.id.message);
             assertNotNull(message);
             assertEquals(ScreenColors.current().summary, message.getCurrentTextColor());
-            assertEquals(14f, message.getTextSize(), 0.01f);
+            assertEquals(15f, message.getTextSize(), 0.01f);
             assertEquals(SettingsUi.dp(activity, 2), message.getLineSpacingExtra(), 0.01f);
         }
     }
@@ -172,13 +175,13 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void darkButtonsAreOutlinedTouchTargets() {
+    public void darkButtonsAreFilledTouchTargets() {
         assertButtons();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightButtonsAreOutlinedTouchTargets() {
+    public void lightButtonsAreFilledTouchTargets() {
         assertButtons();
     }
 
@@ -200,32 +203,28 @@ public class SettingsDialogsTest {
                 assertTrue(button.getBackground() instanceof RippleDrawable);
                 RippleDrawable ripple = (RippleDrawable) button.getBackground();
                 GradientDrawable surface = (GradientDrawable) ripple.getDrawable(0);
-                assertEquals(SettingsUi.dp(activity, 12), surface.getCornerRadius(), 0.01f);
+                assertEquals(SettingsUi.dp(activity, 8), surface.getCornerRadius(), 0.01f);
             }
 
-            // The shape sits 4dp in from the button's sides, so the outline starts there and is
-            // 2dp wide: the accent's on the action to take and the hairline's on Cancel. A
-            // window out of touch mode hands one of them focus, which outlines it in the heading.
             Bitmap saveDrawn = draw(save);
             int middle = save.getHeight() / 2;
-            int saveOutline = save.isFocused() ? colors.heading : colors.accent;
-            assertNear("Save's outline", saveOutline, saveDrawn.getPixel(SettingsUi.dp(activity, 4), middle));
-            assertNear("Save's outline", saveOutline, saveDrawn.getPixel(SettingsUi.dp(activity, 5), middle));
+            assertNear("Save fill", SettingsUi.ACCENT, saveDrawn.getPixel(SettingsUi.dp(activity, 6), middle));
             assertNear("the gap beside Save", Color.BLACK, saveDrawn.getPixel(SettingsUi.dp(activity, 2), middle));
-            Bitmap cancelDrawn = draw(cancel);
-            assertNear("Cancel's outline", cancel.isFocused() ? colors.heading : colors.outline,
-                    cancelDrawn.getPixel(SettingsUi.dp(activity, 4), cancel.getHeight() / 2));
+            assertEquals(Color.WHITE, save.getCurrentTextColor());
+            assertEquals(colors.title, cancel.getCurrentTextColor());
+            assertNear("Cancel fill", colors.light ? 0xFFF1F1F2 : 0xFF2C2C2C,
+                    draw(cancel).getPixel(SettingsUi.dp(activity, 6), cancel.getHeight() / 2));
         }
     }
 
     @Test
-    public void darkChoicesKeepTheirCheckAndFillThePickedOne() {
+    public void darkChoicesUseTheCheckMarkWithoutExtraOutlines() {
         assertChoices();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightChoicesKeepTheirCheckAndFillThePickedOne() {
+    public void lightChoicesUseTheCheckMarkWithoutExtraOutlines() {
         assertChoices();
     }
 
@@ -256,10 +255,10 @@ public class SettingsDialogsTest {
             assertTrue(high.getHeight() >= SettingsUi.dp(activity, 48));
 
             ScreenColors colors = ScreenColors.current();
-            int wash = (colors.accent & 0x00FFFFFF) | 0x22000000;
+            assertNotNull(high.getCompoundDrawablesRelative()[0]);
             int x = high.getWidth() - SettingsUi.dp(activity, 30);
             int y = SettingsUi.dp(activity, 3);
-            assertNear("the picked row", over(wash, Color.BLACK), draw(high).getPixel(x, y));
+            assertNear("the picked row", Color.BLACK, draw(high).getPixel(x, y));
             assertNear("a row not picked", Color.BLACK, draw(auto).getPixel(x, y));
 
             list.performItemClick(row(list, 2), 2, list.getAdapter().getItemId(2));
@@ -364,13 +363,13 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void darkFieldIsFramedAndTheOutlineFollowsFocus() {
+    public void darkFieldHasAFillAndAFocusRing() {
         assertField();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightFieldIsFramedAndTheOutlineFollowsFocus() {
+    public void lightFieldHasAFillAndAFocusRing() {
         assertField();
     }
 
@@ -397,34 +396,24 @@ public class SettingsDialogsTest {
             idle();
 
             ScreenColors colors = ScreenColors.current();
-            assertTrue(field.getBackground() instanceof SettingsUi.FieldFrame);
-            SettingsUi.FieldFrame frame = (SettingsUi.FieldFrame) field.getBackground();
-            assertEquals(colors.dialog, frame.fillColor());
-            assertEquals(SettingsUi.dp(activity, 12), frame.radius(), 0.01f);
-            assertEquals(SettingsUi.dp(activity, 2), frame.strokeWidth(), 0.01f);
-            assertEquals(SettingsUi.border(), frame.strokeColor());
+            assertTrue(field.getBackground() instanceof android.graphics.drawable.LayerDrawable);
+            int fill = colors.light ? 0xFFF1F1F2 : 0xFF2C2C2C;
+            assertNull(field.getBackgroundTintList());
             assertEquals(SettingsUi.dp(activity, 12), field.getPaddingStart());
             assertEquals(SettingsUi.dp(activity, 10), field.getPaddingTop());
             assertEquals(16f, field.getTextSize(), 0.01f);
             assertTrue(field.getHeight() >= SettingsUi.dp(activity, 48));
 
-            // A tinted GradientDrawable gives its fill to the tint too: the frame keeps the
-            // dialog's colour inside and puts the tint on the outline alone.
-            Bitmap drawn = draw(field);
             int middle = field.getHeight() / 2;
-            assertNear("the field's outline", SettingsUi.border(), drawn.getPixel(0, middle));
-            assertNear("the field's inside", colors.dialog,
-                    drawn.getPixel(field.getWidth() - SettingsUi.dp(activity, 6), middle));
-
+            assertNear("no idle outline", fill, draw(field).getPixel(0, middle));
             field.requestFocus();
             idle();
             assertTrue(field.isFocused());
-            assertEquals(SettingsUi.accent(), frame.strokeColor());
             assertNear("the focused outline", SettingsUi.accent(), draw(field).getPixel(0, middle));
-
-            field.setEnabled(false);
+            assertNear("focus does not tint the fill", fill, draw(field).getPixel(6, middle));
+            other.requestFocus();
             idle();
-            assertEquals(SettingsUi.border(), frame.strokeColor());
+            assertNear("the outline clears when focus moves", fill, draw(field).getPixel(0, middle));
         }
     }
 
