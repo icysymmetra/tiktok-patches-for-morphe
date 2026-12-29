@@ -85,11 +85,26 @@ public class SeenVideoHistoryTest {
     @Test public void aClipShorterThanTheFloorIsSeenAtHalfItsLength() {
         assertFalse(SeenVideoHistory.hasReachedSeenThreshold(399, 800));
         assertTrue(SeenVideoHistory.hasReachedSeenThreshold(400, 800));
-        // A clip that does reach a second keeps the second, as before.
+        // Longer clips keep the one-second minimum.
         Settings.SEEN_VIDEO_MARK_PERCENT.save(50);
         assertFalse(SeenVideoHistory.hasReachedSeenThreshold(999, 1_500));
         assertTrue(SeenVideoHistory.hasReachedSeenThreshold(1_000, 1_500));
         Settings.SEEN_VIDEO_MARK_PERCENT.resetToDefault();
+    }
+
+    @Test public void aOneSecondClipCountsBeforeItLoopsWithoutAnEndTick() throws Exception {
+        SeenVideoFilter filter = new SeenVideoFilter();
+        for (int percent : new int[]{0, 1}) {
+            Settings.SEEN_VIDEO_MARK_PERCENT.save(percent);
+            String aid = "clip-" + percent;
+            SeenVideoHistory.onPlayProgressChange(aid, 499, 1_000);
+            assertFalse(filter.getFiltered(video(aid)));
+            SeenVideoHistory.onPlayProgressChange(aid, 500, 1_000);
+            SeenVideoHistory.onPlayProgressChange(aid, 0, 1_000);
+            assertTrue(filter.getFiltered(video(aid)));
+        }
+        drain();
+        assertEquals(Set.of("clip-0", "clip-1"), persistedIds());
     }
 
     @Test public void aShareIsHeldInsideTheClipAndUnknownLengthsKeepTwoSeconds() {

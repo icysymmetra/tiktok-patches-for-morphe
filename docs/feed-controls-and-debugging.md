@@ -10,6 +10,9 @@ With fresh settings, Remove feed ads is on when `Feed filter` is installed. Hide
 
 `Hide FYP unpersonalized slop videos` targets the observed For You batch source `for_you_page_999` when an item has no recommendation-reasons structure. This condition is narrower than all posts without a visible “Why this post” reason, and it does not classify content by language or quality. It can include photo posts.
 
+`Count a video as seen after` takes a percentage. The default (`0`) uses 10% of the video, bounded to 1–5 seconds. Setting it to `1` means 1%, with a one-second minimum.
+Clips lasting one second or less count at the halfway point for either setting. If the duration is unknown, the threshold is two seconds.
+
 ## Capture a feed issue
 
 Select `Diagnostic tools` when patching the APK. In TikTok, open Morphe settings > Diagnostics > Feed debugger, choose Start new, then choose Shallow or Nested capture. Start before reproducing the issue. Once it happens, choose Stop and save. The file is saved in `Downloads/Morphe` as `morphe-feed-probe-<session>.txt` on supported Android versions.
