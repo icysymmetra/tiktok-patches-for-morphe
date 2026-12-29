@@ -83,6 +83,7 @@ public final class FeatureGateDetailFragment extends Fragment {
     private final List<ObjectFieldEditor> objectEditors = new ArrayList<>();
     /** Held so the window can be taken down with the view that opened it. */
     private AlertDialog customValueDialog;
+    private AlertDialog valuePicker;
     private boolean suppress;
     private int lastConcreteSelection;
     private long detailChangeGeneration;
@@ -171,12 +172,8 @@ public final class FeatureGateDetailFragment extends Fragment {
         ScrollView scroll = new ScrollView(context);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(
-                FeatureGateLabUi.dp(context, 16),
-                FeatureGateLabUi.dp(context, 8),
-                FeatureGateLabUi.dp(context, 16),
-                FeatureGateLabUi.dp(context, 24)
-        );
+        int side = FeatureGateLabUi.dp(context, 8);
+        content.setPadding(side, side, side, FeatureGateLabUi.dp(context, 24));
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -185,30 +182,15 @@ public final class FeatureGateDetailFragment extends Fragment {
         app.morphe.extension.tiktok.settings.SystemBarInsets.padUnderBottomBar(scroll, 0);
 
         TextView title = FeatureGateLabUi.heading(context, entry.title);
-        title.setMaxLines(3);
-        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setPaddingRelative(side * 2, 0, side * 2, 0);
+        SettingsUi.showInfoOnTap(title, entry.description);
         content.addView(title, FeatureGateLabUi.matchWrap());
-
-        TextView rawKey = FeatureGateLabUi.label(context, entry.key);
-        rawKey.setTextIsSelectable(true);
-        rawKey.setTypeface(Typeface.MONOSPACE);
-        LinearLayout.LayoutParams keyParams = FeatureGateLabUi.matchWrap();
-        keyParams.setMargins(0, FeatureGateLabUi.dp(context, 6), 0, 0);
-        content.addView(rawKey, keyParams);
-
-        if (!entry.description.isEmpty()) {
-            TextView description = FeatureGateLabUi.label(context, entry.description);
-            description.setLineSpacing(FeatureGateLabUi.dp(context, 2), 1f);
-            LinearLayout.LayoutParams params = FeatureGateLabUi.matchWrap();
-            params.setMargins(0, FeatureGateLabUi.dp(context, 12), 0, 0);
-            content.addView(description, params);
-        }
 
         addSectionTitle(content, L10n.t(context, "Current state"));
         LinearLayout currentState = new LinearLayout(context);
         currentState.setOrientation(LinearLayout.VERTICAL);
         currentState.setPadding(FeatureGateLabUi.dp(context, 16), 0, FeatureGateLabUi.dp(context, 16), 0);
-        currentState.setBackground(SettingsUi.borderedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false));
+        currentState.setBackground(SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false));
         content.addView(currentState, FeatureGateLabUi.matchWrap());
         addInfo(currentState, L10n.t(context, "Seen this session"),
                 L10n.t(context, entry.loaded ? "Yes" : "No"));
@@ -219,15 +201,10 @@ public final class FeatureGateDetailFragment extends Fragment {
                         ? entry.currentValue + " (" + entry.currentType + ")"
                         : L10n.t(context, "Not seen yet")));
         effectiveValue = addInfo(currentState, L10n.t(context, "What TikTok gets"), effectiveValueText());
-        TextView cacheNote = FeatureGateLabUi.label(
-                context,
-                L10n.t(context, "An override changes the value TikTok reads from this gate. It "
+        SettingsUi.showInfoOnTap(effectiveValue, L10n.t(context,
+                "An override changes the value TikTok reads from this gate. It "
                         + "doesn't change TikTok's saved copy or prove the named feature "
-                        + "changed.")
-        );
-        LinearLayout.LayoutParams cacheNoteParams = FeatureGateLabUi.matchWrap();
-        cacheNoteParams.setMargins(0, FeatureGateLabUi.dp(context, 8), 0, 0);
-        content.addView(cacheNote, cacheNoteParams);
+                        + "changed."));
 
         if (isSensitiveKey(entry.key)) {
             View sensitive = FeatureGateLabUi.notice(context,
@@ -274,8 +251,7 @@ public final class FeatureGateDetailFragment extends Fragment {
             content.addView(disabledNote, FeatureGateLabUi.matchWrap());
         }
         status = FeatureGateLabUi.text(context, "", 13, SettingsUi.textSecondary(), Typeface.BOLD);
-        status.setAllCaps(true);
-        status.setLetterSpacing(0.08f);
+        status.setPaddingRelative(side * 2, 0, side * 2, 0);
         LinearLayout.LayoutParams statusParams = FeatureGateLabUi.matchWrap();
         statusParams.topMargin = FeatureGateLabUi.dp(context, 12);
         content.addView(status, statusParams);
@@ -378,7 +354,26 @@ public final class FeatureGateDetailFragment extends Fragment {
                     L10n.t(context, "Value to return"));
             valueRow.addView(valueLabel, FeatureGateLabUi.matchWrap());
             options = buildOptions(entry, rule);
-            values = new Spinner(context);
+            // Keep Spinner selection and accessibility semantics, but open the same
+            // single-choice sheet as the other settings instead of a floating popup.
+            values = new Spinner(context) {
+                @Override public boolean performClick() {
+                    if (!isEnabled() || getActivity() == null) return false;
+                    if (valuePicker != null && valuePicker.isShowing()) return true;
+                    String[] labels = new String[options.size()];
+                    for (int i = 0; i < labels.length; i++) labels[i] = options.get(i).label;
+                    valuePicker = new AlertDialog.Builder(getActivity())
+                            .setTitle(L10n.t(context, "Value to return"))
+                            .setSingleChoiceItems(labels, getSelectedItemPosition(), (dialog, which) -> {
+                                dialog.dismiss();
+                                setSelection(which);
+                            })
+                            .setNegativeButton(L10n.t(context, "Cancel"), null).create();
+                    valuePicker.setOnShowListener(ignored -> SettingsUi.styleStandardAlertDialog(valuePicker));
+                    valuePicker.show();
+                    return true;
+                }
+            };
             values.setTag("feature_gate_value");
             values.setEnabled(editable);
             applyOptionsAdapter();
@@ -395,7 +390,7 @@ public final class FeatureGateDetailFragment extends Fragment {
         SettingsUi.styleTextAction(reset, true);
         reset.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         reset.setMinimumHeight(FeatureGateLabUi.dp(context, 48));
-        reset.setPadding(0, FeatureGateLabUi.dp(context, 10), 0, FeatureGateLabUi.dp(context, 10));
+        reset.setPaddingRelative(side * 2, side, side * 2, side);
         reset.setVisibility(rule == null ? View.GONE : View.VISIBLE);
         content.addView(reset, FeatureGateLabUi.matchWrap());
 
@@ -524,6 +519,10 @@ public final class FeatureGateDetailFragment extends Fragment {
      */
     @Override
     public void onDestroyView() {
+        if (valuePicker != null) {
+            valuePicker.dismiss();
+            valuePicker = null;
+        }
         if (customValueDialog != null) {
             if (customValueDialog.isShowing()) customValueDialog.dismiss();
             customValueDialog = null;
@@ -636,12 +635,10 @@ public final class FeatureGateDetailFragment extends Fragment {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 16),
                 FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 16));
-        row.setBackground(SettingsUi.borderedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false));
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(FeatureGateLabUi.body(context, title), FeatureGateLabUi.matchWrap());
-        labels.addView(FeatureGateLabUi.label(context, subtitle), FeatureGateLabUi.matchWrap());
-        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.setBackground(SettingsUi.roundedSurface(context, SettingsUi.RADIUS_SETTINGS_CARD, false));
+        TextView label = FeatureGateLabUi.body(context, title);
+        SettingsUi.showInfoOnTap(label, subtitle);
+        row.addView(label, FeatureGateLabUi.weight());
         return row;
     }
 
@@ -944,7 +941,7 @@ public final class FeatureGateDetailFragment extends Fragment {
             view.setSingleLine(false);
             view.setEllipsize(null);
             view.setMinimumHeight(FeatureGateLabUi.dp(context, 48));
-            view.setTextColor(SettingsUi.enabledTextColors(SettingsUi.accent()));
+            view.setTextColor(SettingsUi.enabledTextColors(SettingsUi.textPrimary()));
             if (!dropdown) {
                 android.graphics.drawable.Drawable arrow =
                         new app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference
@@ -1055,7 +1052,7 @@ public final class FeatureGateDetailFragment extends Fragment {
             fieldRoot.setOrientation(LinearLayout.VERTICAL);
             int fieldPadding = FeatureGateLabUi.dp(root.getContext(), 16);
             fieldRoot.setPadding(fieldPadding, fieldPadding, fieldPadding, fieldPadding);
-            fieldRoot.setBackground(SettingsUi.borderedSurface(
+            fieldRoot.setBackground(SettingsUi.roundedSurface(
                     root.getContext(), SettingsUi.RADIUS_SETTINGS_CARD, false));
             LinearLayout.LayoutParams fieldParams = FeatureGateLabUi.matchWrap();
             fieldParams.setMargins(0, FeatureGateLabUi.dp(root.getContext(), 12), 0, 0);
@@ -1279,16 +1276,15 @@ public final class FeatureGateDetailFragment extends Fragment {
         LinearLayout heading = new LinearLayout(context);
         heading.setOrientation(LinearLayout.HORIZONTAL);
         heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPaddingRelative(FeatureGateLabUi.dp(context, 16), 0, 0, 0);
         TextView title = SettingsUi.sectionTitle(context, L10n.t(context, "Technical details"));
-        title.setAllCaps(true);
-        title.setLetterSpacing(0.1f);
         title.setTextColor(SettingsUi.textSecondary());
         title.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(title, new LinearLayout.LayoutParams(0, FeatureGateLabUi.dp(context, 48), 1f));
         technicalToggle = FeatureGateLabUi.text(context, L10n.t(context, "Show"), 14,
                 SettingsUi.accent(), Typeface.BOLD);
         technicalToggle.setTag("feature_gate_technical_toggle");
-        SettingsUi.styleTextAction(technicalToggle, true);
+        SettingsUi.styleTextAction(technicalToggle, false);
         technicalToggle.setGravity(Gravity.CENTER);
         technicalToggle.setPadding(
                 FeatureGateLabUi.dp(context, 12),
@@ -1322,8 +1318,17 @@ public final class FeatureGateDetailFragment extends Fragment {
         technicalDetails.setVisibility(View.GONE);
         technicalDetails.setPadding(FeatureGateLabUi.dp(context, 16), 0,
                 FeatureGateLabUi.dp(context, 16), 0);
-        technicalDetails.setBackground(SettingsUi.borderedSurface(
+        technicalDetails.setBackground(SettingsUi.roundedSurface(
                 context, SettingsUi.RADIUS_SETTINGS_CARD, false));
+        TextView key = FeatureGateLabUi.label(context, entry.key);
+        key.setTextIsSelectable(true);
+        key.setTypeface(Typeface.MONOSPACE);
+        int inset = FeatureGateLabUi.dp(context, 16);
+        key.setPadding(0, inset, 0, inset);
+        technicalDetails.addView(key, FeatureGateLabUi.matchWrap());
+        if (entry.loaded && !TextUtils.isEmpty(entry.currentValue)) {
+            addInfo(technicalDetails, L10n.t(context, "TikTok's own value"), entry.currentValue);
+        }
         addInfo(technicalDetails, L10n.t(context, "Manager"), entry.manager);
         addInfo(technicalDetails, L10n.t(context, "Type"), entry.type);
         addInfo(technicalDetails, L10n.t(context, "Source"),
@@ -1365,8 +1370,6 @@ public final class FeatureGateDetailFragment extends Fragment {
 
     private void addSectionTitle(LinearLayout root, String text) {
         TextView title = SettingsUi.sectionTitle(root.getContext(), text);
-        title.setAllCaps(true);
-        title.setLetterSpacing(0.1f);
         title.setTextColor(SettingsUi.textSecondary());
         LinearLayout.LayoutParams params = FeatureGateLabUi.matchWrap();
         params.setMargins(FeatureGateLabUi.dp(root.getContext(), 8),
@@ -1377,15 +1380,10 @@ public final class FeatureGateDetailFragment extends Fragment {
 
     private TextView addInfo(LinearLayout root, String label, String value) {
         Context context = root.getContext();
-        if (root.getChildCount() > 0) {
-            View divider = new View(context);
-            divider.setBackgroundColor(SettingsUi.divider());
-            root.addView(divider, new LinearLayout.LayoutParams(-1, FeatureGateLabUi.dp(context, 1)));
-        }
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(FeatureGateLabUi.dp(context, 60));
-        row.setPadding(0, FeatureGateLabUi.dp(context, 16), 0, FeatureGateLabUi.dp(context, 16));
+        row.setMinimumHeight(FeatureGateLabUi.dp(context, 52));
+        row.setPadding(0, FeatureGateLabUi.dp(context, 10), 0, FeatureGateLabUi.dp(context, 10));
         TextView labelView = FeatureGateLabUi.body(context, label);
         labelView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(labelView, new LinearLayout.LayoutParams(0, -2, 1));

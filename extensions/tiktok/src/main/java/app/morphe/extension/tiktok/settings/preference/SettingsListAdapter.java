@@ -267,7 +267,14 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         summary.setVisibility(View.GONE);
     }
 
+    private static final int ROW_OWNER = 0x7f7f67a1;
+
     @Override public View getView(int position, View convertView, ViewGroup parent) {
+        if (convertView != null && convertView.getTag(ROW_OWNER) != getItem(position)) {
+            convertView.setPressed(false);
+            convertView.setSelected(false);
+            convertView.jumpDrawablesToCurrentState();
+        }
         TikTokPreferenceFragment.clearRecycledHighlight(convertView, getItem(position));
         SearchTogglePreference.clearLocationAction(convertView);
         // The platform freezes its view types when attached. Inline search arrives later,
@@ -283,6 +290,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
             // platform binds a kind it knows.
             row = ((Preference) getItem(position)).getView(convertView, parent);
         } else row = delegate.getView(rootPosition(position), convertView, parent);
+        row.setTag(ROW_OWNER, getItem(position));
         if (isErrorMessage(getItem(position))) {
             SettingsUi.styleErrorHeading(row);
             return row;

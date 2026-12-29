@@ -138,7 +138,8 @@ final class RowMarks {
                     help = own.subSequence(0, split);
                     own = own.subSequence(split + 1, own.length());
                 }
-            } else if (preference instanceof TwoStatePreference || hasPickerInstructions(preference)) {
+            } else if (preference instanceof TwoStatePreference || hasPickerInstructions(preference)
+                    || preference instanceof SettingsBackupPreference && !((SettingsBackupPreference) preference).isBusy()) {
                 help = own;
                 own = null;
             } else if (preference instanceof ChoicePreference) {

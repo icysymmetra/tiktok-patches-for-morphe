@@ -19,7 +19,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
 import android.preference.TwoStatePreference;
 import android.util.TypedValue;
@@ -292,14 +291,23 @@ public final class ScreenColors {
             GradientDrawable surface = new GradientDrawable();
             surface.setColor(card);
             // A transparent stroke still insets Android's fill and leaves a seam between rows.
-            if (selectable) surface.setColor(interactionOutline(card, light ? 0xFFE1F5F6 : 0xFF254246, card));
+            if (selectable) {
+                // ListView reuses selected/activated children across pages. Only a live
+                // press, hover or keyboard selection should change this surface.
+                int wash = light ? 0xFFEDEDED : 0xFF303030;
+                surface.setColor(new ColorStateList(new int[][]{
+                        {-android.R.attr.state_enabled}, {android.R.attr.state_pressed},
+                        {android.R.attr.state_hovered}, {android.R.attr.state_focused},
+                        {android.R.attr.state_selected}, {}},
+                        new int[]{card, wash, wash, wash, wash, card}));
+            }
             float top = first ? radius : 0;
             float bottom = last ? radius : 0;
             surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
             int side = dp(row, CARD_SIDE_DP);
             Drawable inset = new InsetDrawable(surface, side, first ? dp(row, 4) : 0, side,
                     last ? dp(row, 4) : 0);
-            row.setBackground(selectable ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
+            row.setBackground(inset);
             row.setTag(TAG_SURFACE, look);
         }
         boolean toggle = preference instanceof TwoStatePreference;

@@ -1107,6 +1107,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 }
             });
             SettingsUi.styleScrollableList(list);
+            // The row draws its own feedback, including keyboard selection.
+            list.setSelector(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
             // Keep the inline editor focused when the list rebuilds its search results.
             list.setItemsCanFocus(true);
             list.setBackgroundColor(SettingsUi.background());
@@ -1229,6 +1231,11 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 SettingsListAdapter adapter = styledAdapter;
                 if (screen == null || adapter == null) return;
                 int headers = ((ListView) parent).getHeaderViewsCount();
+                parent.setPressed(false);
+                if (row != null) {
+                    row.setPressed(false);
+                    row.jumpDrawablesToCurrentState();
+                }
                 screen.onItemClick(parent, row, adapter.rootPosition(position - headers) + headers, id);
             });
             {

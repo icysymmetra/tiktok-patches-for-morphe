@@ -409,7 +409,7 @@ public class SettingsDialogsTest {
             field.requestFocus();
             idle();
             assertTrue(field.isFocused());
-            assertNear("the focused outline", SettingsUi.accent(), draw(field).getPixel(0, middle));
+            assertNear("the focused outline", SettingsUi.textSecondary(), draw(field).getPixel(0, middle));
             assertNear("focus does not tint the fill", fill, draw(field).getPixel(6, middle));
             other.requestFocus();
             idle();

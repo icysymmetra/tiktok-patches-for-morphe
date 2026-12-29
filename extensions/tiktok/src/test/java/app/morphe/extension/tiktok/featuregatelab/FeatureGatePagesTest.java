@@ -214,9 +214,9 @@ public class FeatureGatePagesTest {
             assertNotNull(use);
             assertNotNull(cancel);
 
-            assertEquals("Use value lost the accent", SettingsUi.accent(),
+            assertEquals("Use value needs white text on the primary button", android.graphics.Color.WHITE,
                     use.getCurrentTextColor());
-            assertEquals("Cancel was promoted to a positive action", SettingsUi.textSecondary(),
+            assertEquals("Cancel should use the neutral button", SettingsUi.textPrimary(),
                     cancel.getCurrentTextColor());
             assertNotEquals("both actions read as equally primary",
                     use.getCurrentTextColor(), cancel.getCurrentTextColor());
@@ -224,7 +224,7 @@ public class FeatureGatePagesTest {
             // The state list has to survive too, or a disabled action stops looking disabled.
             use.setEnabled(false);
             assertNotEquals("the positive action kept its live colour while disabled",
-                    SettingsUi.accent(), use.getCurrentTextColor());
+                    android.graphics.Color.WHITE, use.getCurrentTextColor());
             dialog.dismiss();
         }
     }
@@ -260,16 +260,21 @@ public class FeatureGatePagesTest {
             assertShowsItsFocus("feature_gate_search_row",
                     lab.getView().findViewWithTag("feature_gate_search_row"));
 
-            View allSources = lab.getView().findViewWithTag("feature_gate_source_0");
-            View appAb = lab.getView().findViewWithTag("feature_gate_source_1");
-            assertShowsItsFocus("feature_gate_source_0", allSources);
-            assertEquals(android.widget.Button.class.getName(),
-                    allSources.createAccessibilityNodeInfo().getClassName());
-            assertTrue("the focused source container does not carry the selected state",
-                    allSources.isSelected());
-            appAb.performClick();
-            assertFalse(allSources.isSelected());
-            assertTrue(appAb.isSelected());
+            TextView source = lab.getView().findViewWithTag("feature_gate_source");
+            assertShowsItsFocus("feature_gate_source", source);
+            assertButtonRole(source);
+            assertTrue(source.performClick());
+            android.app.AlertDialog picker = (android.app.AlertDialog)
+                    org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            ListView sources = picker.getListView();
+            assertEquals(0, sources.getCheckedItemPosition());
+            assertTrue(sources.performItemClick(sources.getAdapter().getView(1, null, sources), 1, 1));
+            assertFalse(picker.isShowing());
+            assertEquals("App AB", source.getText().toString());
+            assertTrue(source.performClick());
+            picker = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertEquals(1, picker.getListView().getCheckedItemPosition());
+            picker.dismiss();
 
             TextView count = lab.getView().findViewWithTag("feature_gate_result_count");
             assertNotNull(count);
@@ -443,7 +448,7 @@ public class FeatureGatePagesTest {
                             .collect(java.util.stream.Collectors.joining(" | ")),
                     shown.stream().anyMatch(label -> "Saved, override off".contentEquals(label.getText()))
                             && shown.stream().anyMatch(label ->
-                            label.getText().toString().startsWith("Saved ")));
+                            "control_group_b".contentEquals(label.getText())));
             for (TextView label : shown) {
                 android.text.Layout laidOut = label.getLayout();
                 assertNotNull("\"" + label.getText() + "\" was never laid out", laidOut);
@@ -1416,7 +1421,8 @@ public class FeatureGatePagesTest {
             ListView list = find(root, ListView.class);
             assertTrue("the gate row was never laid out", list.getChildCount() > 0);
             ViewGroup row = (ViewGroup) list.getChildAt(0);
-            assertSideBySideWithAGap("the title and the type", row.getChildAt(1), row.getChildAt(2),
+            assertEquals("structured data stays in details", View.GONE, row.getChildAt(2).getVisibility());
+            assertSideBySideWithAGap("the title and the chevron", row.getChildAt(1), row.getChildAt(3),
                     direction, gap);
 
             Switch master = fieldOf(lab, "master", Switch.class);
@@ -1486,8 +1492,8 @@ public class FeatureGatePagesTest {
         assertNotNull(name + " has no background at all, so it cannot show a press or a focus",
                 background);
         assertNotEquals(name + " looks exactly the same focused as it does at rest",
-                renderOf(background, new int[0]),
-                renderOf(background, new int[]{android.R.attr.state_focused}));
+                renderOf(background, new int[]{android.R.attr.state_enabled}),
+                renderOf(background, new int[]{android.R.attr.state_enabled, android.R.attr.state_focused}));
     }
 
     private static int renderOf(android.graphics.drawable.Drawable background, int[] state) {

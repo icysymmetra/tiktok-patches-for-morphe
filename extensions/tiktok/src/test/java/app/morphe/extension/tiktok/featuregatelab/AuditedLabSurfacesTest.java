@@ -109,7 +109,7 @@ public class AuditedLabSurfacesTest {
             assertEquals("Clear search lost the accent",
                     SettingsUi.accent(), clear.getCurrentTextColor());
             assertTrue("Clear search does not read as the action to take",
-                    clear.getTypeface().isBold());
+                    clear.isFocusable() && clear.hasOnClickListeners());
 
             assertTrue(clear.performClick());
             assertEquals("", search.getText().toString());
@@ -149,7 +149,7 @@ public class AuditedLabSurfacesTest {
             assertNotNull("the way back is missing: " + texts, back);
             assertTrue("Back does nothing", back.hasOnClickListeners());
             assertEquals("Back lost the accent", SettingsUi.accent(), back.getCurrentTextColor());
-            assertTrue("Back does not read as the action to take", back.getTypeface().isBold());
+            assertTrue("Back does not read as the action to take", back.isFocusable() && back.isClickable());
 
             assertTrue(back.performClick());
             manager.executePendingTransactions();

@@ -37,6 +37,35 @@ public class SettingsHeaderGeometryTest {
         Utils.setContext(RuntimeEnvironment.getApplication());
     }
 
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void backReleasesImmediatelyAndSelectionDoesNotPaintTheNextScreen() {
+        LinearLayout header = SettingsHeaderPreference.createHeader(
+                RuntimeEnvironment.getApplication(), "Comments", () -> { });
+        LinearLayout toolbar = header.findViewWithTag("hushfeed_toolbar");
+        View back = toolbar.getChildAt(0);
+        android.graphics.drawable.Drawable background = back.getBackground();
+        background.setBounds(0, 0, 48, 48);
+        int enabled = android.R.attr.state_enabled;
+        assertEquals(0, centerPixel(background, enabled));
+        assertTrue(centerPixel(background, enabled, android.R.attr.state_pressed) != 0);
+        assertEquals(0, centerPixel(background, enabled, android.R.attr.state_selected));
+        assertEquals(0, centerPixel(background, enabled));
+        int focused = centerPixel(background, enabled, android.R.attr.state_focused);
+        assertTrue("keyboard focus must stay visible", android.graphics.Color.alpha(focused) > 0);
+        assertTrue("focus must stay neutral",
+                Math.abs(android.graphics.Color.red(focused) - android.graphics.Color.green(focused)) <= 10);
+    }
+
+    private static int centerPixel(android.graphics.drawable.Drawable drawable, int... states) {
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+                48, 48, android.graphics.Bitmap.Config.ARGB_8888);
+        drawable.setState(states);
+        drawable.draw(new android.graphics.Canvas(bitmap));
+        int pixel = bitmap.getPixel(24, 24);
+        bitmap.recycle();
+        return pixel;
+    }
+
     @Test public void leftToRight() {
         assertWholeTarget(View.LAYOUT_DIRECTION_LTR);
     }
@@ -225,7 +254,7 @@ public class SettingsHeaderGeometryTest {
 
             // Metra keeps the title beside the bare Back control in the same toolbar.
             View title = header.findViewWithTag("hushfeed_page_title");
-            int inset = 0;
+            int inset = SettingsUi.dp(activity, 4);
             if (direction == View.LAYOUT_DIRECTION_RTL) {
                 assertEquals("the Back control left the header's start edge",
                         header.getWidth() - inset, toolbar.getLeft() + back.getRight());

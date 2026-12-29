@@ -786,7 +786,7 @@ public class SettingsPagesTest {
             Activity activity = owner.get();
             Utils.setContext(activity);
             float radius = app.morphe.extension.tiktok.settings.preference.SettingsUi
-                    .dp(activity, 0);
+                    .dp(activity, 8);
 
             for (boolean[] ends : new boolean[][]{{true, false}, {false, true},
                     {true, true}, {false, false}}) {
@@ -794,7 +794,7 @@ public class SettingsPagesTest {
                         app.morphe.extension.tiktok.settings.preference.SettingsUi
                                 .groupRowMask(activity, ends[0], ends[1]);
                 float[] radii = mask.getCornerRadii();
-                assertNotNull("the flat row mask is missing", radii);
+                assertNotNull("the grouped row mask is missing", radii);
                 float top = ends[0] ? radius : 0f;
                 float bottom = ends[1] ? radius : 0f;
                 assertEquals("the top of a first=" + ends[0] + " row", top, radii[0], 0.01f);

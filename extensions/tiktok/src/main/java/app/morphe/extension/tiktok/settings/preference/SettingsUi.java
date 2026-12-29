@@ -64,8 +64,8 @@ public final class SettingsUi {
     /** TikTok's red: 5.71:1 on the black page and card, 5.12:1 on the dark surface, 4.66:1 lifted. */
     public static final @ColorInt int ACCENT = Color.rgb(254, 44, 85);
     public static final @ColorInt int DARK_BACKGROUND = Color.BLACK;
-    public static final @ColorInt int DARK_SURFACE = Color.rgb(17, 17, 21);
-    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(27, 27, 33);
+    public static final @ColorInt int DARK_SURFACE = Color.rgb(30, 30, 30);
+    public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(43, 43, 43);
     public static final @ColorInt int DARK_BORDER = Color.rgb(53, 53, 62);
     public static final @ColorInt int DARK_DIVIDER = Color.rgb(41, 41, 48);
     public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(246, 246, 246);
@@ -131,7 +131,7 @@ public final class SettingsUi {
     private static final int SWITCH_KNOB_SIDE_DP = 1;
 
     public static @ColorInt int rippleTint() {
-        return (accent() & 0x00FFFFFF) | 0x26000000;
+        return (textPrimary() & 0x00FFFFFF) | 0x18000000;
     }
 
     /**
@@ -164,8 +164,8 @@ public final class SettingsUi {
     public static final int RADIUS_CARD = 10;
 
     /** Settings geometry stays independent of the controls drawn over a playing video. */
-    public static final int RADIUS_SETTINGS_CARD = 12;
-    public static final int RADIUS_SETTINGS_FIELD = 12;
+    public static final int RADIUS_SETTINGS_CARD = ScreenColors.CARD_RADIUS_DP;
+    public static final int RADIUS_SETTINGS_FIELD = 8;
     /** Taller than any bar TikTok draws, so a pill's ends stay round at whatever height it's given. */
     public static final int RADIUS_ROUND_ENDS = 100;
 
@@ -658,7 +658,7 @@ public final class SettingsUi {
      * the others, where the row meets its neighbour.
      */
     public static Drawable groupRowMask(Context context, boolean first, boolean last) {
-        float radius = 0f;
+        float radius = dp(context, RADIUS_SETTINGS_CARD);
         float top = first ? radius : 0f;
         float bottom = last ? radius : 0f;
         GradientDrawable mask = new GradientDrawable();
@@ -669,32 +669,26 @@ public final class SettingsUi {
         return mask;
     }
 
-    /**
-     * The ring a control wears while the focus is on it.
-     *
-     * <p>A ripple is the only thing these surfaces had, and a RippleDrawable paints
-     * {@code state_focused} as its own tint at 60% opacity: the accent at 15% alpha came out at
-     * about 9% over the surface, near enough 1.3:1, which is nothing to look at with a keyboard,
-     * a d-pad or switch access. The ring is the accent at full strength instead.
-     *
-     * <p>Selected as well as focused, for the same reason {@code pressAndFocus} takes both: a
-     * list moves a d-pad by marking a row selected rather than focusing it.
-     *
-     * <p>It draws its own inset rather than being wrapped in one. An {@code InsetDrawable}
-     * reports the inset as padding and a {@code LayerDrawable} nests a layer's inset into its
-     * padding, and a View hands its background's padding to itself: wrapping this cost every
-     * settings row a pixel on each side, which moved twenty-six tracked captures.
-     */
+    /** Keyboard focus, independent of persistent tab and list selection. */
     public static Drawable focusRing(Context context, int radiusDp) {
         return new FocusRingDrawable(dp(context, radiusDp), dp(context, FOCUS_RING_DP));
     }
 
-    /** A rounded stroke in the accent, painted inside its own bounds, while focused. */
+    /** Draw inside the bounds so the keyboard outline never shifts a control. */
     private static final class FocusRingDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float radius;
         private final float width;
         private boolean lit;
+
+        // Android 6 copies every child when it applies an EditText background tint.
+        @Override public ConstantState getConstantState() {
+            float r = radius, w = width;
+            return new ConstantState() {
+                @Override public Drawable newDrawable() { return new FocusRingDrawable(r, w); }
+                @Override public int getChangingConfigurations() { return 0; }
+            };
+        }
 
         FocusRingDrawable(float radius, float width) {
             this.radius = radius;
@@ -708,7 +702,7 @@ public final class SettingsUi {
             Rect bounds = getBounds();
             float inset = width / 2f;
             if (bounds.width() <= width || bounds.height() <= width) return;
-            paint.setColor(accent());
+            paint.setColor(textSecondary());
             canvas.drawRoundRect(new RectF(bounds.left + inset, bounds.top + inset,
                             bounds.right - inset, bounds.bottom - inset),
                     Math.max(0f, radius - inset), Math.max(0f, radius - inset), paint);
@@ -719,7 +713,7 @@ public final class SettingsUi {
         @Override protected boolean onStateChange(int[] stateSet) {
             boolean next = false;
             for (int state : stateSet) {
-                if (state == android.R.attr.state_focused || state == android.R.attr.state_selected) {
+                if (state == android.R.attr.state_focused) {
                     next = true;
                     break;
                 }
@@ -780,14 +774,14 @@ public final class SettingsUi {
         private final Context context;
         /** Selected, as {@code View.setActivated} sets it. Repainted when it changes. */
         private boolean activated;
-        /** Focused, or selected the way a list marks the row a d-pad is on. */
+        /** Keyboard focus or d-pad selection inside a list. */
         private boolean focused;
         GroupRowDrawable(Context context, boolean first, boolean last) {
             this.context = context;
             this.first = first;
             this.last = last;
-            radius = 0f;
-            inset = 0f;
+            radius = dp(context, RADIUS_SETTINGS_CARD);
+            inset = dp(context, 16);
         }
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
@@ -810,7 +804,7 @@ public final class SettingsUi {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1);
             paint.setColor(divider());
-            canvas.drawLine(bounds.left + inset, bottom - 0.5f, bounds.right - inset, bottom - 0.5f, paint);
+            if (!last) canvas.drawLine(bounds.left + inset, bottom - 0.5f, bounds.right - inset, bottom - 0.5f, paint);
             if (focused) {
                 // Last, and with its own stroke width: this Paint is shared, and a ring drawn
                 // before the divider left the divider at the ring's width, which on a 3x screen
@@ -831,7 +825,7 @@ public final class SettingsUi {
                 path.addRoundRect(ring, new float[]{head, head, head, head,
                         foot, foot, foot, foot}, Path.Direction.CW);
                 paint.setStrokeWidth(width);
-                paint.setColor(accent());
+                paint.setColor(textSecondary());
                 canvas.drawPath(path, paint);
             }
             canvas.restore();
@@ -1008,11 +1002,7 @@ public final class SettingsUi {
     }
 
     public static TextView sectionTitle(Context context, String text) {
-        TextView title = new TextView(context);
-        title.setText(text);
-        title.setTextColor(accent());
-        title.setTextSize(TEXT_LABEL);
-        title.setTypeface(title.getTypeface(), Typeface.BOLD);
+        TextView title = text(context, text, TEXT_LABEL, textSecondary(), Typeface.NORMAL);
         markHeading(title);
         return title;
     }
@@ -1029,6 +1019,10 @@ public final class SettingsUi {
             textView.setTypeface(textView.getTypeface(), style);
         }
         return textView;
+    }
+
+    public static void showInfoOnTap(TextView label, CharSequence explanation) {
+        RowMarks.info(label, explanation);
     }
 
     public static TextView dialogTitle(Context context, CharSequence text) {
@@ -1576,6 +1570,11 @@ public final class SettingsUi {
             CheckBox checkBox = (CheckBox) view;
             checkBox.setTextColor(textPrimary());
             styleCheckBox(checkBox);
+        } else if (view instanceof android.widget.RadioButton) {
+            android.widget.RadioButton button = (android.widget.RadioButton) view;
+            button.setTextColor(enabledTextColors(textPrimary()));
+            button.setButtonTintList(new ColorStateList(new int[][]{
+                    {android.R.attr.state_checked}, {}}, new int[]{accent(), textSecondary()}));
         } else if (view instanceof CheckedTextView) {
             styleChoiceRow((CheckedTextView) view, radio);
         } else if (view instanceof Button) {
@@ -1735,7 +1734,7 @@ public final class SettingsUi {
         GradientDrawable surface = roundedSurface(context, radiusDp, lifted);
         surface.setStroke(Math.max(1, dp(context, 1)), new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused}, new int[0]},
-                new int[]{accent(), border()}));
+                new int[]{textSecondary(), Color.TRANSPARENT}));
         return pressAndFocus(context, radiusDp, surface);
     }
 
@@ -1763,23 +1762,15 @@ public final class SettingsUi {
     }
 
     private static Drawable pressAndFocus(Context context, int radiusDp, Drawable content) {
-        GradientDrawable focus = new GradientDrawable();
-        focus.setShape(GradientDrawable.RECTANGLE);
-        focus.setCornerRadius(dp(context, radiusDp));
-        // Selected as well as focused: a ListView never focuses its rows, it marks the one the
-        // d-pad is on as selected and draws its own selector underneath, where an opaque row
-        // fill covers it. The wash is the row's own answer to that.
-        focus.setColor(new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_focused},
-                        new int[]{android.R.attr.state_selected}, new int[0]},
-                new int[]{activatedFill(), activatedFill(), Color.TRANSPARENT}));
-
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setCornerRadius(dp(context, radiusDp));
-        mask.setColor(Color.WHITE);
-        return new RippleDrawable(ColorStateList.valueOf(activatedFill()),
-                new LayerDrawable(new Drawable[]{content, focus}), mask);
+        // A touch wash ends on release. A ripple's exit animation can survive a
+        // page change because the toolbar and recycled ListView children stay attached.
+        GradientDrawable wash = new GradientDrawable();
+        wash.setCornerRadius(dp(context, radiusDp));
+        wash.setColor(new ColorStateList(new int[][]{
+                {-android.R.attr.state_enabled}, {android.R.attr.state_pressed},
+                {android.R.attr.state_focused}, {android.R.attr.state_hovered}, {}},
+                new int[]{Color.TRANSPARENT, rippleTint(), rippleTint(), rippleTint(), Color.TRANSPARENT}));
+        return new LayerDrawable(new Drawable[]{content, wash});
     }
 
     /**
@@ -2010,7 +2001,7 @@ public final class SettingsUi {
         GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(dp(context, 8));
         fill.setColor(isDarkMode() ? 0xFF2C2C2C : 0xFFF1F1F2);
-        // A keyboard user still needs a visible focus cue. Touch uses the caret.
+        // Keep the focus cue neutral alongside the caret.
         editText.setBackground(new LayerDrawable(new Drawable[]{fill, focusRing(context, 8)}));
         editText.setPaddingRelative(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
         SettingsFont.BODY.apply(editText, 16);
@@ -2048,10 +2039,10 @@ public final class SettingsUi {
         return result;
     }
 
-    /** Keeps list overscroll inside the same accent system as focus, selection and switches. */
+    /** A neutral edge effect leaves the accent for actions. */
     public static void styleScrollableList(AbsListView list) {
         if (list != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            list.setEdgeEffectColor(accent());
+            list.setEdgeEffectColor(textSecondary());
         }
     }
 
